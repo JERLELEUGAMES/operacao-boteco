@@ -21,9 +21,10 @@ import {
   getNextUpgradeCost,
   HELPER_ORDER,
   HELPERS_CONFIG,
+  STARTER_HELPERS,
   type HelperType,
 } from '../config/helpersConfig';
-import { TOTAL_WAVES, type BossWaveInfo } from '../config/wavesConfig';
+import { FIRST_TURN_WAVES, TOTAL_WAVES, type BossWaveInfo } from '../config/wavesConfig';
 import { CombatSystem, type CombatContext } from './CombatSystem';
 import { CoolerSystem, type CoolerLoad } from './CoolerSystem';
 import { TASK_REWARD_FICHAS, TaskSystem } from './TaskSystem';
@@ -210,9 +211,14 @@ export class GameEngine {
     this.weather = w;
   }
 
+  public get availableHelpers(): readonly HelperType[] {
+    return this.waveSystem.currentWaveNumber > FIRST_TURN_WAVES ? HELPER_ORDER : STARTER_HELPERS;
+  }
+
   public selectCard(type: HelperType | null): void {
     if (this.phase !== 'playing') return;
     if (type !== null) {
+      if (!this.availableHelpers.includes(type)) return;
       this.selectedHelperId = null;
       this.selectedCard = this.selectedCard === type ? null : type;
     } else {
@@ -239,6 +245,7 @@ export class GameEngine {
 
   public canPlaceHelper(row: number, col: number, type: HelperType): boolean {
     if (this.phase !== 'playing') return false;
+    if (!this.availableHelpers.includes(type)) return false;
     if (row < 0 || row >= GRID_ROWS || col < 0 || col >= GRID_COLS) return false;
     if (this.getHelperAt(row, col)) return false;
     const cfg = HELPERS_CONFIG[type];
@@ -372,7 +379,7 @@ export class GameEngine {
   public openCoolerGate(row: number): CoolerLoad | null {
     const wave = this.waveSystem;
     if (this.phase !== 'playing' || wave.waveState !== 'prep'
-      || !wave.currentWaveConfig.coolerRows || wave.prepTimer <= 0) {
+      || !wave.currentWaveConfig.coolerAvailable || wave.prepTimer <= 0) {
       return null;
     }
 
@@ -509,7 +516,7 @@ export class GameEngine {
     }
 
     this.updateTransientUI(dt);
-    const planningWithCooler = this.waveSystem.waveState === 'prep' && this.waveSystem.currentWaveConfig.coolerRows;
+    const planningWithCooler = this.waveSystem.waveState === 'prep' && this.waveSystem.currentWaveConfig.coolerAvailable;
     if (!planningWithCooler) {
       this.updateEconomy(dt);
       this.updateWeather(dt);
@@ -556,7 +563,6 @@ export class GameEngine {
               'clear',
               3.4
             );
-            this.emit({ type: 'wave_clear', waveNumber: this.waveSystem.currentWaveNumber });
           }
         }
       },
@@ -689,7 +695,7 @@ export class GameEngine {
     const cfg = ws.currentWaveConfig;
 
     if (ws.waveState === 'prep') {
-      if (!cfg.coolerRows) ws.prepTimer -= dt;
+      if (ws.currentWaveNumber !== 1 || !cfg.coolerAvailable) ws.prepTimer -= dt;
       if (ws.prepTimer <= 0) {
         ws.startSpawning();
         if (!cfg.isBossWave) {
@@ -735,12 +741,21 @@ export class GameEngine {
         if (ws.currentWaveNumber < TOTAL_WAVES) {
           this.gorjetas += WAVE_CLEAR_BONUS;
           this.totalGorjetasCollected += WAVE_CLEAR_BONUS;
-          this.setBanner(
-            `ONDA ${ws.currentWaveNumber} CONCLUÍDA!`,
-            `+${WAVE_CLEAR_BONUS} fichas extras para chamar mais bêbados!`,
-            'clear',
-            3.2
-          );
+          if (ws.currentWaveNumber === FIRST_TURN_WAVES) {
+            this.setBanner(
+              'PRIMEIRO TURNO VENCIDO · COPO DESBLOQUEADO!',
+              'Use o Copo para desacelerar inimigos com poças de cerveja.',
+              'clear',
+              5.0
+            );
+          } else {
+            this.setBanner(
+              `ONDA ${ws.currentWaveNumber} CONCLUÍDA!`,
+              `+${WAVE_CLEAR_BONUS} fichas extras para chamar mais bêbados!`,
+              'clear',
+              3.2
+            );
+          }
           this.emit({ type: 'wave_clear', waveNumber: ws.currentWaveNumber });
           ws.prepareWaveConfig(ws.currentWaveIndex + 1);
         } else {
@@ -806,7 +821,7 @@ export class GameEngine {
       waveTitle: cfg.title,
       waveSubtitle: cfg.subtitle,
       prepTimer: Math.max(0, ws.prepTimer),
-      cooler: cfg.coolerRows && ws.waveState === 'prep'
+      cooler: cfg.coolerAvailable && ws.waveState === 'prep'
         ? this.coolerSystem.getSnapshot(ws.queue)
         : null,
       waveProgress: ws.totalInWave > 0 ? ws.defeatedInWave / ws.totalInWave : 0,
@@ -815,6 +830,8 @@ export class GameEngine {
       selectedCard: this.selectedCard,
       selectedHelperId: selectedHelper?.id ?? null,
       cardCooldowns: { ...this.cardCooldowns },
+      availableHelpers: this.availableHelpers,
+      incomingRows: ws.incomingRows,
       totalDefeated: this.totalDefeated,
       totalGorjetasCollected: this.totalGorjetasCollected,
       helpersPlacedCount: this.helpersPlacedCount,

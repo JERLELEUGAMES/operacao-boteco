@@ -32,13 +32,9 @@ describe('Operação Boteco — GameEngine, 30 Waves, Bosses, Tasks & Climas', (
 
     WAVES_CONFIG.forEach((cfg, idx) => {
       engine.waveSystem.prepareWaveConfig(idx);
-      const totalExpected = Object.values(cfg.enemies).reduce((a, b) => a + (b ?? 0), 0);
+      const totalExpected = cfg.lineup?.length ?? Object.values(cfg.enemies ?? {}).reduce((a, b) => a + b, 0);
       expect(engine.waveSystem.totalInWave).toBe(totalExpected);
     });
-
-    // Filho (18 anos) appears starting on wave 4 and Vizinha on wave 5
-    expect(WAVES_CONFIG[3].enemies.filho).toBeGreaterThan(0);
-    expect(WAVES_CONFIG[4].enemies.vizinha).toBeGreaterThan(0);
 
     // Boss every 5 waves (5, 10, 15, 20, 25, 30)
     const bossIndices = [4, 9, 14, 19, 24, 29];
@@ -84,8 +80,8 @@ describe('Operação Boteco — GameEngine, 30 Waves, Bosses, Tasks & Climas', (
     expect(engine.placeHelper(2, 1, 'cadeira')).toBeNull();
     // Cooldown rejected
     expect(engine.placeHelper(1, 1, 'garrafa')).toBeNull();
-    // Insufficient fichas rejected (remaining 100, pedrada costs 150)
-    expect(engine.placeHelper(0, 0, 'pedrada')).toBeNull();
+    // Insufficient fichas rejected (remaining 100, cadeira costs 125)
+    expect(engine.placeHelper(0, 0, 'cadeira')).toBeNull();
   });
 
   it('isolates attacks strictly to the same lane', () => {
@@ -98,7 +94,7 @@ describe('Operação Boteco — GameEngine, 30 Waves, Bosses, Tasks & Climas', (
 
     const otherLaneEnemy = engine.spawnEnemy('esposa', 1);
     stepEngine(engine, 5.0);
-    expect(otherLaneEnemy.hp).toBe(100);
+    expect(otherLaneEnemy.hp).toBe(otherLaneEnemy.maxHp);
     expect(engine.projectiles.length).toBe(0);
 
     const sameLaneEnemy = engine.spawnEnemy('esposa', 0);
@@ -109,6 +105,7 @@ describe('Operação Boteco — GameEngine, 30 Waves, Bosses, Tasks & Climas', (
   it('exercises all 6 Bebuns: Garrafa, Pedrada, Trabuco, Rei da Latinha burst, Grandão da Cadeira, Véio do Copo puddle', () => {
     const engine = new GameEngine();
     engine.startNewGame();
+    engine.waveSystem.prepareWaveConfig(5);
     engine.gorjetas = 3000;
     engine.waveSystem.prepTimer = 999;
 
@@ -117,21 +114,21 @@ describe('Operação Boteco — GameEngine, 30 Waves, Bosses, Tasks & Climas', (
     const e0 = engine.spawnEnemy('esposa', 0);
     e0.x = 5.0;
     stepEngine(engine, 2.2);
-    expect(e0.hp).toBe(30);
+    expect(e0.maxHp - e0.hp).toBe(70);
 
     // 2. Bêbado do Trabuco (rapid 0.35s cartoon shots of 15 dmg)
     engine.placeHelper(1, 0, 'trabuco');
     const e1 = engine.spawnEnemy('sogra', 1);
     e1.x = 5.0;
     stepEngine(engine, 3.0);
-    expect(e1.hp).toBeLessThan(260);
+    expect(e1.maxHp - e1.hp).toBeGreaterThan(60);
 
     // 3. Rei da Latinha (3-can burst, 12 dmg each = 36 total)
     engine.placeHelper(2, 0, 'latinha');
     const e2 = engine.spawnEnemy('esposa', 2);
     e2.x = 5.5;
     stepEngine(engine, 2.0);
-    expect(e2.hp).toBe(64);
+    expect(e2.maxHp - e2.hp).toBe(36);
 
     // 4. Grandão da Cadeira (500 HP block + 40 dmg melee)
     const cadeira = engine.placeHelper(3, 3, 'cadeira')!;
@@ -139,7 +136,7 @@ describe('Operação Boteco — GameEngine, 30 Waves, Bosses, Tasks & Climas', (
     const e3 = engine.spawnEnemy('sogra', 3);
     e3.x = cadeira.x + 0.45;
     stepEngine(engine, 1.8);
-    expect(e3.hp).toBeLessThan(320);
+    expect(e3.hp).toBeLessThan(e3.maxHp);
 
     // 5. Véio do Copo creates a beer puddle slowing enemies by 40%
     const copo = engine.placeHelper(4, 0, 'copo')!;
@@ -153,9 +150,8 @@ describe('Operação Boteco — GameEngine, 30 Waves, Bosses, Tasks & Climas', (
     // Should have moved less than full unslowed distance (0.56 * 1.5 = 0.84)
     expect(xStart - e4.x).toBeLessThan(0.75);
 
-    // 6. O Filho (18 Anos) spawns with 115 HP, walks at 0.64, and can be defeated
+    // 6. O Filho (18 Anos) moves at 0.64 after the first turn
     const filho = engine.spawnEnemy('filho', 0);
-    expect(filho.hp).toBe(115);
     expect(filho.speed).toBe(0.64);
     const fx0 = filho.x;
     stepEngine(engine, 1.0);
@@ -165,6 +161,7 @@ describe('Operação Boteco — GameEngine, 30 Waves, Bosses, Tasks & Climas', (
   it('lets each can hit the first three enemies in its lane once', () => {
     const engine = new GameEngine();
     engine.startNewGame();
+    engine.waveSystem.prepareWaveConfig(5);
     engine.waveSystem.prepTimer = 999;
     engine.placeHelper(0, 0, 'latinha');
     stepEngine(engine, 0.5);
@@ -188,12 +185,12 @@ describe('Operação Boteco — GameEngine, 30 Waves, Bosses, Tasks & Climas', (
     });
 
     stepEngine(engine, 0.2);
-    expect(aligned.map((enemy) => enemy.hp)).toEqual([100, 88, 88, 88]);
+    expect(aligned.map((enemy) => enemy.maxHp - enemy.hp)).toEqual([0, 12, 12, 12]);
     expect(hits).toEqual([2, 2.1, 2.2]);
 
     stepEngine(engine, 1.5);
-    expect(aligned.map((enemy) => enemy.hp)).toEqual([100, 64, 64, 64]);
-    expect(otherLaneEnemy.hp).toBe(100);
+    expect(aligned.map((enemy) => enemy.maxHp - enemy.hp)).toEqual([0, 36, 36, 36]);
+    expect(otherLaneEnemy.hp).toBe(otherLaneEnemy.maxHp);
     expect(hits).toHaveLength(9);
     expect(engine.projectiles).toHaveLength(0);
   });
@@ -201,6 +198,7 @@ describe('Operação Boteco — GameEngine, 30 Waves, Bosses, Tasks & Climas', (
   it.each(['garrafa', 'pedrada', 'trabuco'] as const)('stops %s shots at the first enemy', (type) => {
     const engine = new GameEngine();
     engine.startNewGame();
+    engine.waveSystem.prepareWaveConfig(5);
     engine.waveSystem.prepTimer = 999;
     engine.placeHelper(0, 0, type);
     stepEngine(engine, 0.5);
@@ -211,8 +209,8 @@ describe('Operação Boteco — GameEngine, 30 Waves, Bosses, Tasks & Climas', (
     near.x = 1.25;
 
     engine.update(0.05);
-    expect(near.hp).toBe(100 - HELPERS_CONFIG[type].levels[0].damage);
-    expect(far.hp).toBe(100);
+    expect(near.maxHp - near.hp).toBe(HELPERS_CONFIG[type].levels[0].damage);
+    expect(far.hp).toBe(far.maxHp);
     expect(engine.projectiles).toHaveLength(0);
   });
 
@@ -360,35 +358,35 @@ describe('Caixa térmica', () => {
     expect(engine.getSnapshot().waveState).toBe('prep');
     expect(engine.gorjetas).toBe(INITIAL_GORJETAS);
     expect(engine.taskSystem.activeTask).toBeNull();
-    expect(engine.getSnapshot().cooler?.gates.map((gate) => gate.enemies)).toEqual([2, 1, 1]);
+    expect(engine.getSnapshot().cooler?.gates.map((gate) => gate.enemies)).toEqual([0, 2, 0]);
     expect(engine.openCoolerGate(1)).toBeNull();
 
     expect(engine.skipWavePrep()).toBe(true);
     expect(engine.openCoolerGate(0)).toBeNull();
     stepEngine(engine, 0.5);
     expect(engine.getSnapshot().cooler).toBeNull();
-    expect(engine.enemies[0].row).toBe(0);
+    expect(engine.enemies[0].row).toBe(2);
     expect(engine.coolerDefense).toBeNull();
   });
 
   it('shares pieces between gates, keeps the pile across waves, and resets it on restart', () => {
     const engine = new GameEngine();
     engine.startNewGame();
-    expect(engine.getSnapshot().cooler?.gates[1]).toEqual({ row: 2, ice: 2, crates: 1, enemies: 1 });
+    expect(engine.getSnapshot().cooler?.gates[1]).toEqual({ row: 2, ice: 2, crates: 1, enemies: 2 });
     expect(engine.openCoolerGate(0)).toEqual({ row: 0, ice: 2, crates: 1 });
     expect(engine.openCoolerGate(2)).toBeNull();
     expect(engine.getSnapshot().cooler?.drawn).toEqual([1, 1, 1, 0, 0, 0, 0]);
 
     engine.gorjetas = 1000;
-    engine.placeHelper(0, 0, 'garrafa');
-    engine.placeHelper(2, 0, 'trabuco');
-    engine.placeHelper(4, 0, 'pedrada');
+    engine.placeHelper(2, 0, 'garrafa');
     engine.skipWavePrep();
-    stepEngine(engine, 32);
+    for (let frame = 0; frame < 640 && engine.waveSystem.currentWaveNumber === 1; frame++) {
+      engine.update(0.05);
+    }
 
     expect(engine.getSnapshot().currentWave).toBe(2);
     expect(engine.coolerDefense).toBeNull();
-    expect(engine.getSnapshot().cooler?.gates[1]).toEqual({ row: 2, ice: 1, crates: 2, enemies: 3 });
+    expect(engine.getSnapshot().cooler?.gates[1]).toEqual({ row: 2, ice: 1, crates: 2, enemies: 4 });
     expect(engine.openCoolerGate(2)).toEqual({ row: 2, ice: 1, crates: 2 });
 
     engine.startNewGame();
@@ -400,20 +398,20 @@ describe('Caixa térmica', () => {
   it('blocks and slows enemies only in the selected corridor and uses one cube per enemy', () => {
     const engine = new GameEngine();
     engine.startNewGame();
-    engine.openCoolerGate(0);
+    engine.openCoolerGate(2);
     engine.skipWavePrep();
     stepEngine(engine, 0.5);
 
     const blocked = engine.enemies[0];
     blocked.x = COOLER_BARRICADE_X;
-    const unaffected = engine.spawnEnemy('esposa', 2);
+    const unaffected = engine.spawnEnemy('esposa', 0);
     unaffected.x = COOLER_BARRICADE_X;
     stepEngine(engine, 0.3);
     expect(blocked.x).toBe(COOLER_BARRICADE_X);
     expect(unaffected.x).toBeLessThan(COOLER_BARRICADE_X);
     expect(engine.coolerDefense?.crateHp).toBe(COOLER_CRATE_HP - blocked.damage);
 
-    const firstSlip = engine.spawnEnemy('esposa', 0);
+    const firstSlip = engine.spawnEnemy('esposa', 2);
     firstSlip.x = COOLER_ICE_X;
     unaffected.x = COOLER_ICE_X;
     stepEngine(engine, 0.2);
@@ -421,7 +419,7 @@ describe('Caixa térmica', () => {
     expect(unaffected.slowPercent).toBe(0);
     expect(engine.coolerDefense?.ice).toBe(1);
 
-    const secondSlip = engine.spawnEnemy('esposa', 0);
+    const secondSlip = engine.spawnEnemy('esposa', 2);
     secondSlip.x = COOLER_ICE_X;
     stepEngine(engine, 0.2);
     expect(secondSlip.slowPercent).toBe(COOLER_SLOW_PERCENT);

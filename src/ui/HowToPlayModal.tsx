@@ -31,7 +31,7 @@ export const HowToPlayModal: React.FC<HowToPlayModalProps> = ({ onClose }) => {
             <div className="howto-step">
               <span className="step-badge">2</span>
               <div>
-                <strong>Posicione os Bêbados:</strong> Clique em um cartão na barra inferior (ou teclas <code>1</code>–<code>6</code>) e clique em um dos 45 espaços de pedra.
+                <strong>Posicione sua defesa:</strong> Você começa com Garrafa e Cadeira. Escolha um cartão e posicione a torre nos corredores sinalizados antes de cada onda.
               </div>
             </div>
             <div className="howto-step">
@@ -43,7 +43,7 @@ export const HowToPlayModal: React.FC<HowToPlayModalProps> = ({ onClose }) => {
             <div className="howto-step">
               <span className="step-badge">4</span>
               <div>
-                <strong>30 Ondas & Chefões a cada 5 Ondas:</strong> Proteja as 3 vidas do boteco e seu amigo no balcão até derrotar a Mulher do Dono na Onda 30!
+                <strong>Vença o primeiro turno:</strong> Derrote a Tia do Zap e conclua a quinta onda para liberar o Copo. Nas próximas ondas, use as novas torres para defender o boteco até a onda 30.
               </div>
             </div>
             <div className="howto-step">

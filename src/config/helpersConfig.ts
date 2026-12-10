@@ -30,13 +30,14 @@ export interface HelperConfig {
   levels: [HelperLevelStats, HelperLevelStats, HelperLevelStats];
 }
 
-export const HELPER_ORDER: HelperType[] = [
-  'garrafa',
+export const STARTER_HELPERS: readonly HelperType[] = ['garrafa', 'cadeira'];
+
+export const HELPER_ORDER: readonly HelperType[] = [
+  ...STARTER_HELPERS,
+  'copo',
   'pedrada',
   'trabuco',
   'latinha',
-  'cadeira',
-  'copo',
 ];
 
 export const LATINHA_TARGETS_PER_CAN = 3;

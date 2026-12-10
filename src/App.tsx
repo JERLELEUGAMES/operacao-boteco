@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { SoundManager, type AudioSettings } from './audio/SoundManager';
-import { HELPER_ORDER, type HelperType } from './config/helpersConfig';
+import type { HelperType } from './config/helpersConfig';
 import { GameEngine } from './game/GameEngine';
 import type { HudSnapshot } from './game/types';
 import { BotecoScene } from './three/BotecoScene';
@@ -54,6 +54,8 @@ export const App: React.FC = () => {
     const unsub = engine.subscribe((event) => {
       sound.handleGameEvent(event);
       sceneRef.current?.handleGameEvent(event);
+
+      if (event.type === 'wave_start') setShowCooler(false);
 
       // Contextual tutorial auto-advancement (only when tutorial is active, i.e. >= 0)
       if (event.type === 'place_helper') {
@@ -153,7 +155,7 @@ export const App: React.FC = () => {
     };
   }, []);
 
-  // Keyboard shortcuts (1-5 cards, Esc deselect/pause, Space pause)
+  // Keyboard shortcuts (1-6 cards, Esc deselect/pause, Space pause)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (showCooler) return;
@@ -162,7 +164,7 @@ export const App: React.FC = () => {
 
       if (e.key >= '1' && e.key <= '6') {
         const idx = Number(e.key) - 1;
-        const card = HELPER_ORDER[idx];
+        const card = engine.availableHelpers[idx];
         if (card) {
           engine.selectCard(card);
           soundRef.current?.playClick();

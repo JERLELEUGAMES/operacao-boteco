@@ -23,9 +23,8 @@ export const MainMenu: React.FC<MainMenuProps> = ({
 
         <div className="menu-actions-col">
           <p className="menu-tagline">
-            Defenda o boteco e seu amigo no balcão por 30 ondas! Posicione os 6
-            bêbados, enfrente chefões a cada 5 ondas e cumpra tarefas do bar sem
-            deixar as patroas invadirem!
+            Defenda o boteco com Garrafa e Cadeira. Vença o primeiro turno de
+            cinco ondas para liberar o Copo e continuar a campanha.
           </p>
 
           <div className="menu-actions">

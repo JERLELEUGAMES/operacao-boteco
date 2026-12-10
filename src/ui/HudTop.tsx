@@ -1,4 +1,5 @@
 import React from 'react';
+import { FIRST_TURN_WAVES } from '../config/wavesConfig';
 import type { HudSnapshot, WeatherType } from '../game/types';
 
 interface HudTopProps {
@@ -36,7 +37,9 @@ export const HudTop: React.FC<HudTopProps> = ({
   onResetCamera,
 }) => {
   const isPaused = hud.phase === 'paused';
-  const waveLabel = hud.cooler ? 'Preparação' : `Inicia em ${Math.ceil(hud.prepTimer)}s`;
+  const waveLabel = hud.currentWave === 1 && hud.cooler
+    ? 'Preparação'
+    : `Inicia em ${Math.ceil(hud.prepTimer)}s`;
 
   return (
     <header className="hud-top" data-cooler-prep={Boolean(hud.cooler) || undefined}>
@@ -89,6 +92,13 @@ export const HudTop: React.FC<HudTopProps> = ({
           </div>
           {hud.waveState === 'prep' && hud.phase === 'playing' && (
             <>
+              <span className="wave-forecast">
+                {hud.incomingRows.length === 1 ? 'Corredor' : 'Corredores'} em alerta ·{' '}
+                {hud.incomingRows.map((row) => row + 1).join(', ')}
+              </span>
+              {hud.currentWave === FIRST_TURN_WAVES && (
+                <span className="wave-reward">Recompensa do turno: Copo</span>
+              )}
               {hud.cooler && (
                 <button type="button" className="cooler-open-btn" aria-haspopup="dialog" onClick={onOpenCooler}>
                   Caixa térmica{hud.cooler.delivery ? ` · corredor ${hud.cooler.delivery.row + 1}` : ''}

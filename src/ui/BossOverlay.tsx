@@ -25,8 +25,8 @@ export const BossOverlay: React.FC<BossOverlayProps> = ({ hud }) => {
             />
           </div>
           {hud.bossScreamWarning && (
-            <div className="boss-scream-alert">
-              ⚠️ ELA VAI GRITAR NA LINHA {(hud.bossRow ?? 0) + 1}! GARÇONS SERÃO PARALISADOS!
+            <div className="boss-scream-alert" role="status">
+              ⚠️ GRITO NO CORREDOR {(hud.bossRow ?? 0) + 1}! AS TORRES VÃO PARALISAR.
             </div>
           )}
         </div>
