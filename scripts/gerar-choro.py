@@ -9,14 +9,15 @@ from pathlib import Path
 import subprocess
 
 import numpy as np
+from instrumentos import Instrumentos, RATE
 from repertorio import PECAS
 
 
-RATE = 32_000
 TICK = RATE * 15 // 128
 BAR = 8 * TICK
 CLIP = 8 * BAR
 RNG = np.random.default_rng(46)
+INSTRUMENTOS = Instrumentos()
 
 HARMONY = [
     ("C", "C6", "A7", "Dm", "D7", "G7", "C", "G7"),  # A
@@ -119,49 +120,22 @@ def add(signal, start, note):
         signal[start:end] += note[:end - start]
 
 
-def shape(t, attack, release, duration):
-    return np.minimum(1, t / attack) * np.clip((duration - t) / release, 0, 1)
-
-
-def instrument(name, pitch, duration):
-    t = np.arange(round(duration * RATE)) / RATE
-    freq = 440 * 2 ** ((pitch - 69) / 12)
-    phase = 2 * np.pi * freq * t
-
-    if name == "flauta":
-        # Vibrato leve nas notas sustentadas e um pouco de ar no ataque.
-        phase += 0.4 * np.minimum(t / 0.13, 1) * np.sin(2 * np.pi * 5.4 * t)
-        breath = np.tanh(RNG.normal(0, 0.11, len(t))) * np.exp(-17 * t)
-        tone = np.sin(phase) + 0.2 * np.sin(2 * phase) + 0.1 * np.sin(3 * phase)
-        return (tone + breath) * shape(t, 0.017, 0.045, duration)
-
-    # Cordas dedilhadas e palhetadas com decaimento independente por harmônico.
-    spectrum = {
-        "bandolim": (1, 0.58, 0.34, 0.15, 0.12),
-        "cavaquinho": (1, 0.72, 0.4, 0.25, 0.15),
-        "violao": (1, 0.53, 0.27, 0.15, 0.06),
-        "piano": (1, 0.65, 0.40, 0.22, 0.12),
-    }[name]
-    tone = np.zeros_like(t)
-    for harmonic, strength in enumerate(spectrum, start=1):
-        if freq * harmonic < RATE / 2:
-            partial = np.sin(harmonic * phase)
-            if name == "bandolim":
-                partial = 0.6 * partial + 0.4 * np.sin(harmonic * phase * 1.0035)
-            tone += strength * partial * np.exp(-t * (4 + 3 * harmonic))
-    return tone * shape(t, 0.004, 0.033, duration) / sum(spectrum)
-
-
 def pandeiro(kind):
-    t = np.arange(round(RATE * 0.14)) / RATE
-    noise = RNG.normal(0, 1, len(t))
-    shake = np.diff(noise, prepend=noise[0]) * 0.22
-    metal = 0.12 * (np.sin(2 * np.pi * 2729 * t) + np.sin(2 * np.pi * 4111 * t))
-    skin = np.sin(2 * np.pi * t * (132 + 25 * np.exp(-55 * t)))
-    body = {"grave": 0.72, "tapa": 0.27, "platinela": 0.0}[kind]
-    return (
-        (metal + shake) * np.exp(-36 * t) + body * skin * np.exp(-28 * t)
-    ) * shape(t, 0.002, 0.025, 0.14)
+    return INSTRUMENTOS.pandeiro(kind, RNG.integers(2))
+
+
+def strum(chord, voicing, transpose, take):
+    root_length = 2 if len(chord) > 1 and chord[1] in "#b" else 1
+    root = (midi(chord[:root_length] + "4") + transpose) % 12
+    quality = chord[root_length:]
+    if quality == "m7b5":
+        # Esta posição usa cordas de violão para preservar a quinta diminuta.
+        sound = np.zeros(round(0.135 * RATE))
+        for string, note in enumerate(voicing.split()):
+            add(sound, string * 108, 0.46 * INSTRUMENTOS.note("violao", midi(note) + transpose, 0.11))
+        return sound
+    family = {"m": "menor", "7": "setima"}.get(quality, "maior")
+    return INSTRUMENTOS.cavaquinho(family, root, 0.135, take)
 
 
 def finish(signal):
@@ -177,7 +151,7 @@ def finish(signal):
 
 def melody(name, score, transpose=0):
     signal = np.zeros(CLIP)
-    level = {"flauta": 0.30, "bandolim": 0.46, "piano": 0.53}[name]
+    level = {"flauta": 0.29, "bandolim": 0.34, "piano": 0.36}[name]
     bars = score.split("/")
     assert len(bars) == 8
     for bar, notes in enumerate(bars):
@@ -186,8 +160,10 @@ def melody(name, score, transpose=0):
             note, beats = token[:-1], int(token[-1])
             if note != "-":
                 duration = beats * TICK / RATE - 0.014
-                volume = level * RNG.uniform(0.86, 1.04)
-                tone = instrument(name, midi(note) + transpose, duration)
+                accent = tick in (0, 4) and beats > 1
+                volume = level * RNG.uniform(0.90, 1.04) * (1.08 if accent else 1.0)
+                take = int(accent) if name == "piano" else RNG.integers(2)
+                tone = INSTRUMENTOS.note(name, midi(note) + transpose, duration, take)
                 add(signal, bar * BAR + tick * TICK, volume * tone)
             tick += beats
         assert tick == 8, notes
@@ -205,21 +181,20 @@ def backing(harmony, variation):
             [(0, root, 2), (2, fifth, 1), (4, fifth, 2), (6, next_root, 1)],
         )
         for tick, note, beats in measures[variation]:
-            pulse = instrument("violao", midi(note), beats * TICK / RATE + 0.04)
-            add(signal, bar * BAR + tick * TICK, pulse * (0.24 if tick == 0 else 0.19))
+            pulse = INSTRUMENTOS.note("violao", midi(note), beats * TICK / RATE + 0.04)
+            add(signal, bar * BAR + tick * TICK, pulse * (0.22 if tick == 0 else 0.17))
 
         strums = (
             [(1, 0.083), (3, 0.070), (4, 0.050), (6, 0.083), (7, 0.032)],
             [(0, 0.054), (2, 0.066), (3, 0.042), (5, 0.081), (7, 0.049)],
         )
-        for tick, volume in strums[variation]:
-            for string, note in enumerate(voicing.split()):
-                strum = instrument("cavaquinho", midi(note), 0.12)
-                add(signal, bar * BAR + tick * TICK + string * 108, volume * strum)
+        for index, (tick, volume) in enumerate(strums[variation]):
+            chord_sound = strum(chord, voicing, 0, bar + index + variation)
+            add(signal, bar * BAR + tick * TICK, 1.45 * volume * chord_sound)
 
         for tick in range(8):
             kind = "grave" if tick in (0, 4) else "tapa" if tick == (6 - variation) else "platinela"
-            volume = (0.09 if tick % 2 == 0 else 0.052) * RNG.uniform(0.8, 1.15)
+            volume = (0.066 if tick % 2 == 0 else 0.041) * RNG.uniform(0.8, 1.15)
             add(signal, bar * BAR + tick * TICK, volume * pandeiro(kind))
     return finish(signal)
 
@@ -253,23 +228,23 @@ def classic_backing(score, rhythm, variation, transpose):
     assert len(bars) == 8
     for bar, harmony in enumerate(bars):
         first, _, second = harmony.partition(":")
-        chords = [CLASSIC_CHORDS[first], CLASSIC_CHORDS[second or first]]
+        names = [first, second or first]
+        chords = [CLASSIC_CHORDS[name] for name in names]
         for tick in bass_ticks:
             root, fifth, _ = chords[tick // 4]
             note = root if tick % 4 == 0 else fifth
             duration = 0.24 if tick % 4 == 0 else 0.11
-            pluck = instrument("violao", midi(note) + transpose, duration)
-            add(signal, bar * BAR + tick * TICK, 0.25 * pluck)
+            pluck = INSTRUMENTOS.note("violao", midi(note) + transpose, duration)
+            add(signal, bar * BAR + tick * TICK, 0.20 * pluck)
 
-        for tick in syncopated_strums if variation else strums:
+        for index, tick in enumerate(syncopated_strums if variation else strums):
             _, _, voicing = chords[tick // 4]
-            for string, note in enumerate(voicing.split()):
-                pluck = instrument("cavaquinho", midi(note) + transpose, 0.11)
-                add(signal, bar * BAR + tick * TICK + string * 103, 0.066 * pluck)
+            chord_sound = strum(names[tick // 4], voicing, transpose, bar + index + variation)
+            add(signal, bar * BAR + tick * TICK, 0.10 * chord_sound)
 
         for tick in range(8):
             kind = "grave" if tick in (0, 4) else "tapa" if tick == (6 - variation) else "platinela"
-            level = 0.087 if rhythm == "maxixe" else 0.065
+            level = 0.073 if rhythm == "maxixe" else 0.055
             add(signal, bar * BAR + tick * TICK, level * RNG.uniform(0.76, 1.15) * pandeiro(kind))
     return finish(signal)
 
@@ -294,7 +269,7 @@ def export_bank(name, clips, gain):
 def main():
     melodies = [melody(name, score) for name, score in MELODIES]
     accompaniments = [backing(harmony, variation) for variation in range(2) for harmony in HARMONY]
-    export_bank("choro.mp3", melodies + accompaniments, 1.08)
+    export_bank("choro.mp3", melodies + accompaniments, 1.18)
     classics = []
     for piece in PECAS:
         for variation, name in enumerate(piece.instrumentos):
