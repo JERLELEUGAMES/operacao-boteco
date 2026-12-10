@@ -4,6 +4,7 @@ import {
   CHORO_BANK_SECONDS,
   ChoroSequence,
   chooseChoroSeed,
+  repertoire,
 } from '../audio/choroSequence';
 import { ChoroPlayer, readChoroBank } from '../audio/ChoroPlayer';
 
@@ -34,27 +35,37 @@ describe('banco de áudio', () => {
 });
 
 describe('sequência da trilha', () => {
-  it('reproduz a forma A–B₁–B₂–A–C a partir da semente', () => {
+  it('reproduz as formas do choro a partir da semente', () => {
     const first = new ChoroSequence(23);
     const replay = new ChoroSequence(23);
-    for (let cycle = 0; cycle < 10; cycle++) {
-      const segments = first.next();
-      expect(segments).toEqual(replay.next());
-      expect(segments.map((segment) => segment.role)).toEqual([
-        'theme', 'question', 'answer', 'theme', 'ending',
-      ]);
-      expect(segments[0]).toEqual(segments[3]);
+    const forms = new Set<string>();
+    for (let cycle = 0; cycle < 30; cycle++) {
+      const arrangement = first.next();
+      expect(arrangement).toEqual(replay.next());
+      const { form, segments } = arrangement;
+      const middle = segments.slice(3, -1).map(({ role }) => role);
+      expect(segments.slice(0, 3).map(({ role }) => role)).toEqual(['theme', 'question', 'answer']);
+      expect(segments[segments.length - 1].role).toBe('ending');
+      if (form === 'direta') expect(middle).toEqual([]);
+      if (form === 'resposta dupla') expect(middle).toEqual(['question', 'answer']);
+      if (form === 'reprise') {
+        expect(middle).toEqual(['theme']);
+        expect(segments[3].melody).toBe(segments[0].melody);
+        expect(segments[3].backing).not.toBe(segments[0].backing);
+      }
+      forms.add(form);
     }
+    expect(forms.size).toBe(3);
   });
 
   it('varia frases e acompanhamento e conserva o encaixe de cada posição', () => {
     const sequence = new ChoroSequence(0);
-    let previous = sequence.next();
+    let previous = sequence.next().segments;
     const melodies = new Set(previous.map(({ melody }) => melody));
     const accompaniments = new Set(previous.map(({ backing }) => backing));
 
     for (let cycle = 0; cycle < 50; cycle++) {
-      const segments = sequence.next();
+      const { segments } = sequence.next();
       expect(segments[0].melody).not.toBe(previous[0].melody);
       expect(segments[1].melody).not.toBe(previous[1].melody);
       expect(segments[2].melody).not.toBe(previous[2].melody);
@@ -70,11 +81,48 @@ describe('sequência da trilha', () => {
   });
 
   it('evita a abertura anterior sem mudar o resultado ao reproduzir a semente', () => {
-    const previousTheme = new ChoroSequence(9).next()[0].melody;
+    const previousTheme = new ChoroSequence(9).next().segments[0].melody;
     const seed = chooseChoroSeed(9, previousTheme);
-    const opening = new ChoroSequence(seed).next()[0].melody;
+    const opening = new ChoroSequence(seed).next().segments[0].melody;
     expect(opening).not.toBe(previousTheme);
-    expect(new ChoroSequence(seed).next()[0].melody).toBe(opening);
+    expect(new ChoroSequence(seed).next().segments[0].melody).toBe(opening);
+  });
+
+  it('troca de música em rodízio, depois que o banco histórico fica pronto', () => {
+    const sequence = new ChoroSequence(52);
+    const replay = new ChoroSequence(52);
+    for (let i = 0; i < 2; i++) {
+      const arrangement = sequence.next(false);
+      expect(arrangement).toEqual(replay.next(false));
+      expect(arrangement.song).toBe('choro');
+    }
+    const historical = Array.from({ length: 4 }, () => sequence.next(true));
+    expect(historical).toEqual(Array.from({ length: 4 }, () => replay.next(true)));
+    expect(new Set(historical.map(({ song }) => song))).toEqual(new Set(repertoire.map(({ id }) => id)));
+
+    let previous = historical[3].song;
+    for (let round = 0; round < 10; round++) {
+      const cycle = Array.from({ length: 5 }, () => sequence.next(true).song);
+      expect(cycle[0]).not.toBe(previous);
+      expect(new Set(cycle).size).toBe(5);
+      previous = cycle[4];
+    }
+  });
+
+  it('apresenta o tema de Odeon com abertura, reprise e interlúdio em posições válidas', () => {
+    const sequence = new ChoroSequence(73, 'odeon');
+    const forms = new Set<string>();
+    expect(sequence.next(false).song).toBe('choro');
+    for (let i = 0; i < 50; i++) {
+      const cycle = sequence.next(true);
+      expect(cycle.song).toBe('odeon');
+      expect(cycle.segments[cycle.segments.length - 1].role).toBe('ending');
+      expect(cycle.segments.every((segment) =>
+        segment.backing === undefined && segment.melody >= 5 && segment.melody <= 9,
+      )).toBe(true);
+      forms.add(cycle.form);
+    }
+    expect(forms).toEqual(new Set(['direta', 'introdução', 'reprise', 'interlúdio']));
   });
 });
 
@@ -87,7 +135,7 @@ type FakeSource = {
   stop: ReturnType<typeof vi.fn>;
 };
 
-const createPlayback = () => {
+const createPlayback = (cycles?: Array<ReturnType<ChoroSequence['next']>>) => {
   const sources: FakeSource[] = [];
   const context = {
     currentTime: 1,
@@ -104,13 +152,18 @@ const createPlayback = () => {
       return source;
     },
   };
+  const original = { buffer: {} as AudioBuffer, offset: 0.285 };
+  const historical = { buffer: {} as AudioBuffer, offset: 0.25 };
+  const sequence = new ChoroSequence(23);
   const player = new ChoroPlayer(
     context as unknown as AudioContext,
     {} as GainNode,
-    { buffer: {} as AudioBuffer, offset: 0.285 },
-    23,
+    () => {
+      const cycle = cycles?.shift() ?? sequence.next();
+      return { bank: cycle.song === 'choro' ? original : historical, segments: cycle.segments };
+    },
   );
-  return { sources, context, player };
+  return { sources, context, player, original, historical };
 };
 
 describe('reprodução da trilha', () => {
@@ -164,5 +217,27 @@ describe('reprodução da trilha', () => {
     player.resume();
 
     expect(sources[4].start.mock.calls[0][1]).toBeCloseTo(nextOffset + 1);
+  });
+
+  it('emenda o fecho de um banco a outra música e retoma cada trecho no seu banco', () => {
+    const { context, sources, player, original, historical } = createPlayback([
+      { song: 'choro', form: 'direta', segments: [{ role: 'ending', melody: 9, backing: 17 }] },
+      { song: 'odeon', form: 'direta', segments: [
+        { role: 'theme', melody: 5 },
+        { role: 'ending', melody: 6 },
+      ] },
+    ]);
+    player.resume();
+    expect(sources.map((source) => source.buffer)).toEqual([
+      original.buffer, original.buffer, historical.buffer,
+    ]);
+    const [when, offset] = sources[2].start.mock.calls[0];
+    expect(when).toBeCloseTo(sources[0].start.mock.calls[0][0] + CHORO_CLIP_SECONDS);
+    expect(offset).toBe(5 * CHORO_CLIP_SECONDS + historical.offset);
+    context.currentTime = when + 1;
+    player.pause();
+    player.resume();
+    expect(sources[3].buffer).toBe(historical.buffer);
+    expect(sources[3].start.mock.calls[0][1]).toBeCloseTo(offset + 1);
   });
 });
