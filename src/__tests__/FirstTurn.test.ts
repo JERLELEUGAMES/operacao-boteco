@@ -89,18 +89,20 @@ describe('Primeiro turno', () => {
 
     function playWave(wave: number): void {
       const { activeTask, gorjetas, lives, prepTimer } = engine.getSnapshot();
-      if (wave > 1) expect(activeTask?.type).toBe('sinuca');
-      if (activeTask && sinuca !== 'skip') {
+      if (wave > 1) expect(activeTask).not.toBeNull();
+      const playSinuca = activeTask?.type === 'sinuca' && sinuca !== 'skip';
+      if (playSinuca) {
         expect(engine.openTask()).toBe(true);
         if (sinuca === 'timeout') {
-          advanceUntil(engine, () => engine.getSnapshot().activeTask === null, activeTask.timeRemaining + 1);
+          expect(activeTask.timeRemaining).not.toBeNull();
+          advanceUntil(engine, () => engine.getSnapshot().activeTask === null, (activeTask.timeRemaining ?? 0) + 1);
         } else {
           expect(engine.finishTask(activeTask.id, true)).toBe(true);
         }
         expect(engine.getSnapshot().prepTimer).toBe(prepTimer);
       }
       expect(engine.lives).toBe(lives);
-      expect(engine.gorjetas - gorjetas).toBe(activeTask && sinuca === 'win' ? 25 : 0);
+      expect(engine.gorjetas - gorjetas).toBe(playSinuca && sinuca === 'win' ? 25 : 0);
       expect(engine.skipWavePrep()).toBe(true);
       advanceUntil(engine, () => engine.waveSystem.currentWaveNumber > wave);
     }

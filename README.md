@@ -12,7 +12,7 @@ Defenda o boteco **Aquela Breja** e proteja seu amigo que está tomando uma no b
 - **30 Ondas de Campanha + Chefões:** enfrente ondas crescentes com um chefão a cada 5 ondas (Ondas 5, 10, 15, 20, 25 e o Chefão Final na Onda 30).
 - **6 Torres ("Os Bebuns") com 3 níveis de melhoria:** Bêbado da Garrafa, Tio da Pedrada, Bêbado do Trabuco, Rei da Latinha, Grandão da Cadeira e Véio do Copo.
 - **6 Tipos de Inimigas + Chefões:** A Esposa, A Amante, A Sogra, A Vizinha, O Filho (18 Anos), Caravanas e os Chefões.
-- **Sinuca opcional:** jogue entre ondas por +25 fichas em caso de vitória.
+- **Minigames opcionais:** jogue sinuca, futebol de botão ou Tirar Chope entre ondas. Cada vitória rende +25 fichas.
 - **Sistema de Climas:** transições entre Sol, Noite, Chuva e Tempestade (com relâmpagos e trovões).
 - **Trilha Sonora & SFX:** músicas dedicadas para menu e partida com controle de volume e mudo.
 - **Câmera 360°:** câmera isométrica interativa com órbita 360°, zoom e reset rápido.

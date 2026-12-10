@@ -368,7 +368,7 @@ export const App: React.FC = () => {
             />
           )}
 
-          <BossOverlay hud={hud} />
+          <BossOverlay hud={hud} showWaveBanner={!hud.activeTask} />
           <SpeechBubbles bubbles={projectedBubbles} />
 
           {hud.phase === 'playing' && hud.activeTask?.isOpen && (

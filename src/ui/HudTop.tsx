@@ -2,7 +2,7 @@ import React from 'react';
 import { TASK_REWARD_FICHAS } from '../config/gameConfig';
 import { FIRST_TURN_WAVES } from '../config/wavesConfig';
 import type { HudSnapshot, WeatherType } from '../game/types';
-import { BossHealth } from './BossOverlay';
+import { BossHealth, WaveBanner } from './BossOverlay';
 
 interface HudTopProps {
   hud: HudSnapshot;
@@ -127,7 +127,7 @@ export const HudTop: React.FC<HudTopProps> = ({
                   aria-haspopup="dialog"
                   onClick={onOpenTask}
                 >
-                  {hud.activeTask.title} opcional <span>+{TASK_REWARD_FICHAS} fichas</span>
+                  {hud.activeTask.title} opcional <span>+{TASK_REWARD_FICHAS} fichas pela vitória</span>
                 </button>
               )}
             </>
@@ -182,6 +182,7 @@ export const HudTop: React.FC<HudTopProps> = ({
         </button>
       </div>
       <BossHealth hud={hud} />
+      {hud.activeTask && hud.banner && <WaveBanner banner={hud.banner} />}
     </header>
   );
 };

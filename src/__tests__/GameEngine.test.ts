@@ -279,14 +279,16 @@ describe('Operação Boteco — GameEngine, 30 Waves, Bosses, Tasks & Climas', (
     expect(engine.phase).toBe('victory');
   });
 
-  it('offers sinuca between waves and preserves the normal countdown when ignored', () => {
+  it('offers optional minigames between waves and preserves the normal countdown when ignored', () => {
     const engine = new GameEngine();
     engine.startNewGame();
     expect(engine.getSnapshot().activeTask).toBeNull();
-    engine.waveSystem.waveState = 'clearing';
-    engine.update(0.04);
+    for (const type of ['sinuca', 'futebol', 'chope'] as const) {
+      engine.waveSystem.waveState = 'clearing';
+      engine.update(0.04);
+      expect(engine.getSnapshot().activeTask).toMatchObject({ type, isOpen: false });
+    }
     const before = engine.getSnapshot();
-    expect(before.activeTask).toMatchObject({ type: 'sinuca', isOpen: false });
     expect(before.prepTimer).toBe(INTER_WAVE_DELAY);
     expect(engine.finishTask(before.activeTask!.id, true)).toBe(false);
 
@@ -302,7 +304,7 @@ describe('Operação Boteco — GameEngine, 30 Waves, Bosses, Tasks & Climas', (
   it.each(['victory', 'timeout', 'abandon'] as const)('settles an optional task on %s and resumes prep', (outcome) => {
     const engine = new GameEngine();
     engine.startNewGame();
-    engine.waveSystem.prepareWaveConfig(1);
+    engine.waveSystem.prepareWaveConfig(3);
     engine.waveSystem.waveState = 'clearing';
     engine.update(0.04);
     engine.update(0.5);
@@ -315,7 +317,7 @@ describe('Operação Boteco — GameEngine, 30 Waves, Bosses, Tasks & Climas', (
     expect(engine.gorjetas).toBe(before.gorjetas);
 
     if (outcome === 'timeout') {
-      stepEngine(engine, engine.getSnapshot().activeTask!.timeRemaining + 0.04);
+      stepEngine(engine, engine.getSnapshot().activeTask!.timeRemaining! + 0.04);
     } else {
       expect(engine.finishTask(task.id, outcome === 'victory')).toBe(true);
     }

@@ -1,11 +1,19 @@
 import React from 'react';
-import type { HudSnapshot } from '../game/types';
+import type { BannerMessage, HudSnapshot } from '../game/types';
 
 interface BossOverlayProps {
   hud: HudSnapshot;
+  showWaveBanner: boolean;
 }
 
-export const BossOverlay: React.FC<BossOverlayProps> = ({ hud }) => {
+export const WaveBanner: React.FC<{ banner: BannerMessage }> = ({ banner }) => (
+  <div className={`wave-banner banner-${banner.variant}`}>
+    <div className="banner-title">{banner.title}</div>
+    {banner.subtitle && <div className="banner-subtitle">{banner.subtitle}</div>}
+  </div>
+);
+
+export const BossOverlay: React.FC<BossOverlayProps> = ({ hud, showWaveBanner }) => {
   return (
     <>
       {hud.ownerAlertText && (
@@ -14,19 +22,12 @@ export const BossOverlay: React.FC<BossOverlayProps> = ({ hud }) => {
         </div>
       )}
 
-      {hud.banner && (
-        <div className={`wave-banner banner-${hud.banner.variant}`}>
-          <div className="banner-title">{hud.banner.title}</div>
-          {hud.banner.subtitle && (
-            <div className="banner-subtitle">{hud.banner.subtitle}</div>
-          )}
-        </div>
-      )}
+      {showWaveBanner && hud.banner && <WaveBanner banner={hud.banner} />}
     </>
   );
 };
 
-export const BossHealth: React.FC<BossOverlayProps> = ({ hud }) => {
+export const BossHealth: React.FC<{ hud: HudSnapshot }> = ({ hud }) => {
   if (!hud.bossActive) return null;
   return (
     <div className="boss-bar-wrap">

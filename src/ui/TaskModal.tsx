@@ -1,6 +1,8 @@
-import React, { useCallback, useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { TASK_REWARD_FICHAS } from '../config/gameConfig';
 import type { ActiveBotecoTask } from '../game/types';
+import { ChopeMiniGame } from './ChopeMiniGame';
+import { FootballMiniGame } from './FootballMiniGame';
 import { SinucaMiniGame } from './SinucaMiniGame';
 
 interface TaskModalProps {
@@ -10,13 +12,32 @@ interface TaskModalProps {
 
 export const TaskModal: React.FC<TaskModalProps> = ({ task, onFinish }) => {
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const complete = useCallback(() => onFinish(task.id, true), [onFinish, task.id]);
-  const abandon = () => onFinish(task.id, false);
+  const resultRef = useRef<boolean | null>(null);
+  const resultTimer = useRef<number | undefined>(undefined);
+  const [resolved, setResolved] = useState(false);
+
+  const finish = useCallback((won: boolean) => {
+    if (resultRef.current !== null) return;
+    resultRef.current = won;
+    if (task.type === 'sinuca') {
+      onFinish(task.id, won);
+      return;
+    }
+
+    setResolved(true);
+    resultTimer.current = window.setTimeout(() => onFinish(task.id, won), 680);
+  }, [onFinish, task.id, task.type]);
+
+  const dismiss = () => onFinish(task.id, resultRef.current ?? false);
 
   useEffect(() => {
     const dialog = dialogRef.current!;
     dialog.showModal();
-    return () => dialog.close();
+    dialog.querySelector<HTMLElement>('[data-task-control]')?.focus();
+    return () => {
+      window.clearTimeout(resultTimer.current);
+      dialog.close();
+    };
   }, []);
 
   return (
@@ -27,7 +48,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({ task, onFinish }) => {
       aria-describedby="task-description"
       onCancel={(event) => {
         event.preventDefault();
-        abandon();
+        dismiss();
       }}
     >
       <div className="task-modal-header">
@@ -35,18 +56,20 @@ export const TaskModal: React.FC<TaskModalProps> = ({ task, onFinish }) => {
           <h3 id="task-title">{task.title}</h3>
           <span className="task-reward">+{TASK_REWARD_FICHAS} fichas pela vitória</span>
         </div>
-        <button type="button" className="tut-btn tut-skip" onClick={abandon}>
-          Desistir
+        <button type="button" className="tut-btn tut-skip" onClick={dismiss}>
+          {resolved ? 'Voltar à partida' : 'Desistir'}
         </button>
       </div>
 
       <p className="task-subtitle" id="task-description">{task.subtitle}</p>
       <div className="task-status">
         <span>Próxima onda em pausa</span>
-        <span>⏱ {Math.ceil(task.timeRemaining)} s</span>
+        {task.timeRemaining !== null && <span>⏱ {Math.ceil(task.timeRemaining)} s</span>}
       </div>
       <div className="task-stage">
-        <SinucaMiniGame onComplete={complete} />
+        {task.type === 'sinuca' && <SinucaMiniGame onResult={finish} />}
+        {task.type === 'futebol' && <FootballMiniGame onResult={finish} />}
+        {task.type === 'chope' && <ChopeMiniGame onResult={finish} />}
       </div>
     </dialog>
   );

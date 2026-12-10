@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 
-export const SinucaMiniGame: React.FC<{ onComplete: () => void }> = ({ onComplete }) => {
+export const SinucaMiniGame: React.FC<{ onResult: (won: boolean) => void }> = ({ onResult }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [potted, setPotted] = useState(0);
   const doneRef = useRef(false);
@@ -128,7 +128,7 @@ export const SinucaMiniGame: React.FC<{ onComplete: () => void }> = ({ onComplet
       setPotted(sunkCount);
       if (sunkCount >= 3 && !doneRef.current) {
         doneRef.current = true;
-        onComplete();
+        onResult(true);
       }
 
       const cue = st.balls[0];
@@ -172,7 +172,7 @@ export const SinucaMiniGame: React.FC<{ onComplete: () => void }> = ({ onComplet
 
     rafId = window.requestAnimationFrame(loop);
     return () => window.cancelAnimationFrame(rafId);
-  }, [onComplete]);
+  }, [onResult]);
 
   const aimAt = (canvas: HTMLCanvasElement, clientX: number, clientY: number) => {
     const rect = canvas.getBoundingClientRect();
@@ -202,6 +202,7 @@ export const SinucaMiniGame: React.FC<{ onComplete: () => void }> = ({ onComplet
         height={190}
         className="sinuca-canvas"
         tabIndex={0}
+        data-task-control
         aria-label="Mesa de sinuca"
         aria-describedby="sinuca-controls"
         onPointerMove={(e) => aimAt(e.currentTarget, e.clientX, e.clientY)}
