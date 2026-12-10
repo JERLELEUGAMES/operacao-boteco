@@ -274,7 +274,7 @@
     justify-content: flex-end;
   }
 
-  .hud-top[data-cooler-prep] ~ .tutorial-pill {
+  .hud-top[data-cooler-prep] ~ .helper-bar-wrap .tutorial-pill {
     left: auto;
     right: 14px;
     width: min(260px, 43vw);

@@ -376,7 +376,21 @@ export const App: React.FC = () => {
           )}
 
           {hud.phase === 'playing' && (
-            <HelperBar hud={hud} onSelectCard={handleSelectCard} />
+            <HelperBar hud={hud} onSelectCard={handleSelectCard}>
+              {tutorialEnabled && tutorialStep >= 0 && (
+                <TutorialOverlay
+                  step={tutorialStep}
+                  onNext={() => {
+                    soundRef.current?.playClick();
+                    setTutorialStep((s) => (s >= 5 ? -1 : s + 1));
+                  }}
+                  onSkip={() => {
+                    soundRef.current?.playClick();
+                    setTutorialStep(-1);
+                  }}
+                />
+              )}
+            </HelperBar>
           )}
 
           {hud.phase === 'playing' &&
@@ -395,20 +409,6 @@ export const App: React.FC = () => {
                 }}
               />
             )}
-
-          {hud.phase === 'playing' && tutorialEnabled && tutorialStep >= 0 && (
-            <TutorialOverlay
-              step={tutorialStep}
-              onNext={() => {
-                soundRef.current?.playClick();
-                setTutorialStep((s) => (s >= 5 ? -1 : s + 1));
-              }}
-              onSkip={() => {
-                soundRef.current?.playClick();
-                setTutorialStep(-1);
-              }}
-            />
-          )}
 
           {hud.phase === 'paused' && (
             <div className="pause-overlay" role="dialog" aria-modal="true">

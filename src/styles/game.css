@@ -1019,6 +1019,14 @@ body,
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
 }
 
+.helper-bar-wrap > .tutorial-pill {
+  pointer-events: none;
+}
+
+.tutorial-actions button {
+  pointer-events: auto;
+}
+
 .tutorial-text {
   font-size: 0.83rem;
   line-height: 1.4;
@@ -1177,6 +1185,17 @@ body,
   .hud-brand {
     display: none;
   }
+
+  .hud-top > .hud-stats,
+  .hud-top > .hud-controls {
+    pointer-events: none;
+  }
+
+  .hud-stats button,
+  .hud-controls button {
+    pointer-events: auto;
+  }
+
   .helper-card {
     min-width: 120px;
     padding: 6px 8px;
@@ -1254,11 +1273,13 @@ body,
   }
 
   .tutorial-pill {
-    bottom: 146px;
-    left: 50%;
-    right: auto;
-    transform: translateX(-50%);
+    position: static;
     width: min(350px, 94vw);
+    padding: 7px 10px;
+  }
+
+  .tutorial-text {
+    margin-bottom: 4px;
   }
 }
 
@@ -1377,16 +1398,6 @@ body,
 }
 
 @media (max-width: 540px) {
-  .hud-top > .hud-stats,
-  .hud-top > .hud-controls {
-    pointer-events: none;
-  }
-
-  .hud-stats button,
-  .hud-controls button {
-    pointer-events: auto;
-  }
-
   .hud-stats {
     display: grid;
     grid-template-columns: max-content minmax(0, 1fr);

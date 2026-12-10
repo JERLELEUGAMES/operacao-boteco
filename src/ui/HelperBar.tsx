@@ -6,11 +6,13 @@ import { HelperPortrait } from './CharacterIcons';
 interface HelperBarProps {
   hud: HudSnapshot;
   onSelectCard: (type: HelperType) => void;
+  children?: React.ReactNode;
 }
 
-export const HelperBar: React.FC<HelperBarProps> = ({ hud, onSelectCard }) => {
+export const HelperBar: React.FC<HelperBarProps> = ({ hud, onSelectCard, children }) => {
   return (
     <div className="helper-bar-wrap">
+      {children}
       <div className="helper-bar" role="toolbar" aria-label="Bêbados disponíveis">
         {hud.availableHelpers.map((type, idx) => {
           const cfg = HELPERS_CONFIG[type];
