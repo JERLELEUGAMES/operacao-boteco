@@ -30,6 +30,139 @@ function toTex(
   return tex;
 }
 
+function toBumpTex(
+  canvas: HTMLCanvasElement,
+  repeatX = 1,
+  repeatY = 1,
+  cacheKey?: string
+): THREE.CanvasTexture {
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.NoColorSpace;
+  tex.anisotropy = 8;
+  tex.generateMipmaps = true;
+  if (repeatX !== 1 || repeatY !== 1) {
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(repeatX, repeatY);
+  }
+  if (cacheKey) {
+    textureCache.set(cacheKey, tex);
+  }
+  return tex;
+}
+
+export function createStonePaverBumpTexture(
+  repeatX = 1,
+  repeatY = 1
+): THREE.CanvasTexture {
+  const key = `paver_bump_${repeatX}_${repeatY}`;
+  const cached = textureCache.get(key);
+  if (cached) return cached;
+
+  const [canvas, ctx] = makeCanvas(256, 256);
+  ctx.fillStyle = '#262626'; // recessed mortar
+  ctx.fillRect(0, 0, 256, 256);
+
+  const rows = 4;
+  const cellH = 256 / rows;
+  const cols = 4;
+  const cellW = 256 / cols;
+
+  for (let r = 0; r < rows; r++) {
+    const offset = r % 2 === 0 ? 0 : 32;
+    for (let c = -1; c <= cols; c++) {
+      const x = c * cellW + offset + 3;
+      const y = r * cellH + 3;
+      const tone = 188 + ((r * 17 + c * 29) % 38);
+      ctx.fillStyle = `rgb(${tone},${tone},${tone})`;
+      ctx.beginPath();
+      ctx.roundRect(x, y, cellW - 6, cellH - 6, 4);
+      ctx.fill();
+
+      // Subtle stone grain pits
+      for (let s = 0; s < 10; s++) {
+        const gx = x + 5 + ((s * 17 + r * 11 + c * 7) % Math.max(8, cellW - 14));
+        const gy = y + 5 + ((s * 13 + c * 19) % Math.max(8, cellH - 14));
+        ctx.fillStyle = s % 2 === 0 ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.16)';
+        ctx.fillRect(gx, gy, 3, 3);
+      }
+    }
+  }
+  return toBumpTex(canvas, repeatX, repeatY, key);
+}
+
+export function createBrickBumpTexture(
+  repeatX = 3,
+  repeatY = 2
+): THREE.CanvasTexture {
+  const key = `brick_bump_${repeatX}_${repeatY}`;
+  const cached = textureCache.get(key);
+  if (cached) return cached;
+
+  const [canvas, ctx] = makeCanvas(256, 256);
+  ctx.fillStyle = '#303030';
+  ctx.fillRect(0, 0, 256, 256);
+
+  const rows = 8;
+  const cols = 4;
+  const h = 256 / rows;
+  const w = 256 / cols;
+
+  for (let r = 0; r < rows; r++) {
+    const off = r % 2 === 0 ? 0 : w * 0.5;
+    for (let c = -1; c <= cols; c++) {
+      const bx = c * w + off + 2;
+      const by = r * h + 2;
+      const v = 185 + ((r * 23 + c * 13) % 45);
+      ctx.fillStyle = `rgb(${v},${v},${v})`;
+      ctx.fillRect(bx, by, w - 4, h - 4);
+    }
+  }
+  return toBumpTex(canvas, repeatX, repeatY, key);
+}
+
+export function createAzulejoBumpTexture(
+  repeatX = 4,
+  repeatY = 2
+): THREE.CanvasTexture {
+  const key = `azulejo_bump_${repeatX}_${repeatY}`;
+  const cached = textureCache.get(key);
+  if (cached) return cached;
+
+  const [canvas, ctx] = makeCanvas(256, 256);
+  ctx.fillStyle = '#3a3a3a';
+  ctx.fillRect(0, 0, 256, 256);
+
+  const tileSize = 64;
+  ctx.fillStyle = '#e5e5e5';
+  for (let r = 0; r < 4; r++) {
+    for (let c = 0; c < 4; c++) {
+      ctx.fillRect(c * tileSize + 2, r * tileSize + 2, tileSize - 4, tileSize - 4);
+    }
+  }
+  return toBumpTex(canvas, repeatX, repeatY, key);
+}
+
+export function createWoodGrainBumpTexture(
+  repeatX = 1,
+  repeatY = 3
+): THREE.CanvasTexture {
+  const key = `wood_bump_${repeatX}_${repeatY}`;
+  const cached = textureCache.get(key);
+  if (cached) return cached;
+
+  const [canvas, ctx] = makeCanvas(128, 256);
+  ctx.fillStyle = '#8a8a8a';
+  ctx.fillRect(0, 0, 128, 256);
+  for (let i = 0; i < 64; i++) {
+    const x = (i * 11) % 128;
+    const tone = 110 + ((i * 29) % 90);
+    ctx.fillStyle = `rgb(${tone},${tone},${tone})`;
+    ctx.fillRect(x, 0, 2 + (i % 3), 256);
+  }
+  return toBumpTex(canvas, repeatX, repeatY, key);
+}
+
 export function createStonePaverTexture(
   altShade: boolean,
   repeatX = 1,
