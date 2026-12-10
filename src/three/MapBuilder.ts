@@ -35,17 +35,21 @@ import {
   createAgedBotecoWallTexture,
   createAquelaBrejaMuralTexture,
   createAquelaBrejaNeonTexture,
+  createAzulejoBumpTexture,
   createAzulejoTexture,
   createBotecoRoofSignTexture,
   createBrazilFlagTexture,
+  createBrickBumpTexture,
   createBrickTexture,
   createChalkboardTexture,
   createFiadoSignTexture,
   createManholeTexture,
   createPorcoesBoardTexture,
   createSoccerTvController,
+  createStonePaverBumpTexture,
   createStonePaverTexture,
   createStormDrainTexture,
+  createWoodGrainBumpTexture,
 } from './MapTextures';
 
 export interface BotecoMapHandles {
@@ -88,9 +92,16 @@ export function buildBotecoMap(): BotecoMapHandles {
   root.add(outerGround);
 
   const stoneSubTex = createStonePaverTexture(false, 9, 6);
+  const stoneSubBump = createStonePaverBumpTexture(9, 6);
   const courtyardBase = new THREE.Mesh(
     new THREE.BoxGeometry(19.8, 0.12, 13.8),
-    new THREE.MeshStandardMaterial({ map: stoneSubTex, roughness: 0.88 })
+    new THREE.MeshStandardMaterial({
+      map: stoneSubTex,
+      bumpMap: stoneSubBump,
+      bumpScale: 0.045,
+      roughness: 0.86,
+      envMapIntensity: 1.15,
+    })
   );
   courtyardBase.position.set(-1.1, -0.06, 0.25);
   courtyardBase.receiveShadow = true;
@@ -101,7 +112,11 @@ export function buildBotecoMap(): BotecoMapHandles {
     new THREE.PlaneGeometry(1.1, 8.6),
     new THREE.MeshStandardMaterial({
       map: createAzulejoTexture(1, 7),
-      roughness: 0.38,
+      bumpMap: createAzulejoBumpTexture(1, 7),
+      bumpScale: 0.025,
+      roughness: 0.28,
+      metalness: 0.06,
+      envMapIntensity: 1.25,
     })
   );
   azulejoStrip.rotation.x = -Math.PI / 2;
@@ -134,8 +149,21 @@ export function buildBotecoMap(): BotecoMapHandles {
   // Exact 5x9 Clickable Combat Tiles
   const texAltA = createStonePaverTexture(true);
   const texAltB = createStonePaverTexture(false);
-  const matAltA = new THREE.MeshStandardMaterial({ map: texAltA, roughness: 0.82 });
-  const matAltB = new THREE.MeshStandardMaterial({ map: texAltB, roughness: 0.82 });
+  const paverBump = createStonePaverBumpTexture(1, 1);
+  const matAltA = new THREE.MeshStandardMaterial({
+    map: texAltA,
+    bumpMap: paverBump,
+    bumpScale: 0.048,
+    roughness: 0.8,
+    envMapIntensity: 1.25,
+  });
+  const matAltB = new THREE.MeshStandardMaterial({
+    map: texAltB,
+    bumpMap: paverBump,
+    bumpScale: 0.048,
+    roughness: 0.8,
+    envMapIntensity: 1.25,
+  });
 
   const tileMeshes: THREE.Mesh[][] = [];
   for (let row = 0; row < GRID_ROWS; row++) {
@@ -230,15 +258,23 @@ export function buildBotecoMap(): BotecoMapHandles {
   // Brick + Classic Azulejo Lower Back Wall inside the Bar
   const brickMat = new THREE.MeshStandardMaterial({
     map: createBrickTexture(4, 2),
-    roughness: 0.78,
+    bumpMap: createBrickBumpTexture(4, 2),
+    bumpScale: 0.055,
+    roughness: 0.82,
   });
   const azulejoWallMat = new THREE.MeshStandardMaterial({
     map: createAzulejoTexture(5, 1.5),
-    roughness: 0.42,
+    bumpMap: createAzulejoBumpTexture(5, 1.5),
+    bumpScale: 0.024,
+    roughness: 0.3,
+    metalness: 0.06,
+    envMapIntensity: 1.2,
   });
   const agedWallMat = new THREE.MeshStandardMaterial({
     map: createAgedBotecoWallTexture(4, 1.4),
-    roughness: 0.85,
+    bumpMap: createBrickBumpTexture(4, 1.4),
+    bumpScale: 0.025,
+    roughness: 0.84,
   });
 
   const leftBackUpper = new THREE.Mesh(new THREE.BoxGeometry(0.35, 2.25, 10.2), brickMat);
@@ -265,7 +301,14 @@ export function buildBotecoMap(): BotecoMapHandles {
 
   const counterTop = new THREE.Mesh(
     new THREE.BoxGeometry(1.12, 0.12, 5.45),
-    new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.42 })
+    new THREE.MeshStandardMaterial({
+      color: 0x92400e,
+      bumpMap: createWoodGrainBumpTexture(1, 3),
+      bumpScale: 0.028,
+      roughness: 0.34,
+      metalness: 0.05,
+      envMapIntensity: 1.2,
+    })
   );
   counterTop.position.set(-8.32, 1.14, -0.9);
   counterTop.castShadow = true;
