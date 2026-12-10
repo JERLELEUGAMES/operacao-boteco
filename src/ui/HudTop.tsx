@@ -39,7 +39,7 @@ export const HudTop: React.FC<HudTopProps> = ({
   const waveLabel = hud.cooler ? 'Preparação' : `Inicia em ${Math.ceil(hud.prepTimer)}s`;
 
   return (
-    <header className="hud-top">
+    <header className="hud-top" data-cooler-prep={Boolean(hud.cooler) || undefined}>
       <div className="hud-brand">
         <span className="hud-logo">🍺 OPERAÇÃO BOTECO</span>
         <span className="hud-sub">AQUELA BREJA • {WEATHER_LABELS[hud.weather]}</span>
@@ -94,7 +94,11 @@ export const HudTop: React.FC<HudTopProps> = ({
                   Caixa térmica{hud.cooler.delivery ? ` · corredor ${hud.cooler.delivery.row + 1}` : ''}
                 </button>
               )}
-              <button type="button" className="btn-skip-prep" onClick={onSkipPrep}>
+              <button
+                type="button"
+                className={hud.cooler ? 'btn-skip-prep cooler-start-btn' : 'btn-skip-prep'}
+                onClick={onSkipPrep}
+              >
                 {hud.cooler ? 'Iniciar onda' : 'CHAMAR ONDA AGORA ▶'}
               </button>
             </>

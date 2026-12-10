@@ -46,6 +46,12 @@ export const HowToPlayModal: React.FC<HowToPlayModalProps> = ({ onClose }) => {
                 <strong>30 Ondas & Chefões a cada 5 Ondas:</strong> Proteja as 3 vidas do boteco e seu amigo no balcão até derrotar a Mulher do Dono na Onda 30!
               </div>
             </div>
+            <div className="howto-step">
+              <span className="step-badge">5</span>
+              <div>
+                <strong>Caixa térmica:</strong> Antes das duas primeiras ondas, escolha um corredor para receber gelo e engradados. Cada cubo desacelera um inimigo. Os engradados bloqueiam a passagem até quebrarem.
+              </div>
+            </div>
           </div>
 
           <h3 className="section-heading">🍻 OS BEBUNS DEFENSORES</h3>

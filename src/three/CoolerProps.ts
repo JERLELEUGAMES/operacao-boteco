@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { COOLER_GATES } from '../config/coolerConfig';
-import { logicalToWorldX, rowToWorldZ } from '../config/gameConfig';
+import { COOLER_GATES, COOLER_ICE_RADIUS } from '../config/coolerConfig';
+import { logicalToWorldX, rowToWorldZ, TILE_SIZE } from '../config/gameConfig';
 
 function createLaneLabel(row: number): THREE.Sprite {
   const canvas = document.createElement('canvas');
@@ -36,7 +36,7 @@ export function buildCoolerProps() {
 
   const ice = new THREE.Group();
   const frost = new THREE.Mesh(
-    new THREE.CircleGeometry(0.72, 20),
+    new THREE.CircleGeometry(COOLER_ICE_RADIUS * TILE_SIZE, 20),
     new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.45, depthWrite: false })
   );
   frost.rotation.x = -Math.PI / 2;

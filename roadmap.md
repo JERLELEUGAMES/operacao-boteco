@@ -43,7 +43,7 @@ As ideias abaixo incluem decisões a discutir e experimentos a validar. Seguimos
 
 ### Experimentos de tabuleiro
 
-- [ ] Prototipar a caixa térmica nas duas primeiras ondas. Uma comporta por onda libera gelo e engradados no corredor escolhido. As comportas dividem colunas da pilha, então o que cai agora muda as opções da próxima onda.
+- [x] Prototipar a caixa térmica nas duas primeiras ondas. Uma comporta por onda libera gelo e engradados no corredor escolhido. As comportas dividem colunas da pilha, então o que cai agora muda as opções da próxima onda.
 - [ ] Fazer um playtest da caixa térmica. Observar se é fácil prever a queda e se as pessoas mudam a escolha conforme a próxima onda. Experimentar pilhas em forma de caneca ou violão se o primeiro teste funcionar.
 - [ ] Discutir a sinuca de calçada. Uma tacada por onda ricocheteia nos bancos e aciona barricadas, com prévia da trajetória.
 - [ ] Discutir as portas de enrolar em contrapeso. Abrir um corredor fecha outro e muda o caminho da caravana.
