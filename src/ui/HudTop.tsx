@@ -1,6 +1,7 @@
 import React from 'react';
 import { TASK_REWARD_FICHAS } from '../config/gameConfig';
 import type { HudSnapshot, WeatherType } from '../game/types';
+import { WaveBanner } from './BossOverlay';
 
 interface HudTopProps {
   hud: HudSnapshot;
@@ -169,6 +170,7 @@ export const HudTop: React.FC<HudTopProps> = ({
           ⚙️
         </button>
       </div>
+      {hud.activeTask && hud.banner && <WaveBanner banner={hud.banner} />}
     </header>
   );
 };
