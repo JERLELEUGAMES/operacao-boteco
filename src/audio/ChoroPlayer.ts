@@ -76,9 +76,10 @@ export class ChoroPlayer {
     // One full phrase of lookahead keeps the splice independent of the render loop.
     while (this.playing && this.scheduled.length < 2) {
       const position = this.nextPosition();
+      const previous = this.scheduled[this.scheduled.length - 1];
       const start = Math.max(
         this.context.currentTime + START_LEAD_TIME,
-        this.scheduled.at(-1)?.end ?? 0,
+        previous?.end ?? 0,
       );
       const melody = this.startClip(position.segment.melody, start, position.offset);
       const backing = this.startClip(position.segment.backing, start, position.offset);

@@ -11,6 +11,7 @@ export interface AudioSettings {
 
 type MusicTrack = 'menu' | 'game';
 const LAST_OPENING_KEY = 'operacao-boteco:abertura-choro';
+const CHORO_DOWNLOAD_TIMEOUT_MS = 4_000;
 
 export class SoundManager {
   private ctx: AudioContext | null = null;
@@ -178,6 +179,12 @@ export class SoundManager {
         }
       });
       this.choro.resume();
+      this.previousOpening = seed & 1;
+      try {
+        window.sessionStorage.setItem(LAST_OPENING_KEY, String(this.previousOpening));
+      } catch {
+        // In-memory history still works when browser storage is unavailable.
+      }
       return true;
     }
     if (!this.choroLoading) void this.loadChoro(context);
@@ -186,8 +193,12 @@ export class SoundManager {
 
   private async loadChoro(context: AudioContext): Promise<void> {
     this.choroLoading = true;
+    const download = new AbortController();
+    const timeout = setTimeout(() => download.abort(), CHORO_DOWNLOAD_TIMEOUT_MS);
     try {
-      const response = await fetch(`${import.meta.env.BASE_URL}audio/choro.mp3`);
+      const response = await fetch(`${import.meta.env.BASE_URL}audio/choro.mp3`, {
+        signal: download.signal,
+      });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const buffer = await context.decodeAudioData(await response.arrayBuffer());
       if (Math.abs(buffer.duration - CHORO_BANK_SECONDS) > 0.05) {
@@ -198,6 +209,7 @@ export class SoundManager {
       this.choroUnavailable = true;
       if (this.traceMusic) console.warn('[Trilha de choro] Usando a faixa clássica.', error);
     } finally {
+      clearTimeout(timeout);
       this.choroLoading = false;
       this.tryResumeCurrentTrack();
     }
@@ -215,12 +227,6 @@ export class SoundManager {
     if (!this.classicMusic && !this.choroUnavailable) {
       this.seed = this.replaySeed
         ?? chooseChoroSeed(Math.floor(Math.random() * 0x100000000), this.previousOpening);
-      this.previousOpening = this.seed & 1;
-      try {
-        window.sessionStorage.setItem(LAST_OPENING_KEY, String(this.previousOpening));
-      } catch {
-        // Preview and embedded browsers may deny storage access.
-      }
     }
     this.tryResumeCurrentTrack();
   }
