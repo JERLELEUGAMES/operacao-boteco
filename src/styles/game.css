@@ -1358,9 +1358,10 @@ body,
   z-index: 25;
 }
 
-@media (max-width: 540px) {
+@media (max-width: 540px) and (orientation: portrait) {
   .hud-top[data-task-offer] ~ .wave-banner {
-    top: 218px;
+    top: 250px;
+    width: max-content;
   }
 }
 
