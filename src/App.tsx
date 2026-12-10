@@ -36,6 +36,7 @@ export const App: React.FC = () => {
   );
   const [showHowToPlay, setShowHowToPlay] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [webglError, setWebglError] = useState<string | null>(null);
   const [tutorialEnabled, setTutorialEnabled] = useState(true);
   const [tutorialStep, setTutorialStep] = useState(0);
   const [autoOrbit, setAutoOrbit] = useState(false);
@@ -69,9 +70,18 @@ export const App: React.FC = () => {
     if (!host) return;
 
     const engine = engineRef.current!;
-    const botecoScene = new BotecoScene(host, engine, () => {
-      soundRef.current?.playThunder();
-    });
+    let botecoScene: BotecoScene;
+    try {
+      botecoScene = new BotecoScene(host, engine, () => {
+        soundRef.current?.playThunder();
+      });
+    } catch (err) {
+      console.error('Erro ao inicializar WebGL:', err);
+      setWebglError(
+        'Seu navegador ou dispositivo não conseguiu iniciar o contexto WebGL 3D necessário para rodar o Operação Boteco.'
+      );
+      return;
+    }
     sceneRef.current = botecoScene;
 
     // Start menu music and unlock on first user interaction
@@ -257,7 +267,30 @@ export const App: React.FC = () => {
     <div className="game-shell">
       <div ref={canvasHostRef} className="canvas-host" />
 
-      {hud.phase === 'menu' && (
+      {webglError && (
+        <div className="end-backdrop" role="alertdialog" aria-modal="true" data-testid="webgl-error">
+          <div className="end-card end-defeat">
+            <div className="end-emoji">⚠️🖥️</div>
+            <h2 className="end-title">NAVEGADOR SEM SUPORTE A WEBGL 3D</h2>
+            <p className="end-desc">
+              {webglError} Tente ativar a aceleração de hardware nas configurações do
+              navegador ou abrir o jogo em uma versão atualizada do Chrome, Edge ou
+              Firefox.
+            </p>
+            <div className="end-actions">
+              <button
+                type="button"
+                className="btn btn-primary btn-lg"
+                onClick={() => window.location.reload()}
+              >
+                🔄 TENTAR NOVAMENTE
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {!webglError && hud.phase === 'menu' && (
         <MainMenu
           onPlay={handleStartGame}
           onHowToPlay={() => {
@@ -273,7 +306,7 @@ export const App: React.FC = () => {
         />
       )}
 
-      {inMatch && (
+      {!webglError && inMatch && (
         <>
           <HudTop
             hud={hud}
