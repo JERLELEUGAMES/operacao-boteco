@@ -286,19 +286,19 @@ describe('Operação Boteco — GameEngine, 30 Waves, Bosses, Tasks & Climas', (
     for (const type of ['sinuca', 'futebol', 'chope'] as const) {
       engine.waveSystem.waveState = 'clearing';
       engine.update(0.04);
-      expect(engine.getSnapshot().activeTask).toMatchObject({ type, isOpen: false });
-    }
-    const before = engine.getSnapshot();
-    expect(before.prepTimer).toBe(INTER_WAVE_DELAY);
-    expect(engine.finishTask(before.activeTask!.id, true)).toBe(false);
+      const before = engine.getSnapshot();
+      expect(before.activeTask).toMatchObject({ type, isOpen: false });
+      expect(before.prepTimer).toBe(INTER_WAVE_DELAY);
+      expect(engine.finishTask(before.activeTask!.id, true)).toBe(false);
 
-    stepEngine(engine, INTER_WAVE_DELAY - 0.1);
-    expect(engine.getSnapshot().waveState).toBe('prep');
-    stepEngine(engine, 0.2);
-    expect(engine.getSnapshot().waveState).toBe('spawning');
-    expect(engine.getSnapshot().activeTask).toBeNull();
-    expect(engine.openTask()).toBe(false);
-    expect(engine.lives).toBe(before.lives);
+      stepEngine(engine, INTER_WAVE_DELAY - 0.1);
+      expect(engine.getSnapshot().waveState).toBe('prep');
+      stepEngine(engine, 0.2);
+      expect(engine.getSnapshot().waveState).toBe('spawning');
+      expect(engine.getSnapshot().activeTask).toBeNull();
+      expect(engine.openTask()).toBe(false);
+      expect(engine.lives).toBe(before.lives);
+    }
   });
 
   it.each(['victory', 'timeout', 'abandon'] as const)('settles an optional task on %s and resumes prep', (outcome) => {
