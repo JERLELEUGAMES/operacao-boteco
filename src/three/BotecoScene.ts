@@ -86,7 +86,11 @@ export class BotecoScene {
   private targetDistance = 28.8;
   private autoOrbit360 = false;
 
-  private isPointerDown = false;
+  private boardPointerId: number | null = null;
+  private touchPoints = new Map<number, { x: number; y: number }>();
+  private multiTouch = false;
+  private pinchDistance = 0;
+  private resizeObserver: ResizeObserver | null = null;
   private pointerDownButton = 0;
   private pointerDownPos = { x: 0, y: 0 };
   private lastPointerPos = { x: 0, y: 0 };
@@ -286,9 +290,12 @@ export class BotecoScene {
     dom.addEventListener('pointerdown', this.onPointerDown);
     dom.addEventListener('pointerup', this.onPointerUp);
     dom.addEventListener('pointerleave', this.onPointerLeave);
+    dom.addEventListener('pointercancel', this.onPointerCancel);
+    dom.addEventListener('lostpointercapture', this.onPointerCancel);
     dom.addEventListener('wheel', this.onWheel, { passive: false });
     dom.addEventListener('contextmenu', this.onContextMenu);
-    window.addEventListener('resize', this.onResize);
+    this.resizeObserver = new ResizeObserver(this.onResize);
+    this.resizeObserver.observe(this.container);
   }
 
   private onContextMenu = (e: MouseEvent): void => {
@@ -297,7 +304,17 @@ export class BotecoScene {
 
   private onWheel = (e: WheelEvent): void => {
     e.preventDefault();
-    this.targetDistance = Math.min(38, Math.max(15, this.targetDistance + e.deltaY * 0.015));
+    this.setZoomDistance(this.targetDistance + e.deltaY * 0.015);
+  };
+
+  private setZoomDistance(distance: number): void {
+    const maxDistance = this.camera.aspect < 1 ? this.defaultDistance * 1.6 : 38;
+    this.targetDistance = Math.min(maxDistance, Math.max(15, distance));
+  }
+
+  private getPinchDistance(): number {
+    const [first, second] = this.touchPoints.values();
+    return first && second ? Math.hypot(first.x - second.x, first.y - second.y) : 0;
   };
 
   private onResize = (): void => {
@@ -310,9 +327,12 @@ export class BotecoScene {
     this.pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
   }
 
-  private onPointerLeave = (): void => {
-    this.isPointerDown = false;
-    this.isDraggingOrbit = false;
+  private onPointerLeave = (e: PointerEvent): void => {
+    if (e.pointerType !== 'touch') this.onPointerCancel(e);
+  };
+
+  private onPointerCancel = (e: PointerEvent): void => {
+    this.finishPointer(e);
     this.hoveredTile = null;
     this.mapHandles.hoverHighlight.visible = false;
     if (this.ghostPreview) {
@@ -321,17 +341,29 @@ export class BotecoScene {
   };
 
   private onPointerMove = (e: PointerEvent): void => {
-    if (this.isPointerDown) {
+    if (this.touchPoints.has(e.pointerId)) {
+      this.touchPoints.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (this.multiTouch) {
+        const distance = this.getPinchDistance();
+        if (distance > 0 && this.pinchDistance > 0) {
+          this.setZoomDistance(this.targetDistance * this.pinchDistance / distance);
+        }
+        this.pinchDistance = distance;
+        return;
+      }
+    }
+
+    if (this.boardPointerId === e.pointerId) {
       const dx = e.clientX - this.lastPointerPos.x;
       const dy = e.clientY - this.lastPointerPos.y;
       const distFromDown = Math.hypot(
         e.clientX - this.pointerDownPos.x,
         e.clientY - this.pointerDownPos.y
       );
-      const canLeftOrbit = this.pointerDownButton === 0 && !this.engine.selectedCard;
+      const canLeftOrbit = this.pointerDownButton === 0 && (!this.engine.selectedCard || e.pointerType === 'touch');
       const isOrbitButton = this.pointerDownButton === 2 || this.pointerDownButton === 1;
 
-      if ((isOrbitButton || canLeftOrbit) && distFromDown > 6) {
+      if ((isOrbitButton || canLeftOrbit) && (this.isDraggingOrbit || distFromDown > 8)) {
         this.isDraggingOrbit = true;
         this.autoOrbit360 = false;
         this.targetAzimuth -= dx * 0.008;
@@ -378,18 +410,41 @@ export class BotecoScene {
   };
 
   private onPointerDown = (e: PointerEvent): void => {
-    this.isPointerDown = true;
+    if (e.pointerType === 'touch') {
+      this.renderer.domElement.setPointerCapture(e.pointerId);
+      this.touchPoints.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (this.touchPoints.size > 1) {
+        this.multiTouch = true;
+        this.autoOrbit360 = false;
+        this.hoveredTile = null;
+        this.pinchDistance = this.getPinchDistance();
+      }
+    }
+
+    if (this.boardPointerId !== null || this.multiTouch) return;
+    this.boardPointerId = e.pointerId;
     this.pointerDownButton = e.button;
     this.pointerDownPos = { x: e.clientX, y: e.clientY };
     this.lastPointerPos = { x: e.clientX, y: e.clientY };
     this.isDraggingOrbit = false;
   };
 
+  private finishPointer(e: PointerEvent): void {
+    if (e.pointerId === this.boardPointerId) {
+      this.boardPointerId = null;
+      this.isDraggingOrbit = false;
+    }
+    if (this.touchPoints.delete(e.pointerId)) {
+      this.pinchDistance = this.getPinchDistance();
+      if (this.touchPoints.size === 0) this.multiTouch = false;
+    }
+  }
+
   private onPointerUp = (e: PointerEvent): void => {
-    const wasDrag = this.isDraggingOrbit;
-    this.isPointerDown = false;
-    this.isDraggingOrbit = false;
-    if (wasDrag || e.button !== 0 || this.engine.phase !== 'playing') return;
+    const distance = Math.hypot(e.clientX - this.pointerDownPos.x, e.clientY - this.pointerDownPos.y);
+    const isTap = e.pointerId === this.boardPointerId && !this.isDraggingOrbit && !this.multiTouch && distance <= 8;
+    this.finishPointer(e);
+    if (!isTap || e.button !== 0 || this.engine.phase !== 'playing') return;
 
     this.updatePointerNDC(e);
     this.raycaster.setFromCamera(this.pointerNDC, this.camera);
@@ -455,8 +510,8 @@ export class BotecoScene {
     const w = this.container.clientWidth;
     const h = this.container.clientHeight;
     return {
-      x: (v.x * 0.5 + 0.5) * w,
-      y: (-v.y * 0.5 + 0.5) * h,
+      x: this.container.offsetLeft + (v.x * 0.5 + 0.5) * w,
+      y: this.container.offsetTop + (-v.y * 0.5 + 0.5) * h,
       visible: v.z >= -1 && v.z <= 1,
     };
   }
@@ -813,9 +868,11 @@ export class BotecoScene {
     dom.removeEventListener('pointerdown', this.onPointerDown);
     dom.removeEventListener('pointerup', this.onPointerUp);
     dom.removeEventListener('pointerleave', this.onPointerLeave);
+    dom.removeEventListener('pointercancel', this.onPointerCancel);
+    dom.removeEventListener('lostpointercapture', this.onPointerCancel);
     dom.removeEventListener('wheel', this.onWheel);
     dom.removeEventListener('contextmenu', this.onContextMenu);
-    window.removeEventListener('resize', this.onResize);
+    this.resizeObserver?.disconnect();
     this.weatherSystem.dispose();
     this.effects.clear();
     this.composer.dispose();

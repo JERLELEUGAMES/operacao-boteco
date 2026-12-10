@@ -1,9 +1,11 @@
 import React from 'react';
 import { SELL_REFUND_RATIO } from '../config/gameConfig';
 import {
+  COPO_SPECIALIZATIONS,
   getHelperLevelStats,
   getNextUpgradeCost,
   HELPERS_CONFIG,
+  type CopoSpecialization,
 } from '../config/helpersConfig';
 import type { HelperEntity } from '../game/types';
 import { HelperPortrait } from './CharacterIcons';
@@ -13,10 +15,12 @@ interface UpgradePopoverProps {
   gorjetas: number;
   screenX: number;
   screenY: number;
-  onUpgrade: (helperId: string) => void;
+  onUpgrade: (helperId: string, specialization?: CopoSpecialization) => void;
   onRemove: (helperId: string) => void;
   onClose: () => void;
 }
+
+const decimal = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 });
 
 export const UpgradePopover: React.FC<UpgradePopoverProps> = ({
   helper,
@@ -28,23 +32,30 @@ export const UpgradePopover: React.FC<UpgradePopoverProps> = ({
   onClose,
 }) => {
   const cfg = HELPERS_CONFIG[helper.type];
-  const currentStats = getHelperLevelStats(helper.type, helper.level);
+  const current = getHelperLevelStats(helper.type, helper.level, helper.specialization);
   const nextLevel = helper.level < 3 ? ((helper.level + 1) as 2 | 3) : null;
-  const nextStats = nextLevel ? getHelperLevelStats(helper.type, nextLevel) : null;
-  const upgradeCost = getNextUpgradeCost(helper.type, helper.level);
-  const canAfford = upgradeCost !== null && gorjetas >= upgradeCost;
-  const refund = Math.max(
-    15,
-    Math.round((helper.totalInvested * SELL_REFUND_RATIO) / 5) * 5
-  );
-
-  const left = Math.min(Math.max(150, screenX), window.innerWidth - 150);
-  const top = Math.min(Math.max(120, screenY - 24), window.innerHeight - 280);
+  const next = nextLevel ? getHelperLevelStats(helper.type, nextLevel) : null;
+  const cost = getNextUpgradeCost(helper.type, helper.level);
+  const chooseSpecialization = helper.type === 'copo' && nextLevel === 3;
+  const refund = Math.max(15, Math.round((helper.totalInvested * SELL_REFUND_RATIO) / 5) * 5);
+  const stats = [
+    { label: 'Alcance', current: current.range, next: next?.range, unit: ' ladrilhos' },
+    { label: 'Dano por acerto', current: current.damage, next: next?.damage, unit: '' },
+    { label: 'Intervalo', current: current.attackInterval, next: next?.attackInterval, unit: ' s' },
+    { label: 'Vida máxima', current: current.maxHp, next: next?.maxHp, unit: ' PV' },
+    { label: 'Latas por rajada', current: current.burstCount, next: next?.burstCount, unit: '' },
+    { label: 'Redução de velocidade', current: current.slowPercent, next: next?.slowPercent, unit: '%' },
+    { label: 'Lentidão por contato', current: current.slowDuration, next: next?.slowDuration, unit: ' s' },
+    { label: 'Duração da poça', current: current.puddleDuration, next: next?.puddleDuration, unit: ' s' },
+  ];
 
   return (
     <div
       className="upgrade-popover"
-      style={{ left: `${left}px`, top: `${top}px` }}
+      style={{
+        left: `clamp(172px, ${screenX}px, calc(100% - 172px))`,
+        top: `clamp(8px, ${screenY - 150}px, calc(100% - min(540px, 75dvh) - 8px))`,
+      }}
       role="dialog"
       aria-label={`Gerenciar ${cfg.name}`}
     >
@@ -53,101 +64,61 @@ export const UpgradePopover: React.FC<UpgradePopoverProps> = ({
         <div className="upgrade-title-block">
           <div className="upgrade-name">{cfg.name}</div>
           <div className="upgrade-level">
-            Nível {helper.level}/3 {'⭐'.repeat(helper.level)}
+            Nível {helper.level}/3 · {helper.specialization ? COPO_SPECIALIZATIONS[helper.specialization].label : cfg.role}
           </div>
         </div>
-        <button type="button" className="icon-btn" onClick={onClose} aria-label="Fechar">
-          ✕
-        </button>
+        <button type="button" className="icon-btn" onClick={onClose} aria-label="Fechar">✕</button>
       </div>
-
+      <p className="upgrade-description">{cfg.description}</p>
       <div className="upgrade-hp-row">
-        <span>Vida</span>
-        <span>
-          {Math.ceil(helper.hp)} / {helper.maxHp} PV
-        </span>
+        <span>Vida atual</span>
+        <span>{Math.ceil(helper.hp)} / {helper.maxHp} PV</span>
       </div>
       <div className="upgrade-hp-bar">
-        <div
-          className="upgrade-hp-fill"
-          style={{ width: `${Math.max(0, (helper.hp / helper.maxHp) * 100)}%` }}
-        />
+        <div className="upgrade-hp-fill" style={{ width: `${(helper.hp / helper.maxHp) * 100}%` }} />
       </div>
 
-      <div className="upgrade-stats">
-        <div className="upgrade-stat-line">
-          <span>Dano:</span>
-          <span>
-            <strong>{currentStats.damage}</strong>
-            {nextStats && nextStats.damage > currentStats.damage && (
-              <em className="stat-gain"> → {nextStats.damage}</em>
-            )}
-          </span>
-        </div>
-        {currentStats.attackInterval > 0 && (
-          <div className="upgrade-stat-line">
-            <span>Intervalo:</span>
-            <span>
-              <strong>{currentStats.attackInterval.toFixed(2)}s</strong>
-              {nextStats && nextStats.attackInterval < currentStats.attackInterval && (
-                <em className="stat-gain"> → {nextStats.attackInterval.toFixed(2)}s</em>
+      <dl className="upgrade-stats">
+        {stats.map(({ label, current, next, unit }) => current === undefined ? null : (
+          <div key={label} className="upgrade-stat-line">
+            <dt>{label}</dt>
+            <dd>
+              {decimal.format(current)}{unit}
+              {next !== undefined && next !== current && (
+                <strong className="stat-gain"> → {decimal.format(next)}{unit}</strong>
               )}
-            </span>
+            </dd>
           </div>
-        )}
-        {currentStats.slowPercent !== undefined && (
-          <div className="upgrade-stat-line">
-            <span>Lentidão:</span>
-            <span>
-              <strong>-{currentStats.slowPercent}%</strong>
-              {nextStats?.slowPercent && (
-                <em className="stat-gain"> → -{nextStats.slowPercent}%</em>
-              )}
-            </span>
-          </div>
-        )}
-        {currentStats.burstCount !== undefined && (
-          <div className="upgrade-stat-line">
-            <span>Rajada:</span>
-            <span>
-              <strong>{currentStats.burstCount} latinhas</strong>
-              {nextStats?.burstCount && nextStats.burstCount > currentStats.burstCount && (
-                <em className="stat-gain"> → {nextStats.burstCount}</em>
-              )}
-            </span>
-          </div>
-        )}
-        <div className="upgrade-stat-line">
-          <span>Vida Máx.:</span>
-          <span>
-            <strong>{currentStats.maxHp}</strong>
-            {nextStats && nextStats.maxHp > currentStats.maxHp && (
-              <em className="stat-gain"> → {nextStats.maxHp}</em>
-            )}
-          </span>
-        </div>
-      </div>
+        ))}
+      </dl>
 
       <div className="upgrade-actions">
-        {upgradeCost !== null ? (
-          <button
-            type="button"
-            className="btn btn-primary btn-sm"
-            disabled={!canAfford}
-            onClick={() => onUpgrade(helper.id)}
-          >
-            ⬆️ MELHORAR ({upgradeCost} 💰)
+        {chooseSpecialization && cost !== null ? (
+          <>
+            <strong>Escolha a poça do nível 3</strong>
+            {(Object.keys(COPO_SPECIALIZATIONS) as CopoSpecialization[]).map((type) => {
+              const option = COPO_SPECIALIZATIONS[type];
+              return (
+                <button key={type} type="button" className="btn btn-primary btn-sm upgrade-option"
+                  disabled={gorjetas < cost} onClick={() => onUpgrade(helper.id, type)}
+                >
+                  {option.label} · {cost} fichas
+                  <small>
+                    Poça por {decimal.format(option.puddleDuration)} s · −{option.slowPercent}% por {decimal.format(option.slowDuration)} s
+                  </small>
+                </button>
+              );
+            })}
+          </>
+        ) : cost !== null ? (
+          <button type="button" className="btn btn-primary btn-sm" disabled={gorjetas < cost} onClick={() => onUpgrade(helper.id)}>
+            Melhorar para nível {nextLevel} · {cost} fichas
           </button>
         ) : (
-          <div className="max-level-badge">✨ NÍVEL MÁXIMO</div>
+          <div className="max-level-badge">Nível máximo</div>
         )}
-
-        <button
-          type="button"
-          className="btn btn-danger btn-sm"
-          onClick={() => onRemove(helper.id)}
-        >
-          🗑️ REMOVER (+{refund} 💰)
+        <button type="button" className="btn btn-danger btn-sm" onClick={() => onRemove(helper.id)}>
+          Remover · +{refund} fichas
         </button>
       </div>
     </div>

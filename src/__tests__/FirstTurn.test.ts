@@ -30,7 +30,7 @@ describe('Primeiro turno', () => {
       expect([...types].filter((type) => !introduced.has(type))).toEqual(newTypes);
       for (const type of types) introduced.add(type);
 
-      expect(engine.skipWavePrep()).toBe(true);
+      expect(engine.startWave()).toBe(true);
       engine.update(0.05);
       expect(engine.getSnapshot().incomingRows).toEqual([]);
     });
@@ -58,6 +58,7 @@ describe('Primeiro turno', () => {
     const outsideLane = engine.placeHelper(0, 4, 'cadeira')!;
     const events: GameEventPayload[] = [];
     engine.subscribe((event) => events.push(event));
+    engine.startWave();
     const boss = engine.spawnEnemy('chefe', 2);
     boss.screamCooldown = 0;
 
@@ -88,7 +89,7 @@ describe('Primeiro turno', () => {
     expect(first).toBeTruthy();
 
     function playWave(wave: number): void {
-      const { activeTask, gorjetas, lives, prepTimer } = engine.getSnapshot();
+      const { activeTask, gorjetas, lives } = engine.getSnapshot();
       if (wave > 1) expect(activeTask).not.toBeNull();
       const playSinuca = activeTask?.type === 'sinuca' && sinuca !== 'skip';
       if (playSinuca) {
@@ -99,12 +100,12 @@ describe('Primeiro turno', () => {
         } else {
           expect(engine.finishTask(activeTask.id, true)).toBe(true);
         }
-        expect(engine.getSnapshot().prepTimer).toBe(prepTimer);
+        expect(engine.getSnapshot().waveState).toBe('prep');
       }
       expect(engine.lives).toBe(lives);
       expect(engine.gorjetas - gorjetas).toBe(playSinuca && sinuca === 'win' ? 25 : 0);
-      expect(engine.skipWavePrep()).toBe(true);
-      advanceUntil(engine, () => engine.waveSystem.currentWaveNumber > wave);
+      expect(engine.startWave()).toBe(true);
+      advanceUntil(engine, () => engine.waveSystem.currentWaveNumber > wave || engine.phase === 'victory_anim');
     }
 
     playWave(1);
@@ -131,7 +132,8 @@ describe('Primeiro turno', () => {
     playWave(5);
     expect(engine.lives).toBe(plan === 'cover' ? 3 : 2);
     expect(cleared).toEqual([1, 2, 3, 4, 5]);
-    expect(engine.getSnapshot().banner?.title).toMatch(/copo.*desbloqueado/i);
+    expect(engine.getSnapshot().turnReward).toBe('Copo');
+    expect(engine.startNewGame(1)).toBe(true);
     expect(engine.getSnapshot().availableHelpers).toContain('copo');
     expect(engine.placeHelper(2, 1, 'copo')).toBeTruthy();
 
@@ -143,6 +145,7 @@ describe('Primeiro turno', () => {
     const engine = new GameEngine();
     engine.startNewGame();
     engine.waveSystem.prepareWaveConfig(4);
+    engine.startWave();
     const boss = engine.spawnEnemy('chefe', 2);
     boss.x = 0.01;
     engine.update(0.05);

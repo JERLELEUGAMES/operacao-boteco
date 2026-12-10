@@ -25,13 +25,13 @@ export const HowToPlayModal: React.FC<HowToPlayModalProps> = ({ onClose }) => {
             <div className="howto-step">
               <span className="step-badge">1</span>
               <div>
-                <strong>Junte Fichas:</strong> Você começa com 200 fichas, ganha +25 automaticamente a cada 7s e pode clicar nas fichas no chão (+25).
+                <strong>Junte Fichas:</strong> Cada turno tem fichas iniciais e cada onda concluída antes da chefe rende um valor fixo. Recolha fichas no chão durante o combate se quiser um extra (+25).
               </div>
             </div>
             <div className="howto-step">
               <span className="step-badge">2</span>
               <div>
-                <strong>Posicione sua defesa:</strong> Você começa com Garrafa e Cadeira. Escolha um cartão e posicione a torre nos corredores sinalizados antes de cada onda.
+                <strong>Posicione sua defesa:</strong> Você começa com Garrafa e Cadeira. Escolha um cartão e posicione a torre nos corredores sinalizados. Inicie a onda quando terminar de preparar a defesa.
               </div>
             </div>
             <div className="howto-step">
@@ -43,13 +43,19 @@ export const HowToPlayModal: React.FC<HowToPlayModalProps> = ({ onClose }) => {
             <div className="howto-step">
               <span className="step-badge">4</span>
               <div>
-                <strong>Vença o primeiro turno:</strong> Derrote a Tia do Zap e conclua a quinta onda para liberar o Copo. Nas próximas ondas, use as novas torres para defender o boteco até a onda 30.
+                <strong>Vença o primeiro turno:</strong> Derrote a Tia do Zap e conclua a quinta onda para liberar o Copo. Vença os outros cinco turnos para liberar novas ferramentas. Você pode rejogar um turno concluído no menu.
               </div>
             </div>
             <div className="howto-step">
               <span className="step-badge">5</span>
               <div>
                 <strong>Caixa térmica:</strong> Antes das duas primeiras ondas, escolha um corredor para receber gelo e engradados. Cada cubo desacelera um inimigo. Os engradados bloqueiam a passagem até quebrarem.
+              </div>
+            </div>
+            <div className="howto-step">
+              <span className="step-badge">6</span>
+              <div>
+                <strong>Câmera:</strong> Arraste para girar e faça pinça para aproximar ou afastar. No mouse, use o botão direito e a roda. Use Q e E para girar e R para restaurar a vista.
               </div>
             </div>
           </div>
