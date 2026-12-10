@@ -21,6 +21,11 @@ export class CoolerSystem {
     this.delivery = null;
   }
 
+  public restore(drawn: readonly number[], delivery: CoolerLoad | null): void {
+    this.drawn = [...drawn];
+    this.delivery = delivery ? { ...delivery } : null;
+  }
+
   private getLoad(gate: (typeof COOLER_GATES)[number]): CoolerLoad {
     const load = { row: gate.row, ice: 0, crates: 0 };
     for (const col of gate.columns) {

@@ -1,3 +1,4 @@
+import { CAMPAIGN, getTurnHelpers, getTurnStart } from '../config/campaignConfig';
 import { ENEMIES_CONFIG, type EnemyType } from '../config/enemiesConfig';
 import { COOLER_CRATE_HP } from '../config/coolerConfig';
 import {
@@ -7,25 +8,24 @@ import {
   INITIAL_GORJETAS,
   INITIAL_LIVES,
   MAX_ACTIVE_PICKUPS,
-  PASSIVE_INCOME_AMOUNT,
-  PASSIVE_INCOME_INTERVAL,
   PICKUP_LIFETIME,
   PICKUP_SPAWN_INTERVAL,
   PICKUP_VALUE,
   SELL_REFUND_RATIO,
   TASK_REWARD_FICHAS,
   VICTORY_ANIM_DURATION,
-  WAVE_CLEAR_BONUS,
 } from '../config/gameConfig';
 import {
+  COPO_SPECIALIZATIONS,
   getHelperLevelStats,
   getNextUpgradeCost,
   HELPER_ORDER,
   HELPERS_CONFIG,
-  STARTER_HELPERS,
+  type CopoSpecialization,
   type HelperType,
 } from '../config/helpersConfig';
-import { FIRST_TURN_WAVES, TOTAL_WAVES, type BossWaveInfo } from '../config/wavesConfig';
+import { TOTAL_WAVES, type BossWaveInfo } from '../config/wavesConfig';
+import { isCheckpoint, type Checkpoint } from './Checkpoint';
 import { CombatSystem, type CombatContext } from './CombatSystem';
 import { CoolerSystem, type CoolerLoad } from './CoolerSystem';
 import { TaskSystem } from './TaskSystem';
@@ -87,7 +87,10 @@ export class GameEngine {
   private listeners = new Set<GameEventListener>();
 
   private idSeq = 1;
-  private passiveIncomeTimer = PASSIVE_INCOME_INTERVAL;
+  private turnIndex = 0;
+  private freeLoadout = false;
+  public completedTurns = 0;
+  private routes = Array.from({ length: GRID_ROWS }, () => ({ spawned: 0, leaked: 0 }));
   private pickupSpawnTimer = 3.2;
   private weatherTimer = 45.0;
   private weatherIdx = 1; // starts at 'noite'
@@ -116,9 +119,20 @@ export class GameEngine {
     return `${prefix}_${this.idSeq++}`;
   };
 
-  public startNewGame(): void {
+  public startNewGame(turnIndex = 0, freeLoadout = false): boolean {
+    if (!Number.isInteger(turnIndex) || !CAMPAIGN[turnIndex] || turnIndex > this.completedTurns) return false;
+    if (freeLoadout && this.completedTurns < CAMPAIGN.length) return false;
+    this.resetTurn(turnIndex, freeLoadout);
+    this.emit({ type: 'checkpoint_changed' });
+    return true;
+  }
+
+  private resetTurn(turnIndex: number, freeLoadout: boolean): void {
+    this.turnIndex = turnIndex;
+    this.freeLoadout = freeLoadout;
+    this.routes = Array.from({ length: GRID_ROWS }, () => ({ spawned: 0, leaked: 0 }));
     this.phase = 'playing';
-    this.gorjetas = INITIAL_GORJETAS;
+    this.gorjetas = CAMPAIGN[turnIndex].budget;
     this.lives = INITIAL_LIVES;
     this.selectedCard = null;
     this.selectedHelperId = null;
@@ -141,23 +155,16 @@ export class GameEngine {
     this.totalDefeated = 0;
     this.totalGorjetasCollected = 0;
     this.helpersPlacedCount = 0;
-    this.passiveIncomeTimer = PASSIVE_INCOME_INTERVAL;
     this.pickupSpawnTimer = 3.0;
     for (const type of HELPER_ORDER) {
       this.cardCooldowns[type] = 0;
     }
-    this.waveSystem.reset();
+    this.waveSystem.prepareWaveConfig(getTurnStart(turnIndex));
     this.taskSystem.clear();
-    this.setBanner(
-      'OPERAÇÃO BOTECO INICIADA!',
-      'Defenda o boteco por 30 ondas!',
-      'wave',
-      3.8
-    );
   }
 
   public returnToMenu(): void {
-    this.startNewGame();
+    this.resetTurn(0, false);
     this.phase = 'menu';
     this.banner = null;
   }
@@ -179,7 +186,7 @@ export class GameEngine {
   }
 
   public openTask(): boolean {
-    if (this.phase !== 'playing' || this.waveSystem.waveState !== 'prep' || this.waveSystem.prepTimer <= 0) {
+    if (this.phase !== 'playing' || this.waveSystem.waveState !== 'prep') {
       return false;
     }
     return this.taskSystem.open();
@@ -199,6 +206,7 @@ export class GameEngine {
       this.setBanner(task.title, 'Atividade encerrada. Prepare a próxima onda.', 'wave', 2.8);
     }
 
+    this.emit({ type: 'checkpoint_changed' });
     return true;
   }
 
@@ -207,7 +215,7 @@ export class GameEngine {
   }
 
   public get availableHelpers(): readonly HelperType[] {
-    return this.waveSystem.currentWaveNumber > FIRST_TURN_WAVES ? HELPER_ORDER : STARTER_HELPERS;
+    return getTurnHelpers(this.turnIndex, this.freeLoadout);
   }
 
   public selectCard(type: HelperType | null): void {
@@ -241,7 +249,8 @@ export class GameEngine {
   public canPlaceHelper(row: number, col: number, type: HelperType): boolean {
     if (this.phase !== 'playing') return false;
     if (!this.availableHelpers.includes(type)) return false;
-    if (row < 0 || row >= GRID_ROWS || col < 0 || col >= GRID_COLS) return false;
+    if (!Number.isInteger(row) || row < 0 || row >= GRID_ROWS
+      || !Number.isInteger(col) || col < 0 || col >= GRID_COLS) return false;
     if (this.getHelperAt(row, col)) return false;
     const cfg = HELPERS_CONFIG[type];
     if (this.gorjetas < cfg.cost) return false;
@@ -257,7 +266,7 @@ export class GameEngine {
     const stats = getHelperLevelStats(type, 1);
 
     this.gorjetas -= cfg.cost;
-    this.cardCooldowns[type] = cfg.cardCooldown;
+    if (this.waveSystem.waveState !== 'prep') this.cardCooldowns[type] = cfg.cardCooldown;
     this.selectedCard = null;
     this.selectedHelperId = null;
 
@@ -285,24 +294,31 @@ export class GameEngine {
     this.helpers.push(helper);
     this.helpersPlacedCount++;
     this.emit({ type: 'place_helper', row, x: helper.x, helperType: type });
+    this.emit({ type: 'checkpoint_changed' });
     return helper;
   }
 
-  public upgradeHelper(helperId: string): boolean {
+  public upgradeHelper(helperId: string, specialization?: CopoSpecialization): boolean {
     if (this.phase !== 'playing') return false;
     const helper = this.helpers.find((h) => h.id === helperId && !h.dead);
     if (!helper || helper.level >= 3) return false;
+
+    const needsSpecialization = helper.type === 'copo' && helper.level === 2;
+    if (needsSpecialization ? !specialization || !Object.hasOwn(COPO_SPECIALIZATIONS, specialization) : specialization !== undefined) {
+      return false;
+    }
 
     const cost = getNextUpgradeCost(helper.type, helper.level);
     if (cost === null || this.gorjetas < cost) return false;
 
     const oldMaxHp = helper.maxHp;
     const nextLevel = (helper.level + 1) as 2 | 3;
-    const nextStats = getHelperLevelStats(helper.type, nextLevel);
+    const nextStats = getHelperLevelStats(helper.type, nextLevel, specialization);
 
     this.gorjetas -= cost;
     helper.totalInvested += cost;
     helper.level = nextLevel;
+    helper.specialization = specialization;
     helper.maxHp = nextStats.maxHp;
     const hpGain = Math.max(0, nextStats.maxHp - oldMaxHp);
     helper.hp = Math.min(nextStats.maxHp, helper.hp + hpGain + Math.round(nextStats.maxHp * 0.2));
@@ -315,6 +331,7 @@ export class GameEngine {
       x: helper.x,
       helperType: helper.type,
     });
+    this.emit({ type: 'checkpoint_changed' });
     return true;
   }
 
@@ -342,6 +359,7 @@ export class GameEngine {
       value: refund,
       helperType: helper.type,
     });
+    this.emit({ type: 'checkpoint_changed' });
     return refund;
   }
 
@@ -366,31 +384,93 @@ export class GameEngine {
     return true;
   }
 
-  public skipWavePrep(): boolean {
-    if (this.phase !== 'playing' || this.taskSystem.activeTask?.isOpen || !this.waveSystem.skipPrep()) {
-      return false;
-    }
+  public startWave(): boolean {
+    const ws = this.waveSystem;
+    if (this.phase !== 'playing' || this.taskSystem.activeTask?.isOpen || ws.waveState !== 'prep') return false;
+
+    this.emit({ type: 'checkpoint_changed' });
     this.taskSystem.clear();
+    ws.startSpawning();
+    const cfg = ws.currentWaveConfig;
+    const label = cfg.isBossWave ? 'ONDA DE CHEFE' : 'ONDA';
+    this.setBanner(`${label} ${cfg.waveNumber} — ${cfg.title.toUpperCase()}`, cfg.subtitle, 'wave', 3);
+    this.emit({ type: 'wave_start', waveNumber: cfg.waveNumber });
     return true;
   }
 
   public openCoolerGate(row: number): CoolerLoad | null {
     const wave = this.waveSystem;
     if (this.phase !== 'playing' || wave.waveState !== 'prep'
-      || !wave.currentWaveConfig.coolerAvailable || wave.prepTimer <= 0) {
+      || !wave.currentWaveConfig.coolerAvailable) {
       return null;
     }
 
     const load = this.coolerSystem.openGate(row);
     if (load) {
-      this.coolerDefense = {
-        row: load.row,
-        ice: load.ice,
-        crateHp: load.crates * COOLER_CRATE_HP,
-        icedEnemies: new Set(),
-      };
+      this.setCoolerDefense(load);
+      this.emit({ type: 'checkpoint_changed' });
     }
     return load;
+  }
+
+  private setCoolerDefense(load: CoolerLoad): void {
+    this.coolerDefense = {
+      row: load.row,
+      ice: load.ice,
+      crateHp: load.crates * COOLER_CRATE_HP,
+      icedEnemies: new Set(),
+    };
+  }
+
+  public getCheckpoint(): Checkpoint | null {
+    const ws = this.waveSystem;
+    if ((this.phase !== 'playing' && this.phase !== 'paused') || ws.waveState !== 'prep') return null;
+    const { drawn, delivery } = this.coolerSystem.getSnapshot(ws.queue);
+    return {
+      version: 1,
+      turnIndex: this.turnIndex,
+      freeLoadout: this.freeLoadout,
+      waveIndex: ws.currentWaveIndex,
+      gorjetas: this.gorjetas,
+      lives: this.lives,
+      totalDefeated: this.totalDefeated,
+      totalGorjetasCollected: this.totalGorjetasCollected,
+      helpersPlacedCount: this.helpersPlacedCount,
+      routes: this.routes.map((route) => ({ ...route })),
+      helpers: this.helpers.filter((helper) => !helper.dead).map((helper) => ({ ...helper })),
+      queue: ws.queue.map((spawn) => ({ ...spawn })),
+      coolerDrawn: [...drawn],
+      coolerDelivery: delivery ? { ...delivery } : null,
+      taskAvailable: Boolean(this.taskSystem.activeTask),
+      weather: this.weather,
+      weatherTimer: this.weatherTimer,
+      pickupSpawnTimer: this.pickupSpawnTimer,
+      idSeq: this.idSeq,
+    };
+  }
+
+  public restoreCheckpoint(value: unknown): boolean {
+    if (!isCheckpoint(value, this.completedTurns)) return false;
+    this.resetTurn(value.turnIndex, value.freeLoadout);
+    this.waveSystem.prepareWaveConfig(value.waveIndex);
+    this.waveSystem.queue = value.queue.map((spawn) => ({ ...spawn }));
+    this.gorjetas = value.gorjetas;
+    this.lives = value.lives;
+    this.totalDefeated = value.totalDefeated;
+    this.totalGorjetasCollected = value.totalGorjetasCollected;
+    this.helpersPlacedCount = value.helpersPlacedCount;
+    this.routes = value.routes.map((route) => ({ ...route }));
+    this.helpers = value.helpers.map((helper) => ({ ...helper }));
+    this.coolerSystem.restore(value.coolerDrawn, value.coolerDelivery);
+    if (value.coolerDelivery) this.setCoolerDefense(value.coolerDelivery);
+    if (value.taskAvailable) this.taskSystem.offer(value.waveIndex);
+    this.weather = value.weather;
+    this.weatherIdx = WEATHER_CYCLE.indexOf(value.weather);
+    this.weatherTimer = value.weatherTimer;
+    this.pickupSpawnTimer = value.pickupSpawnTimer;
+    this.idSeq = Math.max(value.idSeq, this.idSeq);
+    this.banner = null;
+    return true;
   }
 
   public spawnPickup(x?: number, row?: number): GorjetaPickup {
@@ -455,6 +535,7 @@ export class GameEngine {
     };
 
     this.enemies.push(enemy);
+    this.routes[row].spawned++;
 
     if (type === 'chefe') {
       const arrivalText =
@@ -520,14 +601,17 @@ export class GameEngine {
       return;
     }
 
-    const planningWithCooler = this.waveSystem.waveState === 'prep'
-      && this.waveSystem.currentWaveConfig.coolerAvailable;
-    if (!planningWithCooler) {
-      this.updateEconomy(dt);
-      this.updateWeather(dt);
-      this.updateCardCooldowns(dt);
+    if (this.waveSystem.waveState === 'prep') {
+      for (const helper of this.helpers) {
+        helper.upgradeAnimTimer = Math.max(0, helper.upgradeAnimTimer - dt);
+      }
+      return;
     }
-    this.updateWaves(dt);
+
+    this.updateEconomy(dt);
+    this.updateWeather(dt);
+    this.updateCardCooldowns(dt);
+    if (this.updateWaves(dt)) return;
 
     const combatCtx: CombatContext = {
       helpers: this.helpers,
@@ -538,39 +622,13 @@ export class GameEngine {
       nextId: this.nextId,
       emit: (e) => this.emit(e),
       addBubble: this.addBubble,
-      onEnemyDefeated: (enemy) => {
+      onEnemyDefeated: () => {
         this.totalDefeated++;
         this.waveSystem.markEnemyDefeatedOrPassed();
-        if (enemy.type === 'chefe') {
-          if (enemy.isFinalBoss) {
-            for (const other of this.enemies) {
-              if (other.id !== enemy.id && other.state !== 'dying') {
-                other.state = 'dying';
-                other.deathTimer = 0.5;
-                this.totalDefeated++;
-                this.waveSystem.markEnemyDefeatedOrPassed();
-              }
-            }
-            this.projectiles = [];
-            this.ownerAlertText = 'OBRIGADO, BEBUNS!!';
-            this.ownerAlertTimer = 3.0;
-            this.phase = 'victory_anim';
-            this.victoryAnimTimer = VICTORY_ANIM_DURATION;
-            this.emit({ type: 'victory' });
-          } else {
-            // Milestone Boss defeated (Waves 5, 10, 15, 20, 25)
-            this.gorjetas += 150;
-            this.totalGorjetasCollected += 150;
-            this.setBanner(
-              `${(enemy.bossName ?? 'CHEFE').toUpperCase()} DERROTADA!`,
-              '+150 fichas bônus! Continue segurando o boteco!',
-              'clear',
-              3.4
-            );
-          }
-        }
       },
       onEnemyReachedBoteco: (enemy) => {
+        if (this.lives === 0) return;
+        this.routes[enemy.row].leaked++;
         this.waveSystem.markEnemyDefeatedOrPassed();
         const loss = enemy.type === 'chefe' ? this.lives : 1;
         this.lives = Math.max(0, this.lives - loss);
@@ -632,13 +690,6 @@ export class GameEngine {
   }
 
   private updateEconomy(dt: number): void {
-    this.passiveIncomeTimer -= dt;
-    if (this.passiveIncomeTimer <= 0) {
-      this.passiveIncomeTimer += PASSIVE_INCOME_INTERVAL;
-      this.gorjetas += PASSIVE_INCOME_AMOUNT;
-      this.totalGorjetasCollected += PASSIVE_INCOME_AMOUNT;
-    }
-
     for (let i = this.pickups.length - 1; i >= 0; i--) {
       const p = this.pickups[i];
       p.age += dt;
@@ -664,34 +715,9 @@ export class GameEngine {
     }
   }
 
-  private updateWaves(dt: number): void {
+  private updateWaves(dt: number): boolean {
     const ws = this.waveSystem;
     const cfg = ws.currentWaveConfig;
-
-    if (ws.waveState === 'prep') {
-      if (ws.currentWaveNumber !== 1 || !cfg.coolerAvailable) ws.prepTimer -= dt;
-      if (ws.prepTimer <= 0) {
-        this.taskSystem.clear();
-        ws.startSpawning();
-        if (!cfg.isBossWave) {
-          this.setBanner(
-            `ONDA ${cfg.waveNumber} — ${cfg.title.toUpperCase()}`,
-            cfg.subtitle,
-            'wave',
-            3.0
-          );
-        } else {
-          this.setBanner(
-            `ONDA DE CHEFE ${cfg.waveNumber} — PREPARE-SE!`,
-            cfg.subtitle,
-            'wave',
-            3.0
-          );
-        }
-        this.emit({ type: 'wave_start', waveNumber: cfg.waveNumber });
-      }
-      return;
-    }
 
     if (ws.waveState === 'spawning') {
       ws.spawnTimer -= dt;
@@ -708,37 +734,48 @@ export class GameEngine {
       }
     }
 
-    if (ws.waveState === 'clearing') {
-      const aliveEnemies = this.enemies.some((e) => e.state !== 'dying');
-      if (!aliveEnemies) {
-        this.coolerDefense = null;
-        this.coolerSystem.delivery = null;
-        if (ws.currentWaveNumber < TOTAL_WAVES) {
-          this.gorjetas += WAVE_CLEAR_BONUS;
-          this.totalGorjetasCollected += WAVE_CLEAR_BONUS;
-          if (ws.currentWaveNumber === FIRST_TURN_WAVES) {
-            this.setBanner(
-              'PRIMEIRO TURNO VENCIDO · COPO DESBLOQUEADO!',
-              'Use o Copo para desacelerar inimigos com poças de cerveja.',
-              'clear',
-              5.0
-            );
-          } else {
-            this.setBanner(
-              `ONDA ${ws.currentWaveNumber} CONCLUÍDA!`,
-              `+${WAVE_CLEAR_BONUS} fichas extras para chamar mais bêbados!`,
-              'clear',
-              3.2
-            );
-          }
-          this.emit({ type: 'wave_clear', waveNumber: ws.currentWaveNumber });
-          this.taskSystem.offer(ws.currentWaveNumber);
-          ws.prepareWaveConfig(ws.currentWaveIndex + 1);
-        } else {
-          ws.waveState = 'complete';
-        }
-      }
+    if (ws.waveState !== 'clearing' || this.enemies.some((enemy) => enemy.state !== 'dying')) return false;
+    this.finishWave();
+    return true;
+  }
+
+  private finishWave(): void {
+    const ws = this.waveSystem;
+    const clearedWave = ws.currentWaveNumber;
+    const turn = CAMPAIGN[this.turnIndex];
+    this.coolerDefense = null;
+    this.coolerSystem.delivery = null;
+    this.projectiles = [];
+    this.puddles = [];
+    this.pickups = [];
+
+    if (clearedWave === getTurnStart(this.turnIndex + 1)) {
+      ws.waveState = 'complete';
+      this.completedTurns = Math.max(this.completedTurns, this.turnIndex + 1);
+      this.ownerAlertText = 'OBRIGADO, BEBUNS!!';
+      this.ownerAlertTimer = VICTORY_ANIM_DURATION;
+      this.phase = 'victory_anim';
+      this.victoryAnimTimer = VICTORY_ANIM_DURATION;
+      this.emit({ type: 'wave_clear', waveNumber: clearedWave });
+      this.emit({ type: 'victory' });
+      return;
     }
+
+    const income = turn.waveIncome[clearedWave - getTurnStart(this.turnIndex) - 1];
+    this.gorjetas += income;
+    this.totalGorjetasCollected += income;
+    this.enemies = [];
+    this.helpers = this.helpers.filter((helper) => !helper.dead);
+    for (const helper of this.helpers) {
+      helper.attackAnimTimer = 0;
+      helper.hitFlashTimer = 0;
+    }
+    for (const type of HELPER_ORDER) this.cardCooldowns[type] = 0;
+    this.setBanner(`ONDA ${clearedWave} CONCLUÍDA!`, `+${income} fichas para preparar a próxima onda.`, 'clear', 3.2);
+    this.taskSystem.offer(clearedWave);
+    ws.prepareWaveConfig(ws.currentWaveIndex + 1);
+    this.emit({ type: 'wave_clear', waveNumber: clearedWave });
+    this.emit({ type: 'checkpoint_changed' });
   }
 
   public addBubble = (
@@ -780,6 +817,7 @@ export class GameEngine {
   public getSnapshot(): HudSnapshot {
     const ws = this.waveSystem;
     const cfg = ws.currentWaveConfig;
+    const laneForecast = ws.laneForecast;
     const boss = this.enemies.find((e) => e.type === 'chefe' && e.state !== 'dying');
     const selectedHelper =
       this.selectedHelperId
@@ -796,7 +834,13 @@ export class GameEngine {
       waveState: ws.waveState,
       waveTitle: cfg.title,
       waveSubtitle: cfg.subtitle,
-      prepTimer: Math.max(0, ws.prepTimer),
+      turnIndex: this.turnIndex,
+      turnWave: ws.currentWaveNumber - getTurnStart(this.turnIndex),
+      turnReward: CAMPAIGN[this.turnIndex].reward,
+      freeLoadout: this.freeLoadout,
+      waveIncome: CAMPAIGN[this.turnIndex].waveIncome[ws.currentWaveNumber - getTurnStart(this.turnIndex) - 1] ?? null,
+      routes: this.routes.map((route) => ({ ...route })),
+      incomingTypes: ws.waveState === 'prep' && this.completedTurns >= 5 ? ws.incomingTypes : null,
       cooler: cfg.coolerAvailable && ws.waveState === 'prep'
         ? this.coolerSystem.getSnapshot(ws.queue)
         : null,
@@ -807,7 +851,9 @@ export class GameEngine {
       selectedHelperId: selectedHelper?.id ?? null,
       cardCooldowns: { ...this.cardCooldowns },
       availableHelpers: this.availableHelpers,
-      incomingRows: ws.incomingRows,
+      incomingRows: laneForecast.map((lane) => lane.row),
+      laneForecast,
+      incomingBossRow: ws.waveState === 'prep' ? ws.queue.find((spawn) => spawn.type === 'chefe')?.row ?? null : null,
       totalDefeated: this.totalDefeated,
       totalGorjetasCollected: this.totalGorjetasCollected,
       helpersPlacedCount: this.helpersPlacedCount,

@@ -1,5 +1,5 @@
 import type { EnemyType } from '../config/enemiesConfig';
-import { GRID_ROWS, INITIAL_PREP_TIME, INTER_WAVE_DELAY } from '../config/gameConfig';
+import { GRID_ROWS } from '../config/gameConfig';
 import { TOTAL_WAVES, WAVES_CONFIG, type WaveConfig } from '../config/wavesConfig';
 import type { WaveState } from './types';
 
@@ -13,7 +13,6 @@ export interface ScheduledSpawn {
 export class WaveSystem {
   public currentWaveIndex = 0;
   public waveState: WaveState = 'prep';
-  public prepTimer = INITIAL_PREP_TIME;
   public spawnTimer = 0;
   public queue: ScheduledSpawn[] = [];
   public totalInWave = 0;
@@ -25,7 +24,6 @@ export class WaveSystem {
   public reset(): void {
     this.currentWaveIndex = 0;
     this.waveState = 'prep';
-    this.prepTimer = INITIAL_PREP_TIME;
     this.spawnTimer = 0;
     this.queue = [];
     this.totalInWave = 0;
@@ -39,9 +37,18 @@ export class WaveSystem {
     return WAVES_CONFIG[Math.min(this.currentWaveIndex, TOTAL_WAVES - 1)];
   }
 
-  public get incomingRows(): number[] {
+  public get laneForecast() {
     if (this.waveState !== 'prep') return [];
-    return [...new Set(this.queue.map(({ row }) => row))].sort((a, b) => a - b);
+    const lanes = Array.from({ length: GRID_ROWS }, (_, row) => ({ row, enemies: 0, caravana: 0 }));
+    for (const spawn of this.queue) {
+      lanes[spawn.row].enemies++;
+      if (spawn.isCaravana) lanes[spawn.row].caravana++;
+    }
+    return lanes.filter((lane) => lane.enemies > 0);
+  }
+
+  public get incomingRows(): number[] {
+    return this.laneForecast.map((lane) => lane.row);
   }
 
   public get currentWaveNumber(): number {
@@ -56,14 +63,13 @@ export class WaveSystem {
     this.spawnedInWave = 0;
     this.defeatedInWave = 0;
     this.waveState = 'prep';
-    this.prepTimer = index === 0 ? INITIAL_PREP_TIME : INTER_WAVE_DELAY;
     this.spawnTimer = 0;
   }
 
-  public skipPrep(): boolean {
-    if (this.waveState !== 'prep') return false;
-    this.prepTimer = 0;
-    return true;
+  public get incomingTypes(): Partial<Record<EnemyType, number>> {
+    const counts: Partial<Record<EnemyType, number>> = {};
+    for (const { type } of this.queue) counts[type] = (counts[type] ?? 0) + 1;
+    return counts;
   }
 
   public startSpawning(): void {
@@ -94,7 +100,12 @@ export class WaveSystem {
     }
 
     const spawns: ScheduledSpawn[] = [];
-    const counts = { ...cfg.enemies };
+    const lanes = cfg.lanes;
+    const pickWaveLane = () => {
+      if (!lanes) return this.pickLane(true);
+      this.lastLane = lanes[(lanes.indexOf(this.lastLane) + 1) % lanes.length];
+      return this.lastLane;
+    };    const counts = { ...cfg.enemies };
     const caravanaCount = Math.min(cfg.caravanaCount ?? 0, counts.esposa ?? 0);
 
     if (caravanaCount > 0 && counts.esposa) {
@@ -181,9 +192,9 @@ export class WaveSystem {
     const insertAt = Math.max(1, Math.floor(pool.length * 0.6));
     pool.forEach((type, idx) => {
       if (caravanaCount > 0 && idx === insertAt) {
-        const baseLane = this.pickLane(true);
+        const baseLane = pickWaveLane();
         for (let c = 0; c < caravanaCount; c++) {
-          const lane = c % 2 === 0 ? baseLane : (baseLane + c) % GRID_ROWS;
+          const lane = cfg.compactCaravana || c % 2 === 0 ? baseLane : (baseLane + c) % GRID_ROWS;
           spawns.push({
             type: 'esposa',
             row: lane,
@@ -195,18 +206,18 @@ export class WaveSystem {
 
       spawns.push({
         type,
-        row: this.pickLane(true),
+        row: pickWaveLane(),
         delay: idx === 0 ? 0.6 : cfg.spawnInterval * (0.85 + Math.random() * 0.3),
         isCaravana: false,
       });
     });
 
     if (caravanaCount > 0 && insertAt >= pool.length) {
-      const baseLane = this.pickLane(true);
+      const baseLane = pickWaveLane();
       for (let c = 0; c < caravanaCount; c++) {
         spawns.push({
           type: 'esposa',
-          row: (baseLane + c) % GRID_ROWS,
+          row: cfg.compactCaravana ? baseLane : (baseLane + c) % GRID_ROWS,
           delay: c === 0 ? cfg.spawnInterval : 0.72,
           isCaravana: true,
         });
