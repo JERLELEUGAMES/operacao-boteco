@@ -39,6 +39,7 @@ export const HudTop: React.FC<HudTopProps> = ({
   onResetCamera,
 }) => {
   const caravanaRows = hud.laneForecast.filter((lane) => lane.caravana > 0).map((lane) => lane.row + 1);
+  const armoredRows = hud.laneForecast.filter((lane) => lane.armored > 0).map((lane) => lane.row + 1);
   const isPaused = hud.phase === 'paused';
 
 
@@ -103,6 +104,7 @@ export const HudTop: React.FC<HudTopProps> = ({
                 {hud.laneForecast.map(({ row, enemies }) => `${row + 1} (${enemies})`).join(', ')}
                 {hud.incomingBossRow !== null && ` · Chefe no ${hud.incomingBossRow + 1}`}
                 {caravanaRows.length > 0 && ` · Caravana em ${caravanaRows.join(', ')}`}
+                {armoredRows.length > 0 && ` · Blindadas em ${armoredRows.join(', ')}`}
               </span>
               <span className="wave-reward">
                 {hud.waveIncome !== null ? `Ao concluir: +${hud.waveIncome} fichas` : `Recompensa: ${hud.turnReward}`}

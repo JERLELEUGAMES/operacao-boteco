@@ -141,14 +141,14 @@ export class CombatSystem {
         }
 
         if (closest) {
-          this.damageEnemy(closest, stats.damage, ctx);
+          const damage = this.damageEnemy(closest, stats.damage, ctx);
           helper.attackCooldown = stats.attackInterval;
           helper.attackAnimTimer = 0.38;
           ctx.emit({
             type: 'chair_hit',
             row: helper.row,
             x: closest.x,
-            value: stats.damage,
+            value: damage,
             helperType: 'cadeira',
           });
         }
@@ -245,12 +245,12 @@ export class CombatSystem {
 
         hitEnemyIds?.add(hitEnemy.id);
         hitsRemaining--;
-        this.damageEnemy(hitEnemy, proj.damage, ctx);
+        const damage = this.damageEnemy(hitEnemy, proj.damage, ctx);
         ctx.emit({
           type: 'projectile_hit',
           row: proj.row,
           x: hitEnemy.x,
-          value: proj.damage,
+          value: damage,
           projectileKind: proj.kind,
         });
       }
@@ -452,16 +452,17 @@ export class CombatSystem {
     }
   }
 
-  private damageEnemy(enemy: EnemyEntity, amount: number, ctx: CombatContext): void {
-    if (enemy.state === 'dying') return;
-    enemy.hp = Math.max(0, enemy.hp - amount);
+  private damageEnemy(enemy: EnemyEntity, amount: number, ctx: CombatContext): number {
+    if (enemy.state === 'dying') return 0;
+    const damage = Math.max(1, amount - enemy.armor);
+    enemy.hp = Math.max(0, enemy.hp - damage);
     enemy.hitFlashTimer = 0.16;
-    ctx.addBubble(`-${amount}`, enemy.x, enemy.row, 'damage', 0.65);
+    ctx.addBubble(`-${damage}`, enemy.x, enemy.row, 'damage', 0.65);
     ctx.emit({
       type: 'enemy_hit',
       row: enemy.row,
       x: enemy.x,
-      value: amount,
+      value: damage,
       enemyType: enemy.type,
     });
 
@@ -477,5 +478,6 @@ export class CombatSystem {
       });
       ctx.onEnemyDefeated(enemy);
     }
+    return damage;
   }
 }

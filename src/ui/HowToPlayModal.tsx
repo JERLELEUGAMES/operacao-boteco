@@ -1,4 +1,5 @@
 import React from 'react';
+import { MAX_PICKUPS_PER_WAVE, PICKUP_VALUE } from '../config/gameConfig';
 import { ENEMIES_CONFIG, type EnemyType } from '../config/enemiesConfig';
 import { HELPER_ORDER, HELPERS_CONFIG } from '../config/helpersConfig';
 import { EnemyPortrait, HelperPortrait } from './CharacterIcons';
@@ -25,7 +26,7 @@ export const HowToPlayModal: React.FC<HowToPlayModalProps> = ({ onClose }) => {
             <div className="howto-step">
               <span className="step-badge">1</span>
               <div>
-                <strong>Junte Fichas:</strong> Cada turno tem fichas iniciais e cada onda concluída antes da chefe rende um valor fixo. Recolha fichas no chão durante o combate se quiser um extra (+25).
+                <strong>Junte Fichas:</strong> Cada turno tem fichas iniciais e cada onda concluída antes da chefe rende um valor fixo. Durante o combate, podem aparecer até {MAX_PICKUPS_PER_WAVE} fichas no chão, valendo +{PICKUP_VALUE} cada.
               </div>
             </div>
             <div className="howto-step">
@@ -91,7 +92,11 @@ export const HowToPlayModal: React.FC<HowToPlayModalProps> = ({ onClose }) => {
                       {cfg.name} <span className="hp-pill">{cfg.maxHp} PV</span>
                     </div>
                     <div className="guide-role">{cfg.role}</div>
-                    <div className="guide-desc">“{cfg.phrase}”</div>
+                    <div className="guide-desc">
+                      {type === 'sogra'
+                        ? 'Em algumas ondas, as Sogras blindadas reduzem o dano de cada acerto. Prefira golpes pesados.'
+                        : `“${cfg.phrase}”`}
+                    </div>
                   </div>
                 </div>
               );

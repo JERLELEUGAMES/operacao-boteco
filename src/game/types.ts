@@ -57,6 +57,7 @@ export interface EnemyEntity {
   hp: number;
   maxHp: number;
   speed: number;
+  armor: number;
   damage: number;
   attackInterval: number;
   attackCooldown: number;
@@ -199,7 +200,7 @@ export interface HudSnapshot {
   cardCooldowns: Record<HelperType, number>;
   availableHelpers: readonly HelperType[];
   incomingRows: readonly number[];
-  laneForecast: { row: number; enemies: number; caravana: number }[];
+  laneForecast: { row: number; enemies: number; caravana: number; armored: number }[];
   incomingBossRow: number | null;
   totalDefeated: number;
   totalGorjetasCollected: number;

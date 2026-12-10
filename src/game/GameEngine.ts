@@ -7,7 +7,7 @@ import {
   GRID_ROWS,
   INITIAL_GORJETAS,
   INITIAL_LIVES,
-  MAX_ACTIVE_PICKUPS,
+  MAX_PICKUPS_PER_WAVE,
   PICKUP_LIFETIME,
   PICKUP_SPAWN_INTERVAL,
   PICKUP_VALUE,
@@ -91,7 +91,8 @@ export class GameEngine {
   private freeLoadout = false;
   public completedTurns = 0;
   private routes = Array.from({ length: GRID_ROWS }, () => ({ spawned: 0, leaked: 0 }));
-  private pickupSpawnTimer = 3.2;
+  private pickupSpawnTimer = 3;
+  private pickupsSpawnedThisWave = 0;
   private weatherTimer = 45.0;
   private weatherIdx = 1; // starts at 'noite'
   private ownerAlertTimer = 0;
@@ -155,7 +156,6 @@ export class GameEngine {
     this.totalDefeated = 0;
     this.totalGorjetasCollected = 0;
     this.helpersPlacedCount = 0;
-    this.pickupSpawnTimer = 3.0;
     for (const type of HELPER_ORDER) {
       this.cardCooldowns[type] = 0;
     }
@@ -390,6 +390,8 @@ export class GameEngine {
 
     this.emit({ type: 'checkpoint_changed' });
     this.taskSystem.clear();
+    this.pickupSpawnTimer = 3;
+    this.pickupsSpawnedThisWave = 0;
     ws.startSpawning();
     const cfg = ws.currentWaveConfig;
     const label = cfg.isBossWave ? 'ONDA DE CHEFE' : 'ONDA';
@@ -444,7 +446,6 @@ export class GameEngine {
       taskAvailable: Boolean(this.taskSystem.activeTask),
       weather: this.weather,
       weatherTimer: this.weatherTimer,
-      pickupSpawnTimer: this.pickupSpawnTimer,
       idSeq: this.idSeq,
     };
   }
@@ -467,7 +468,6 @@ export class GameEngine {
     this.weather = value.weather;
     this.weatherIdx = WEATHER_CYCLE.indexOf(value.weather);
     this.weatherTimer = value.weatherTimer;
-    this.pickupSpawnTimer = value.pickupSpawnTimer;
     this.idSeq = Math.max(value.idSeq, this.idSeq);
     this.banner = null;
     return true;
@@ -496,7 +496,8 @@ export class GameEngine {
     const cfg = ENEMIES_CONFIG[type];
     const waveNum = this.waveSystem.currentWaveNumber;
     const hpScale = type === 'chefe' ? 1 : 1 + Math.max(0, waveNum - 4) * 0.035;
-    const bossInfo = bossOverride ?? this.waveSystem.currentWaveConfig.bossInfo;
+    const waveConfig = this.waveSystem.currentWaveConfig;
+    const bossInfo = bossOverride ?? waveConfig.bossInfo;
 
     const maxHp =
       type === 'chefe' && bossInfo
@@ -515,6 +516,7 @@ export class GameEngine {
       hp: maxHp,
       maxHp,
       speed,
+      armor: type === 'sogra' ? (waveConfig.sograArmor ?? 0) : 0,
       damage: cfg.damage,
       attackInterval: cfg.attackInterval,
       attackCooldown: 0.15,
@@ -698,12 +700,12 @@ export class GameEngine {
       }
     }
 
+    if (this.pickupsSpawnedThisWave >= MAX_PICKUPS_PER_WAVE) return;
     this.pickupSpawnTimer -= dt;
     if (this.pickupSpawnTimer <= 0) {
-      this.pickupSpawnTimer = PICKUP_SPAWN_INTERVAL;
-      if (this.pickups.length < MAX_ACTIVE_PICKUPS) {
-        this.spawnPickup();
-      }
+      this.pickupSpawnTimer += PICKUP_SPAWN_INTERVAL;
+      this.pickupsSpawnedThisWave++;
+      this.spawnPickup();
     }
   }
 

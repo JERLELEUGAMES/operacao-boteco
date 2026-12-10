@@ -39,10 +39,12 @@ export class WaveSystem {
 
   public get laneForecast() {
     if (this.waveState !== 'prep') return [];
-    const lanes = Array.from({ length: GRID_ROWS }, (_, row) => ({ row, enemies: 0, caravana: 0 }));
+    const lanes = Array.from({ length: GRID_ROWS }, (_, row) => ({ row, enemies: 0, caravana: 0, armored: 0 }));
+    const sograArmor = this.currentWaveConfig.sograArmor;
     for (const spawn of this.queue) {
       lanes[spawn.row].enemies++;
       if (spawn.isCaravana) lanes[spawn.row].caravana++;
+      if (sograArmor && spawn.type === 'sogra') lanes[spawn.row].armored++;
     }
     return lanes.filter((lane) => lane.enemies > 0);
   }
@@ -105,7 +107,8 @@ export class WaveSystem {
       if (!lanes) return this.pickLane(true);
       this.lastLane = lanes[(lanes.indexOf(this.lastLane) + 1) % lanes.length];
       return this.lastLane;
-    };    const counts = { ...cfg.enemies };
+    };
+    const counts = { ...cfg.enemies };
     const caravanaCount = Math.min(cfg.caravanaCount ?? 0, counts.esposa ?? 0);
 
     if (caravanaCount > 0 && counts.esposa) {
@@ -172,7 +175,7 @@ export class WaveSystem {
 
       spawns.push({
         type: 'chefe',
-        row: 2,
+        row: cfg.bossInfo?.row ?? 2,
         delay: 2.2,
         isCaravana: false,
       });
