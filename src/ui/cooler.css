@@ -251,25 +251,27 @@
 
   .hud-top[data-cooler-prep] .hud-stats {
     display: grid;
-    grid-template-columns: repeat(2, max-content);
+    grid-template-columns: max-content minmax(0, 1fr);
     gap: 4px;
   }
 
   .hud-top[data-cooler-prep] .stat-wave {
     display: grid;
-    grid-column: 1 / -1;
+    grid-column: 2;
+    grid-row: 1 / span 2;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     min-width: 0;
   }
 
   .hud-top[data-cooler-prep] .wave-head,
   .hud-top[data-cooler-prep] .wave-forecast,
-  .hud-top[data-cooler-prep] .wave-progress-track {
+  .hud-top[data-cooler-prep] .wave-progress-track,
+  .hud-top[data-cooler-prep] .wave-reward {
     grid-column: 1 / -1;
   }
 
   .hud-top[data-cooler-prep] .hud-controls {
-    width: min(42vw, 320px);
+    width: min(32vw, 245px);
     flex-wrap: wrap;
     justify-content: flex-end;
   }
