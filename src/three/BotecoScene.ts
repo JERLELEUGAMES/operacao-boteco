@@ -575,7 +575,7 @@ export class BotecoScene {
   }
 
   private syncLaneMarkers(): void {
-    const { labels, warning } = this.laneMarkers;
+    const { labels } = this.laneMarkers;
     const playing = this.engine.phase === 'playing';
     const incoming = playing ? this.engine.waveSystem.incomingRows : [];
     const chargingBoss = playing
@@ -592,10 +592,12 @@ export class BotecoScene {
       label.material.opacity = targeted || threatened ? 1 : 0.55;
     });
 
+    const warning = this.mapHandles.laneDangerMesh;
     warning.visible = Boolean(chargingBoss);
     if (chargingBoss) {
       warning.position.z = rowToWorldZ(chargingBoss.row);
-      warning.material.opacity = 0.38 + 0.12 * Math.sin(this.elapsed * 12);
+      (warning.material as THREE.MeshBasicMaterial).opacity =
+        0.25 + Math.abs(Math.sin(this.elapsed * 16)) * 0.3;
     }
   }
 
@@ -640,18 +642,6 @@ export class BotecoScene {
       this.mapHandles.selectedHighlight.visible = false;
     }
 
-    // Boss scream warning lane highlight
-    const bossCharging = this.engine.enemies.find(
-      (e) => e.type === 'chefe' && e.state === 'scream_charge'
-    );
-    if (bossCharging) {
-      this.mapHandles.laneDangerMesh.visible = true;
-      this.mapHandles.laneDangerMesh.position.set(0, 0.038, rowToWorldZ(bossCharging.row));
-      (this.mapHandles.laneDangerMesh.material as THREE.MeshBasicMaterial).opacity =
-        0.25 + Math.abs(Math.sin(this.elapsed * 16)) * 0.3;
-    } else {
-      this.mapHandles.laneDangerMesh.visible = false;
-    }
   }
 
   private ensureGhost(type: HelperType): void {

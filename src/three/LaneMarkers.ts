@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GRID_COLS, GRID_ROWS, rowToWorldZ, TILE_SIZE } from '../config/gameConfig';
+import { GRID_ROWS, rowToWorldZ } from '../config/gameConfig';
 
 function createLaneLabel(row: number): THREE.Sprite {
   const canvas = document.createElement('canvas');
@@ -30,17 +30,6 @@ function createLaneLabel(row: number): THREE.Sprite {
 export function buildLaneMarkers() {
   const root = new THREE.Group();
   const labels = Array.from({ length: GRID_ROWS }, (_, row) => createLaneLabel(row));
-  const warning = new THREE.Mesh(
-    new THREE.PlaneGeometry(GRID_COLS * TILE_SIZE, TILE_SIZE - 0.12),
-    new THREE.MeshBasicMaterial({
-      color: 0xf43f5e,
-      transparent: true,
-      opacity: 0.45,
-      depthWrite: false,
-    }),
-  );
-  warning.rotation.x = -Math.PI / 2;
-  warning.position.y = 0.038;
-  root.add(...labels, warning);
-  return { root, labels, warning };
+  root.add(...labels);
+  return { root, labels };
 }
