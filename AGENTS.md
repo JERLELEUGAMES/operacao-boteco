@@ -10,6 +10,7 @@ Tower defense 3D em React, TypeScript, Vite e Three.js. O projeto é um exercíc
 
 ## Desenvolvimento
 
+- Sempre que o usuário pedir uma mudança não trivial no código, crie uma branch a partir da `main` para a solicitação. Faça nessa branch os commits necessários até concluir a implementação. Depois de validar a mudança, faça o merge na `main`. Esse fluxo reduz o risco de conflitos entre agentes trabalhando em paralelo.
 - Use a versão de Node.js definida em `.github/workflows/deploy.yml` para reproduzir a CI. Instale as dependências com `npm ci`.
 - Rode `npm run dev` para desenvolver em `http://localhost:5185/`.
 - Valide mudanças com `npm test` e `npm run build`. Para testar o build, rode `npm run preview -- --base /operacao-boteco/` e abra `http://localhost:4185/operacao-boteco/`.
