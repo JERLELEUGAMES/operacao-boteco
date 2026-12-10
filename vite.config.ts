@@ -2,7 +2,7 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
 export default defineConfig(({ command, isPreview }) => ({
-  // GitHub Pages e vite preview servem o build em /operacao-boteco/; dev local fica em /
+  // O build e o preview usam /operacao-boteco/. O servidor de desenvolvimento usa /.
   base: command === 'build' || isPreview ? '/operacao-boteco/' : '/',
   plugins: [react()],
   server: {
