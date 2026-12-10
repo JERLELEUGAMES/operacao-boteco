@@ -9,6 +9,7 @@ from pathlib import Path
 import subprocess
 
 import numpy as np
+from repertorio import PECAS
 
 
 RATE = 32_000
@@ -106,7 +107,7 @@ MELODIES = [
 
 def midi(note):
     pitch_classes = {
-        "C": 0, "C#": 1, "D": 2, "Eb": 3, "E": 4, "F": 5, "F#": 6,
+        "C": 0, "C#": 1, "Db": 1, "D": 2, "Eb": 3, "E": 4, "F": 5, "F#": 6,
         "G": 7, "G#": 8, "Ab": 8, "A": 9, "Bb": 10, "B": 11,
     }
     return 12 * (int(note[-1]) + 1) + pitch_classes[note[:-1]]
@@ -139,6 +140,7 @@ def instrument(name, pitch, duration):
         "bandolim": (1, 0.58, 0.34, 0.15, 0.12),
         "cavaquinho": (1, 0.72, 0.4, 0.25, 0.15),
         "violao": (1, 0.53, 0.27, 0.15, 0.06),
+        "piano": (1, 0.65, 0.40, 0.22, 0.12),
     }[name]
     tone = np.zeros_like(t)
     for harmonic, strength in enumerate(spectrum, start=1):
@@ -173,8 +175,9 @@ def finish(signal):
     return signal
 
 
-def melody(name, score):
+def melody(name, score, transpose=0):
     signal = np.zeros(CLIP)
+    level = {"flauta": 0.30, "bandolim": 0.46, "piano": 0.53}[name]
     bars = score.split("/")
     assert len(bars) == 8
     for bar, notes in enumerate(bars):
@@ -183,8 +186,9 @@ def melody(name, score):
             note, beats = token[:-1], int(token[-1])
             if note != "-":
                 duration = beats * TICK / RATE - 0.014
-                volume = (0.30 if name == "flauta" else 0.46) * RNG.uniform(0.86, 1.04)
-                add(signal, bar * BAR + tick * TICK, volume * instrument(name, midi(note), duration))
+                volume = level * RNG.uniform(0.86, 1.04)
+                tone = instrument(name, midi(note) + transpose, duration)
+                add(signal, bar * BAR + tick * TICK, volume * tone)
             tick += beats
         assert tick == 8, notes
     return finish(signal)
@@ -220,15 +224,63 @@ def backing(harmony, variation):
     return finish(signal)
 
 
-def main():
-    melodies = [melody(name, score) for name, score in MELODIES]
-    accompaniments = [backing(harmony, variation) for variation in range(2) for harmony in HARMONY]
+CLASSIC_CHORDS = {
+    **CHORDS,
+    "A": ("A2", "E3", "A4 C#5 E5"),
+    "B7": ("B2", "F#3", "A4 B4 Eb5"),
+    "Bm": ("B2", "F#3", "F#4 B4 D5"),
+    "C#7": ("C#3", "G#2", "G#4 B4 F5"),
+    "D": ("D3", "A2", "A4 D5 F#5"),
+    "Bb7": ("Bb2", "F3", "Ab4 Bb4 D5"),
+    "Bbm": ("Bb2", "F3", "F4 Bb4 Db5"),
+    "Em7b5": ("E3", "Bb2", "G4 Bb4 D5"),
+    "F#m": ("F#2", "C#3", "A4 C#5 F#5"),
+    "Gm": ("G2", "D3", "G4 Bb4 D5"),
+}
+
+# Posições na grade de oito semicolcheias por compasso.
+RHYTHMS = {
+    "tango": ((0, 2, 3, 4, 6, 7), (1, 3, 5, 7), (1, 3, 4, 6)),
+    "maxixe": ((0, 3, 4, 7), (1, 2, 3, 6), (1, 3, 5, 7)),
+    "polca": ((0, 4), (2, 6), (2, 3, 6, 7)),
+}
+
+
+def classic_backing(score, rhythm, variation, transpose):
+    signal = np.zeros(CLIP)
+    bass_ticks, strums, syncopated_strums = RHYTHMS[rhythm]
+    bars = score.split()
+    assert len(bars) == 8
+    for bar, harmony in enumerate(bars):
+        first, _, second = harmony.partition(":")
+        chords = [CLASSIC_CHORDS[first], CLASSIC_CHORDS[second or first]]
+        for tick in bass_ticks:
+            root, fifth, _ = chords[tick // 4]
+            note = root if tick % 4 == 0 else fifth
+            duration = 0.24 if tick % 4 == 0 else 0.11
+            pluck = instrument("violao", midi(note) + transpose, duration)
+            add(signal, bar * BAR + tick * TICK, 0.25 * pluck)
+
+        for tick in syncopated_strums if variation else strums:
+            _, _, voicing = chords[tick // 4]
+            for string, note in enumerate(voicing.split()):
+                pluck = instrument("cavaquinho", midi(note) + transpose, 0.11)
+                add(signal, bar * BAR + tick * TICK + string * 103, 0.066 * pluck)
+
+        for tick in range(8):
+            kind = "grave" if tick in (0, 4) else "tapa" if tick == (6 - variation) else "platinela"
+            level = 0.087 if rhythm == "maxixe" else 0.065
+            add(signal, bar * BAR + tick * TICK, level * RNG.uniform(0.76, 1.15) * pandeiro(kind))
+    return finish(signal)
+
+
+def export_bank(name, clips, gain):
     # Marcador fora dos trechos para compensar o atraso preservado por alguns decodificadores.
     header_time = np.arange(RATE // 4) / RATE
     header = 0.7 * np.exp(-0.5 * ((header_time - 0.1) / 0.0018) ** 2)
     # Uniform gain preserves the balance of the two layers across all arrangements.
-    signal = np.concatenate([header, *melodies, *accompaniments]) * 1.08
-    destination = Path(__file__).resolve().parents[1] / "public/audio/choro.mp3"
+    signal = np.concatenate([header, *clips]) * gain
+    destination = Path(__file__).resolve().parents[1] / "public/audio" / name
     subprocess.run(
         [
             "ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(RATE), "-ac", "1",
@@ -237,6 +289,23 @@ def main():
         input=signal.astype("<f4").tobytes(),
         check=True,
     )
+
+
+def main():
+    melodies = [melody(name, score) for name, score in MELODIES]
+    accompaniments = [backing(harmony, variation) for variation in range(2) for harmony in HARMONY]
+    export_bank("choro.mp3", melodies + accompaniments, 1.08)
+    classics = []
+    for piece in PECAS:
+        for variation, name in enumerate(piece.instrumentos):
+            for phrase in (0, 1):
+                lead = melody(name, piece.melodia[phrase], piece.transposicao)
+                base = classic_backing(piece.harmonia[phrase], piece.ritmo, variation, piece.transposicao)
+                classics.append((lead + base) * piece.ganho)
+        lead = melody("bandolim", piece.melodia[2], piece.transposicao)
+        base = classic_backing(piece.harmonia[2], piece.ritmo, 1, piece.transposicao)
+        classics.append((lead + base) * piece.ganho)
+    export_bank("repertorio.mp3", classics, 1.10)
 
 
 if __name__ == "__main__":
