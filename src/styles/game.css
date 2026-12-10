@@ -1558,6 +1558,10 @@ body,
   pointer-events: none;
 }
 
+.football-ball-aim {
+  background: repeating-linear-gradient(90deg, #fef3c7 0 7px, transparent 7px 10px);
+}
+
 .football-field.is-shooting .football-button {
   transition: left 130ms ease-out, top 130ms ease-out;
 }

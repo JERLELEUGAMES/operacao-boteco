@@ -115,7 +115,7 @@ export const HudTop: React.FC<HudTopProps> = ({
                   aria-haspopup="dialog"
                   onClick={onOpenTask}
                 >
-                  {hud.activeTask.title} opcional <span>+{TASK_REWARD_FICHAS} fichas</span>
+                  {hud.activeTask.title} opcional <span>+{TASK_REWARD_FICHAS} fichas pela vitória</span>
                 </button>
               )}
             </>

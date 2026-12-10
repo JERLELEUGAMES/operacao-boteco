@@ -30,6 +30,16 @@ function pointStyle(point: FootballPoint) {
   return { left: `${point.x / FIELD_WIDTH * 100}%`, top: `${point.y / FIELD_HEIGHT * 100}%` };
 }
 
+function trajectoryStyle(from: FootballPoint, to: FootballPoint) {
+  const x = to.x - from.x;
+  const y = to.y - from.y;
+  return {
+    ...pointStyle(from),
+    width: `${Math.hypot(x, y) / FIELD_WIDTH * 100}%`,
+    transform: `translateY(-50%) rotate(${Math.atan2(y, x)}rad)`,
+  };
+}
+
 export const FootballMiniGame: React.FC<{ onResult: (won: boolean) => void }> = ({ onResult }) => {
   const fieldRef = useRef<HTMLDivElement>(null);
   const drag = useRef<{ pointerId: number; x: number; y: number } | null>(null);
@@ -46,17 +56,13 @@ export const FootballMiniGame: React.FC<{ onResult: (won: boolean) => void }> = 
   };
 
   useEffect(() => {
-    if (!shot) return;
+    if (!shot || shot.result === 'goal' || attempt + 1 >= FOOTBALL_ATTEMPTS) return;
     const timer = window.setTimeout(() => {
-      if (shot.result === 'goal' || attempt + 1 >= FOOTBALL_ATTEMPTS) {
-        onResult(shot.result === 'goal');
-      } else {
-        setShot(null);
-        setAttempt(attempt + 1);
-      }
+      setShot(null);
+      setAttempt(attempt + 1);
     }, 680);
     return () => window.clearTimeout(timer);
-  }, [attempt, onResult, shot]);
+  }, [attempt, shot]);
 
   const fire = (push: FootballPoint) => {
     if (shot) return;
@@ -67,6 +73,9 @@ export const FootballMiniGame: React.FC<{ onResult: (won: boolean) => void }> = 
     }
     setShot(next);
     setFeedback(SHOT_FEEDBACK[next.result]);
+    if (next.result === 'goal' || attempt + 1 >= FOOTBALL_ATTEMPTS) {
+      onResult(next.result === 'goal');
+    }
   };
 
   const pointerPush = (event: React.PointerEvent<HTMLButtonElement>) => {
@@ -85,7 +94,7 @@ export const FootballMiniGame: React.FC<{ onResult: (won: boolean) => void }> = 
 
   const preview = pull ?? keyboardPush;
   const strength = Math.min(1, Math.hypot(preview.x, preview.y) / MAX_PULL);
-  const angle = Math.atan2(preview.y, preview.x);
+  const trajectory = shot ? null : getFootballShot(preview, attempt);
 
   return (
     <div className="minigame-box">
@@ -108,16 +117,19 @@ export const FootballMiniGame: React.FC<{ onResult: (won: boolean) => void }> = 
           }}
           aria-hidden="true"
         />
-        {!shot && strength > 0 && (
-          <div
-            className="football-aim"
-            style={{
-              ...pointStyle(BUTTON_START),
-              width: `${(36 + 139 * strength) / FIELD_WIDTH * 100}%`,
-              transform: `translateY(-50%) rotate(${angle}rad)`,
-            }}
-            aria-hidden="true"
-          />
+        {trajectory && (
+          <>
+            <div
+              className="football-aim"
+              style={trajectoryStyle(BUTTON_START, trajectory.button)}
+              aria-hidden="true"
+            />
+            <div
+              className="football-aim football-ball-aim"
+              style={trajectoryStyle(BALL_START, trajectory.ball)}
+              aria-hidden="true"
+            />
+          </>
         )}
         <div
           className="football-ball"
@@ -127,6 +139,7 @@ export const FootballMiniGame: React.FC<{ onResult: (won: boolean) => void }> = 
         <button
           type="button"
           className="football-button"
+          data-task-control
           style={pointStyle(shot?.button ?? BUTTON_START)}
           aria-label="Botão de futebol"
           aria-describedby="football-controls"

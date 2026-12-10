@@ -13,7 +13,6 @@ export const ChopeMiniGame: React.FC<{ onResult: (won: boolean) => void }> = ({ 
 
   useEffect(() => {
     let frame = 0;
-    let resultTimer = 0;
     let lastTime = performance.now();
     let current = INITIAL_CHOPE;
     const advance = (now: number) => {
@@ -27,7 +26,7 @@ export const ChopeMiniGame: React.FC<{ onResult: (won: boolean) => void }> = ({ 
         frame = window.requestAnimationFrame(advance);
       } else {
         release();
-        resultTimer = window.setTimeout(() => onResult(current.result === 'ready'), 650);
+        onResult(current.result === 'ready');
       }
     };
 
@@ -35,7 +34,6 @@ export const ChopeMiniGame: React.FC<{ onResult: (won: boolean) => void }> = ({ 
     window.addEventListener('blur', release);
     return () => {
       window.cancelAnimationFrame(frame);
-      window.clearTimeout(resultTimer);
       window.removeEventListener('blur', release);
     };
   }, [onResult]);
@@ -58,6 +56,7 @@ export const ChopeMiniGame: React.FC<{ onResult: (won: boolean) => void }> = ({ 
           <button
             type="button"
             className="chope-tap"
+            data-task-control
             aria-pressed={pouring}
             aria-disabled={state.result !== 'serving'}
             aria-describedby="chope-controls"

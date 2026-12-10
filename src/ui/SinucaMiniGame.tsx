@@ -202,6 +202,7 @@ export const SinucaMiniGame: React.FC<{ onResult: (won: boolean) => void }> = ({
         height={190}
         className="sinuca-canvas"
         tabIndex={0}
+        data-task-control
         aria-label="Mesa de sinuca"
         aria-describedby="sinuca-controls"
         onPointerMove={(e) => aimAt(e.currentTarget, e.clientX, e.clientY)}
