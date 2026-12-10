@@ -14,11 +14,11 @@ As ideias abaixo incluem decisões a discutir e experimentos a validar. Seguimos
 
 ## Bugs reproduzidos
 
-- [ ] Corrigir a barra de torres em retrato. O tutorial cobre as cartas e as cartas das pontas ficam fora da tela.
-- [ ] Ajustar o HUD em retrato para manter pausa, reinício, mudo e configurações acessíveis.
-- [ ] Ajustar o menu principal em paisagem para manter o botão de configurações dentro da tela.
-- [ ] Exibir uma mensagem de incompatibilidade quando a criação do contexto WebGL falhar. Hoje o jogo abre em branco.
-- [ ] Corrigir `npm run preview` para servir o build no caminho `/operacao-boteco/` por padrão. O comando atual exige informar a base explicitamente.
+- [x] Corrigir a barra de torres em retrato. O tutorial cobre as cartas e as cartas das pontas ficam fora da tela.
+- [x] Ajustar o HUD em retrato para manter pausa, reinício, mudo e configurações acessíveis.
+- [x] Ajustar o menu principal em paisagem para manter o botão de configurações dentro da tela.
+- [x] Exibir uma mensagem de incompatibilidade quando a criação do contexto WebGL falhar. Hoje o jogo abre em branco.
+- [x] Corrigir `npm run preview` para servir o build no caminho `/operacao-boteco/` por padrão. O comando atual exige informar a base explicitamente.
 
 ## Melhorias de jogabilidade e interface
 

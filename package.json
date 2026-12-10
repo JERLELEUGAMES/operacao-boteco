@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite --port 5185",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview --port 4185",
+    "preview": "vite preview --port 4185 --base /operacao-boteco/",
     "test": "vitest run"
   },
   "dependencies": {

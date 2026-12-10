@@ -274,7 +274,10 @@
   }
 
   .hud-top[data-cooler-prep] ~ .tutorial-pill {
+    left: auto;
+    right: 14px;
     width: min(260px, 43vw);
+    transform: none;
   }
 }
 
