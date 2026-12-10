@@ -12,16 +12,15 @@ function isFighting(game: GameEngine): boolean {
   return game.phase === 'playing' && game.waveSystem.waveState !== 'prep';
 }
 
-function playWave(game: GameEngine): void {
+function playWave(game: GameEngine): boolean {
   const wave = game.waveSystem.currentWaveNumber;
   expect(game.startWave()).toBe(true);
   // Limit the simulation to 400 seconds of game time per wave.
   for (let frame = 0; frame < 8000 && isFighting(game); frame++) {
     game.update(0.05);
   }
-  expect(game.phase, `onda ${wave}`).not.toBe('defeat');
   expect(game.gorjetas).toBeGreaterThanOrEqual(0);
-  expect(game.waveSystem.currentWaveNumber > wave || game.phase === 'victory_anim').toBe(true);
+  return game.waveSystem.currentWaveNumber > wave || game.phase === 'victory_anim';
 }
 
 function prepareFirstTurn(game: GameEngine, wave: number): void {
@@ -34,26 +33,42 @@ function prepareFirstTurn(game: GameEngine, wave: number): void {
   if (wave === 4) game.placeHelper(2, 4, 'cadeira');
 }
 
-function prepareLaterTurn(game: GameEngine, turn: number, wave: number): void {
+type Plan = 'repetir' | 'bloquear' | 'desacelerar';
+type TacticalPlan = Exclude<Plan, 'repetir'>;
+
+function prepareUniformLineup(game: GameEngine, turn: number): void {
+  const { incomingRows } = game.getSnapshot();
+  for (let col = 0; col < 7; col++) {
+    for (const row of incomingRows) game.placeHelper(row, col, attackByTurn[turn]);
+  }
+}
+
+function prepareLaterTurn(game: GameEngine, turn: number, wave: number, plan: TacticalPlan): void {
   const attack = attackByTurn[turn];
   const support = supportByTurn[turn];
   const forecast = game.getSnapshot();
   const pressure = Array<number>(GRID_ROWS).fill(0);
-  for (const { row, enemies } of forecast.laneForecast) pressure[row] = enemies;
+  for (const { row, enemies, armored } of forecast.laneForecast) pressure[row] = enemies + armored;
   if (forecast.incomingBossRow !== null) pressure[forecast.incomingBossRow] += 79;
   const rows = pressure.map((_, row) => row).filter((row) => pressure[row] > 0);
   rows.sort((a, b) => pressure[b] - pressure[a]);
 
-  // Reserve funds when the next wave moves to a different pair of lanes or adds the boss.
+  // Cover the two independent flanks before spending on upgrades. Save for the boss lane.
   const reserve = turn === 4 ? (wave === 0 ? 850 : wave === 2 ? 260 : 0)
     : turn >= 3 && wave === 3 ? 410 : 0;
   for (const row of rows) {
-    if (!game.getHelperAt(row, 0)) game.placeHelper(row, 0, attack);
+    // Waves 21 and 23 share the right-hand lanes. Invest in heavy hits ahead of the armored wave.
+    const type = turn === 4 && row >= 3 && row !== forecast.incomingBossRow ? 'pedrada' : attack;
+    if (!game.getHelperAt(row, 0)) game.placeHelper(row, 0, type);
   }
   for (const row of rows) {
     if (!game.getHelperAt(row, 1) && game.gorjetas - reserve >= HELPERS_CONFIG[support].cost) {
       game.placeHelper(row, 1, support);
     }
+  }
+  if (forecast.incomingBossRow !== null && turn >= 4) {
+    const type = plan === 'bloquear' ? 'cadeira' : 'copo';
+    game.placeHelper(forecast.incomingBossRow, type === 'copo' ? 5 : 4, type);
   }
   while (game.gorjetas - reserve >= 145) {
     const strength = (row: number) => game.helpers.filter((helper) => helper.row === row)
@@ -69,7 +84,9 @@ function prepareLaterTurn(game: GameEngine, turn: number, wave: number): void {
   }
 }
 
-it.each([7, 123, 32])('conclui as 30 ondas com a economia-base (semente %i)', (seed) => {
+// Reset the generator before building each wave so differences in combat length or collected
+// fichas cannot change the next lineup for the other policy.
+function simulateCampaign(seed: number, plan: Plan): number {
   let rng = seed;
   const random = vi.spyOn(Math, 'random').mockImplementation(() => {
     rng = (Math.imul(1664525, rng) + 1013904223) >>> 0;
@@ -77,16 +94,40 @@ it.each([7, 123, 32])('conclui as 30 ondas com a economia-base (semente %i)', (s
   });
   try {
     const game = new GameEngine();
+    const prepare = game.waveSystem.prepareWaveConfig.bind(game.waveSystem);
+    vi.spyOn(game.waveSystem, 'prepareWaveConfig').mockImplementation((index) => {
+      rng = (Math.imul(seed, 2940299) + Math.imul(index + 1, 20412317)) >>> 0;
+      prepare(index);
+    });
+
     for (let turn = 0; turn < CAMPAIGN.length; turn++) {
       expect(game.startNewGame(turn)).toBe(true);
       for (let wave = 0; wave < WAVES_PER_TURN; wave++) {
         if (turn === 0) prepareFirstTurn(game, wave);
-        else prepareLaterTurn(game, turn, wave);
-        playWave(game);
+        else if (plan === 'repetir') prepareUniformLineup(game, turn);
+        else prepareLaterTurn(game, turn, wave, plan);
+        const currentWave = game.waveSystem.currentWaveNumber;
+        if (!playWave(game)) return currentWave - 1;
       }
       expect(game.completedTurns).toBe(turn + 1);
     }
+    return game.waveSystem.currentWaveNumber;
   } finally {
     random.mockRestore();
   }
+}
+
+const seeds = Array.from({ length: 25 }, (_, index) => index + 1);
+
+it('repetir uma torre de nível 1 por turno não basta para fechar a campanha', () => {
+  const wins = seeds.filter((seed) => simulateCampaign(seed, 'repetir') === 30);
+  expect(wins).toHaveLength(0);
 });
+
+it.each(['bloquear', 'desacelerar'] as const)(
+  'permite fechar a campanha com economia-base usando o plano de %s',
+  (plan) => {
+    const wins = seeds.filter((seed) => simulateCampaign(seed, plan) === 30);
+    expect(wins.length).toBeGreaterThanOrEqual(16);
+  },
+);

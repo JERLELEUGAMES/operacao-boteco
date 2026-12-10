@@ -26,7 +26,6 @@ export interface Checkpoint {
   taskAvailable: boolean;
   weather: WeatherType;
   weatherTimer: number;
-  pickupSpawnTimer: number;
   idSeq: number;
 }
 
@@ -78,7 +77,7 @@ export function isCheckpoint(value: unknown, completedTurns: number): value is C
     && typeof value.taskAvailable === 'boolean'
     && (!value.taskAvailable || value.waveIndex > getTurnStart(value.turnIndex))
     && ['sol', 'noite', 'chuva', 'tempestade'].some((weather) => value.weather === weather)
-    && isTimer(value.weatherTimer) && isTimer(value.pickupSpawnTimer) && isCount(value.idSeq, 1)
+    && isTimer(value.weatherTimer) && isCount(value.idSeq, 1)
     && Array.isArray(value.routes) && value.routes.length === GRID_ROWS
     && value.routes.every((route) => isRecord(route) && isCount(route.spawned) && isCount(route.leaked, 0, route.spawned))
     && Array.isArray(value.helpers) && value.helpers.length <= GRID_COLS * GRID_ROWS

@@ -3,6 +3,7 @@ import type { EnemyType } from './enemiesConfig';
 export interface BossWaveInfo {
   name: string;
   hp: number;
+  row?: number;
   speed: number;
   tintHex: number;
   arrivalBanner: string;
@@ -16,6 +17,7 @@ interface WaveDetails {
   spawnInterval: number;
   lanes?: readonly number[];
   compactCaravana?: boolean;
+  sograArmor?: number;
   coolerAvailable?: boolean;
   isBossWave?: boolean;
   bossInfo?: BossWaveInfo;
@@ -154,8 +156,9 @@ export const WAVES_CONFIG: WaveConfig[] = [
   },
   {
     waveNumber: 12,
+    sograArmor: 6,
     title: 'Sogras em Dobro',
-    subtitle: 'Cinco sogras testando as cadeiras amarelas!',
+    subtitle: 'As Sogras chegam blindadas. Prefira golpes pesados para derrubá-las.',
     enemies: { esposa: 10, amante: 6, sogra: 5, vizinha: 4, filho: 4 },
     spawnInterval: 2.0,
   },
@@ -169,6 +172,7 @@ export const WAVES_CONFIG: WaveConfig[] = [
   },
   {
     waveNumber: 14,
+    sograArmor: 6,
     title: 'Pressão Máxima!',
     subtitle: 'Combine poças de cerveja com o dano da Pedrada.',
     enemies: { esposa: 12, amante: 7, sogra: 6, vizinha: 5, filho: 5 },
@@ -184,6 +188,7 @@ export const WAVES_CONFIG: WaveConfig[] = [
     isBossWave: true,
     bossInfo: {
       name: 'A Sogra Suprema',
+      row: 4,
       hp: 2075,
       speed: 0.17,
       tintHex: 0x0d9488,
@@ -233,6 +238,7 @@ export const WAVES_CONFIG: WaveConfig[] = [
     isBossWave: true,
     bossInfo: {
       name: 'A Ex-Mulher Furiosa',
+      row: 1,
       hp: 2650,
       speed: 0.20,
       tintHex: 0xbe123c,
@@ -259,9 +265,10 @@ export const WAVES_CONFIG: WaveConfig[] = [
   },
   {
     waveNumber: 23,
+    sograArmor: 6,
     lanes: [3, 4],
     title: 'Sogras Blindadas',
-    subtitle: 'Melhore seus bêbados para o Nível 3!',
+    subtitle: 'As Sogras blindadas voltam pelo outro lado. Reforce o dano por golpe.',
     enemies: { esposa: 13, amante: 8, sogra: 7, vizinha: 6, filho: 7 },
     spawnInterval: 1.65,
   },
@@ -329,6 +336,7 @@ export const WAVES_CONFIG: WaveConfig[] = [
     isBossWave: true,
     bossInfo: {
       name: 'A Mulher do Dono',
+      row: 3,
       hp: 4100,
       speed: 0.17,
       tintHex: 0xb91c1c,

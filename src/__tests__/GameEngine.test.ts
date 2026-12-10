@@ -64,6 +64,28 @@ describe('Operação Boteco — GameEngine, 30 Waves, Bosses, Tasks & Climas', (
     expect(engine.pickups.some((p) => p.id === expiring.id)).toBe(false);
   });
 
+  it('limita as fichas coletáveis por onda mesmo se o combate for prolongado', () => {
+    const engine = new GameEngine();
+    engine.startNewGame();
+    engine.startWave();
+    engine.waveSystem.spawnTimer = 120;
+
+    for (let i = 0; i < 8; i++) {
+      stepEngine(engine, 7);
+      for (const pickup of [...engine.pickups]) engine.collectGorjeta(pickup.id);
+    }
+    expect(engine.gorjetas - INITIAL_GORJETAS).toBe(75);
+
+    engine.waveSystem.waveState = 'clearing';
+    engine.update(0.05);
+    const balance = engine.gorjetas;
+    expect(engine.startWave()).toBe(true);
+    stepEngine(engine, 4);
+    expect(engine.pickups).toHaveLength(1);
+    expect(engine.collectGorjeta(engine.pickups[0].id)).toBe(true);
+    expect(engine.gorjetas - balance).toBe(PICKUP_VALUE);
+  });
+
   it('validates placement rules (cost, cooldown, occupancy, bounds)', () => {
     const engine = new GameEngine();
     engine.startNewGame();
@@ -218,6 +240,42 @@ describe('Operação Boteco — GameEngine, 30 Waves, Bosses, Tasks & Climas', (
     expect(near.maxHp - near.hp).toBe(HELPERS_CONFIG[type].levels[0].damage);
     expect(far.hp).toBe(far.maxHp);
     expect(engine.projectiles).toHaveLength(0);
+  });
+
+  it.each([
+    { wave: 11, armored: 0, rapidDamage: 15, heavyDamage: 70 },
+    { wave: 12, armored: 5, rapidDamage: 9, heavyDamage: 64 },
+  ])('aplica a armadura anunciada por acerto durante a onda $wave', ({ wave, armored, rapidDamage, heavyDamage }) => {
+    const engine = new GameEngine();
+    engine.completedTurns = 6;
+    engine.startNewGame(2, true);
+    engine.waveSystem.prepareWaveConfig(wave - 1);
+    expect(engine.getSnapshot().laneForecast.reduce((count, lane) => count + lane.armored, 0)).toBe(armored);
+
+    engine.placeHelper(0, 0, 'trabuco');
+    engine.placeHelper(1, 0, 'pedrada');
+    engine.startWave();
+    engine.waveSystem.spawnTimer = 99;
+    stepEngine(engine, 0.5);
+    const targets = [0, 1].map((row) => {
+      const enemy = engine.spawnEnemy('sogra', row);
+      enemy.x = 1.25;
+      return enemy;
+    });
+
+    engine.update(0.05);
+    expect(targets.map((enemy) => enemy.maxHp - enemy.hp)).toEqual([rapidDamage, heavyDamage]);
+  });
+
+  it('antecipa o corredor da chefe em vez de concentrar todas no meio', () => {
+    const engine = new GameEngine();
+    engine.completedTurns = 5;
+    for (const [turn, lane] of [2, 2, 4, 1, 2, 3].entries()) {
+      engine.startNewGame(turn);
+      engine.waveSystem.prepareWaveConfig((turn + 1) * 5 - 1);
+      expect(engine.getSnapshot().incomingBossRow).toBe(lane);
+      expect(engine.waveSystem.queue.find(({ type }) => type === 'chefe')?.row).toBe(lane);
+    }
   });
 
   it('supports upgrades up to level 3 and removal refund', () => {
