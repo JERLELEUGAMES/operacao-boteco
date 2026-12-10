@@ -13,6 +13,7 @@ import { EndScreen } from './ui/EndScreen';
 import { HelperBar } from './ui/HelperBar';
 import { HowToPlayModal } from './ui/HowToPlayModal';
 import { HudTop } from './ui/HudTop';
+import { Jukebox } from './ui/Jukebox';
 import { MainMenu } from './ui/MainMenu';
 import { SettingsModal } from './ui/SettingsModal';
 import { SpeechBubbles, type ProjectedBubble } from './ui/SpeechBubbles';
@@ -45,6 +46,7 @@ export const App: React.FC = () => {
   const [showHowToPlay, setShowHowToPlay] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [showCooler, setShowCooler] = useState(false);
+  const [jukeboxOrigin, setJukeboxOrigin] = useState<'playing' | 'paused' | null>(null);
   const [webglError, setWebglError] = useState<string | null>(null);
   const [preferences] = useState(() => readPreferences(soundRef.current!.getSettings()));
   const [tutorialEnabled, setTutorialEnabled] = useState(preferences.tutorialEnabled);
@@ -186,14 +188,14 @@ export const App: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    soundRef.current?.setMusicPaused(hud.phase === 'paused');
-  }, [hud.phase]);
+    soundRef.current?.setGamePaused(hud.phase === 'paused' && !jukeboxOrigin);
+  }, [hud.phase, jukeboxOrigin]);
 
   // Keyboard shortcuts (1-6 cards, Esc deselect/pause, P pause)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const engine = engineRef.current!;
-      if (showCooler || showSettings || engine.taskSystem.activeTask?.isOpen || e.repeat
+      if (showCooler || showSettings || jukeboxOrigin || engine.taskSystem.activeTask?.isOpen || e.repeat
         || (e.target instanceof HTMLElement && /INPUT|SELECT|TEXTAREA/.test(e.target.tagName))) return;
       if (engine.phase !== 'playing' && engine.phase !== 'paused') return;
 
@@ -230,7 +232,7 @@ export const App: React.FC = () => {
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [showCooler, showSettings]);
+  }, [showCooler, showSettings, jukeboxOrigin]);
 
   useEffect(() => {
     const onHidden = () => {
@@ -342,6 +344,22 @@ export const App: React.FC = () => {
     setAudioSettings(soundRef.current!.getSettings());
   };
 
+  const handleOpenJukebox = () => {
+    const engine = engineRef.current!;
+    if ((engine.phase !== 'playing' && engine.phase !== 'paused')
+      || showCooler || engine.taskSystem.activeTask?.isOpen) return;
+    setJukeboxOrigin(engine.phase);
+    engine.setPaused(true);
+    soundRef.current!.unlock();
+    syncHudNow();
+  };
+
+  const handleCloseJukebox = () => {
+    if (jukeboxOrigin === 'playing') engineRef.current!.setPaused(false);
+    setJukeboxOrigin(null);
+    syncHudNow();
+  };
+
   const inMatch =
     hud.phase === 'playing' ||
     hud.phase === 'paused' ||
@@ -402,6 +420,7 @@ export const App: React.FC = () => {
             autoOrbit={autoOrbit}
             onTogglePause={handleTogglePause}
             onToggleMute={handleToggleMute}
+            onOpenJukebox={handleOpenJukebox}
             onOpenSettings={() => {
               soundRef.current?.playClick();
               engineRef.current!.setPaused(true);
@@ -479,7 +498,7 @@ export const App: React.FC = () => {
               />
             )}
 
-          {hud.phase === 'paused' && !showSettings && (
+          {hud.phase === 'paused' && !showSettings && jukeboxOrigin !== 'playing' && (
             <div className="pause-overlay" role="dialog" aria-modal="true">
               <div className="pause-box">
                 <h2>⏸ JOGO PAUSADO</h2>
@@ -501,6 +520,9 @@ export const App: React.FC = () => {
                   </button>
                   <button type="button" className="btn btn-ghost" onClick={() => setShowSettings(true)}>
                     ⚙️ CONFIGURAÇÕES
+                  </button>
+                  <button type="button" className="btn btn-ghost" aria-haspopup="dialog" onClick={handleOpenJukebox}>
+                    ♫ JUKEBOX
                   </button>
                   <button
                     type="button"
@@ -554,6 +576,15 @@ export const App: React.FC = () => {
             soundRef.current?.playClick();
             setShowSettings(false);
           }}
+        />
+      )}
+
+      {jukeboxOrigin && (
+        <Jukebox
+          sound={soundRef.current}
+          settings={audioSettings}
+          onChangeAudio={handleChangeAudio}
+          onClose={handleCloseJukebox}
         />
       )}
     </div>

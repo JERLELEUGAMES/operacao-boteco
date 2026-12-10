@@ -1,15 +1,21 @@
 import type { GameEventPayload } from '../game/types';
 import { ChoroPlayer, readChoroBank, type ChoroBank } from './ChoroPlayer';
 import {
-  CHORO_BANK_SECONDS, REPERTOIRE_BANK_SECONDS, ChoroSequence, chooseChoroSeed, parseSong, repertoire,
-  type Song,
+  CHORO_BANK_SECONDS, REPERTOIRE_BANK_SECONDS, ChoroSequence, chooseChoroSeed, parseSong,
 } from './choroSequence';
+import { jukeboxTracks, type JukeboxSong, type MusicSelection } from './jukeboxTracks';
 
 export interface AudioSettings {
   masterVolume: number;
   musicVolume: number;
   sfxVolume: number;
   muted: boolean;
+}
+
+export interface JukeboxState {
+  selection: MusicSelection;
+  song: JukeboxSong | undefined;
+  paused: boolean;
 }
 
 type MusicTrack = 'menu' | 'game';
@@ -28,17 +34,18 @@ export class SoundManager {
   private media: HTMLAudioElement | null = null;
   private mediaTrack: MusicTrack | null = null;
   private activeTrack: MusicTrack | null = null;
-  private musicPaused = false;
+  private gamePaused = false;
+  private jukeboxPaused = false;
+  private musicSelection: MusicSelection;
+  private playingClassic = false;
   private readonly banks: Partial<Record<BankId, ChoroBank>> = {};
   private readonly loadingBanks = new Set<BankId>();
   private readonly unavailableBanks = new Set<BankId>();
   private choro: ChoroPlayer | null = null;
   private seed = 0;
   private previousOpening: number | undefined;
-  private readonly classicMusic: boolean;
   private readonly traceMusic: boolean;
   private readonly replaySeed: number | undefined;
-  private readonly fixedSong: Song | undefined;
 
   private settings: AudioSettings = {
     masterVolume: 0.78,
@@ -50,9 +57,10 @@ export class SoundManager {
   constructor() {
     const params = new URLSearchParams(typeof window === 'undefined' ? '' : window.location.search);
     const seed = params.get('sementeTrilha');
-    this.classicMusic = params.get('trilha') === 'classica';
+    this.musicSelection = params.get('trilha') === 'classica'
+      ? 'classica'
+      : parseSong(params.get('temaTrilha')) ?? 'auto';
     this.traceMusic = import.meta.env.DEV || params.get('depurarTrilha') === '1';
-    this.fixedSong = parseSong(params.get('temaTrilha'));
     this.replaySeed = seed !== null && /^\d+$/.test(seed) && Number(seed) <= 0xffffffff
       ? Number(seed)
       : undefined;
@@ -162,9 +170,11 @@ export class SoundManager {
   }
 
   private tryResumeCurrentTrack(): void {
-    if (!this.activeTrack || this.musicPaused) return;
-    if (this.activeTrack === 'game' && !this.classicMusic) {
-      if (this.resumeChoro()) return;
+    if (!this.activeTrack || this.gamePaused) return;
+    if (this.activeTrack === 'game') {
+      if (this.jukeboxPaused) return;
+      if (this.musicSelection !== 'classica' && this.resumeChoro(this.musicSelection)) return;
+      this.playingClassic = true;
     }
 
     const target = this.getMediaTrack(this.activeTrack);
@@ -176,14 +186,14 @@ export class SoundManager {
     }
   }
 
-  private resumeChoro(): boolean {
+  private resumeChoro(selection: Exclude<MusicSelection, 'classica'>): boolean {
     if (this.choro) {
       this.choro.resume();
       return true;
     }
     const context = this.ensureContext();
     if (!context || !this.musicGain) return false;
-    const fixedClassic = this.fixedSong && this.fixedSong !== 'choro';
+    const fixedClassic = selection !== 'auto' && selection !== 'choro';
     const openingBank = fixedClassic && !this.unavailableBanks.has('repertorio') ? 'repertorio' : 'choro';
     if (this.unavailableBanks.has(openingBank)) return false;
 
@@ -194,21 +204,21 @@ export class SoundManager {
     }
 
     const seed = this.seed;
-    const sequence = new ChoroSequence(seed, this.fixedSong);
+    const sequence = new ChoroSequence(seed, selection === 'auto' ? undefined : selection);
     this.choro = new ChoroPlayer(context, this.musicGain, () => {
       const repertoireBank = this.banks.repertorio;
       const cycle = sequence.next(Boolean(repertoireBank));
       if (this.traceMusic) {
-        const work = repertoire.find(({ id }) => id === cycle.song);
+        const work = jukeboxTracks.find(({ id }) => id === cycle.song)!;
         console.info('[Trilha de choro]', {
           semente: seed,
-          musica: work?.title ?? 'Choro do Boteco',
-          compositor: work?.composer ?? 'Operação Boteco',
+          musica: work.title,
+          compositor: work.composer,
           forma: cycle.form,
           trechos: cycle.segments.map(({ role, melody, backing }) => [role, melody, backing]),
         });
       }
-      return { bank: cycle.song === 'choro' ? bank : repertoireBank!, segments: cycle.segments };
+      return { bank: cycle.song === 'choro' ? bank : repertoireBank!, song: cycle.song, segments: cycle.segments };
     });
     this.choro.resume();
     if (openingBank === 'choro') {
@@ -219,7 +229,7 @@ export class SoundManager {
         // In-memory history still works when browser storage is unavailable.
       }
     }
-    if (!this.fixedSong) void this.loadChoro(context, 'repertorio');
+    if (selection === 'auto') void this.loadChoro(context, 'repertorio');
     return true;
   }
 
@@ -254,33 +264,70 @@ export class SoundManager {
   public startMusic(): void {
     this.stopMusic();
     this.activeTrack = 'game';
-    if (!this.classicMusic) {
-      this.seed = this.replaySeed
-        ?? chooseChoroSeed(Math.floor(Math.random() * 0x100000000), this.previousOpening);
-    }
+    this.chooseMusicSeed();
     this.tryResumeCurrentTrack();
   }
 
-  public setMusicPaused(paused: boolean): void {
-    if (this.musicPaused === paused) return;
-    this.musicPaused = paused;
+  public setGamePaused(paused: boolean): void {
+    if (this.gamePaused === paused) return;
+    this.gamePaused = paused;
     if (paused) {
-      this.choro?.pause();
-      this.media?.pause();
+      this.pausePlayback();
     } else {
       this.tryResumeCurrentTrack();
     }
   }
 
+  public getJukeboxState(): JukeboxState {
+    return {
+      selection: this.musicSelection,
+      song: this.playingClassic ? 'classica' : this.choro?.getCurrentSong(),
+      paused: this.jukeboxPaused,
+    };
+  }
+
+  public selectMusic(selection: MusicSelection): void {
+    if (this.musicSelection !== selection) {
+      this.musicSelection = selection;
+      if (this.activeTrack === 'game') {
+        this.resetPlayback();
+        this.chooseMusicSeed();
+      }
+    }
+    this.setJukeboxPaused(false);
+  }
+
+  public setJukeboxPaused(paused: boolean): void {
+    this.jukeboxPaused = paused;
+    if (this.activeTrack !== 'game') return;
+    if (paused) {
+      this.pausePlayback();
+    } else {
+      this.unlock();
+    }
+  }
+
   public stopMusic(): void {
     this.activeTrack = null;
-    this.musicPaused = false;
+    this.gamePaused = false;
+    this.resetPlayback();
+  }
+
+  private chooseMusicSeed(): void {
+    this.seed = this.replaySeed
+      ?? chooseChoroSeed(Math.floor(Math.random() * 0x100000000), this.previousOpening);
+  }
+
+  private pausePlayback(): void {
     this.choro?.pause();
+    this.media?.pause();
+  }
+
+  private resetPlayback(): void {
+    this.pausePlayback();
     this.choro = null;
-    if (this.media) {
-      this.media.pause();
-      this.media.currentTime = 0;
-    }
+    this.playingClassic = false;
+    if (this.media) this.media.currentTime = 0;
   }
 
   public handleGameEvent(event: GameEventPayload): void {
