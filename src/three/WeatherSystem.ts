@@ -182,6 +182,16 @@ export class WeatherSystem {
       m.roughness += (preset.paverRoughness - m.roughness) * blend;
     }
 
+    const targetEnvIntensity =
+      weather === 'sol'
+        ? 0.85
+        : weather === 'chuva'
+        ? 0.74
+        : weather === 'tempestade'
+        ? 0.62 + this.lightningFlash * 0.55
+        : 0.52;
+    scene.environmentIntensity += (targetEnvIntensity - scene.environmentIntensity) * blend;
+
     // Rain update
     this.rainMat.opacity += (preset.rainOpacity - this.rainMat.opacity) * blend;
     this.rainLines.visible = this.rainMat.opacity > 0.02;

@@ -1,5 +1,9 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { COOLER_BARRICADE_X, COOLER_CRATE_HP, COOLER_ICE_X } from '../config/coolerConfig';
 import {
   logicalToWorldX,
@@ -39,6 +43,7 @@ export class BotecoScene {
   private container: HTMLElement;
   private engine: GameEngine;
   private renderer: THREE.WebGLRenderer;
+  private composer: EffectComposer;
   private scene: THREE.Scene;
   private camera: THREE.PerspectiveCamera;
   private mapHandles: BotecoMapHandles;
@@ -48,6 +53,7 @@ export class BotecoScene {
   private laneMarkers = buildLaneMarkers();
   private hemiLight!: THREE.HemisphereLight;
   private dirLight!: THREE.DirectionalLight;
+  private barWarmLight!: THREE.PointLight;
   private envRenderTarget: THREE.WebGLRenderTarget | null = null;
   private onThunder?: () => void;
 
@@ -131,6 +137,19 @@ export class BotecoScene {
     this.buildMenuShowcase();
     this.scene.add(this.menuShowcaseGroup);
 
+    const initW = Math.max(1, container.clientWidth);
+    const initH = Math.max(1, container.clientHeight);
+    this.composer = new EffectComposer(this.renderer);
+    this.composer.addPass(new RenderPass(this.scene, this.camera));
+    const bloomPass = new UnrealBloomPass(
+      new THREE.Vector2(initW, initH),
+      0.24, // subtle cinematic bloom strength
+      0.42, // radius
+      0.88  // threshold: only neon signs, bulbs & fire embers bloom
+    );
+    this.composer.addPass(bloomPass);
+    this.composer.addPass(new OutputPass());
+
     this.updateCameraFraming();
     this.bindEvents();
   }
@@ -159,17 +178,27 @@ export class BotecoScene {
     this.scene.add(rimDir);
 
     // Warm golden boteco counter & shelf glow
-    const barWarm = new THREE.PointLight(0xffb74d, 7.5, 16);
-    barWarm.position.set(-8.9, 3.0, -1.0);
-    this.scene.add(barWarm);
+    this.barWarmLight = new THREE.PointLight(0xffb74d, 7.6, 16);
+    this.barWarmLight.position.set(-8.9, 3.0, -1.0);
+    this.scene.add(this.barWarmLight);
 
     // Warm string-light patio spill
-    const patioFill = new THREE.PointLight(0xffcc80, 4.2, 26);
+    const patioFill = new THREE.PointLight(0xffcc80, 4.4, 26);
     patioFill.position.set(-1.5, 5.2, -3.5);
     this.scene.add(patioFill);
 
+    // Warm entrance gate lantern on the right
+    const gateWarmLight = new THREE.PointLight(0xfbbf24, 4.6, 13);
+    gateWarmLight.position.set(9.2, 3.3, 0);
+    this.scene.add(gateWarmLight);
+
+    // Subtle warm bounce on foreground sidewalk & tables
+    const sidewalkBounce = new THREE.PointLight(0xf59e0b, 2.8, 15);
+    sidewalkBounce.position.set(1.2, 2.2, 5.2);
+    this.scene.add(sidewalkBounce);
+
     // Cool cyan beverage freezer spill
-    const freezerLight = new THREE.PointLight(0x7dd3fc, 3.5, 7);
+    const freezerLight = new THREE.PointLight(0x7dd3fc, 3.6, 7.5);
     freezerLight.position.set(-8.2, 1.6, -4.3);
     this.scene.add(freezerLight);
   }
@@ -214,6 +243,7 @@ export class BotecoScene {
     this.applyCameraSpherical();
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h);
+    this.composer?.setSize(w, h);
   }
 
   private applyCameraSpherical(): void {
@@ -457,6 +487,7 @@ export class BotecoScene {
     this.applyCameraSpherical();
 
     // String lights, churrasqueira fire/embers/smoke, swaying plants, TV soccer & Brazilian flag
+    this.barWarmLight.intensity = 7.4 + Math.sin(this.elapsed * 7.5) * 0.4;
     this.mapHandles.churrasqueiraGlow.intensity = 4.6 + Math.sin(this.elapsed * 13) * 0.9;
     this.mapHandles.flameMeshes.forEach((flame, idx) => {
       flame.scale.y = 0.85 + Math.sin(this.elapsed * 16 + idx * 1.4) * 0.3;
@@ -525,7 +556,7 @@ export class BotecoScene {
     this.syncCoolerProps();
     this.syncLaneMarkers();
     this.updateHighlights();
-    this.renderer.render(this.scene, this.camera);
+    this.composer.render();
   }
 
   private syncCoolerProps(): void {
@@ -795,6 +826,7 @@ export class BotecoScene {
     window.removeEventListener('resize', this.onResize);
     this.weatherSystem.dispose();
     this.effects.clear();
+    this.composer.dispose();
     for (const sprite of this.laneMarkers.labels) {
       sprite.material.map?.dispose();
       sprite.material.dispose();
