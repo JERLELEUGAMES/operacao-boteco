@@ -10,7 +10,9 @@ Tower defense 3D em React, TypeScript, Vite e Three.js. O projeto é um exercíc
 
 ## Desenvolvimento
 
-- Sempre que o usuário pedir uma mudança não trivial no código, crie uma branch a partir da `main` para a solicitação. Faça nessa branch os commits necessários até concluir a implementação. Depois de validar a mudança, faça o merge na `main`. Esse fluxo reduz o risco de conflitos entre agentes trabalhando em paralelo.
+- Registre todo bug, funcionalidade, melhoria ou outra tarefa do projeto nas [issues do repositório](https://github.com/JERLELEUGAMES/operacao-boteco/issues). Procure uma issue existente antes de abrir outra. Adicione a issue ao [Project Operação Boteco](https://github.com/users/vituri/projects/11), com etiqueta e prioridade.
+- Antes de criar uma branch ou editar arquivos, confira o responsável e o status da issue. Se outra pessoa já estiver responsável, combine a troca com ela antes de começar. Ao assumir a issue, atribua-a à conta do GitHub da pessoa que fará o trabalho e mova o item no Project para `In Progress`.
+- Sempre que o usuário pedir uma mudança não trivial no código, crie uma branch a partir da `main` para a solicitação. Faça nessa branch os commits necessários até concluir a implementação. Depois de validar a mudança, faça o merge na `main`. Vincule a entrega à issue e, quando o trabalho estiver concluído, feche a issue e confira se o item está como `Done` no Project.
 - Use a versão de Node.js definida em `.github/workflows/deploy.yml` para reproduzir a CI. Instale as dependências com `npm ci`.
 - Rode `npm run dev` para desenvolver em `http://localhost:5185/`.
 - Valide mudanças com `npm test` e `npm run build`. Para testar o build, rode `npm run preview -- --base /operacao-boteco/` e abra `http://localhost:4185/operacao-boteco/`.
