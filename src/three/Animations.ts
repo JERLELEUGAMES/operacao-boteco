@@ -199,6 +199,61 @@ export function updateEnemyAnimation(
     }
   }
 
+  if (rig.esposaUniforms && rig.hipPivot) {
+    const u = rig.esposaUniforms;
+    const pivot = rig.hipPivot;
+
+    if (entity.state === 'dying') {
+      const progress = 1 - Math.max(0, entity.deathTimer) / 0.55;
+      u.uWalkAmp.value = damp(u.uWalkAmp.value, 0, 14, dt);
+      u.uAttackSwing.value = damp(u.uAttackSwing.value, 0, 14, dt);
+      u.uHitSquash.value = damp(u.uHitSquash.value, 0.7, 16, dt);
+      pivot.rotation.z = damp(pivot.rotation.z, -progress * (Math.PI / 2), 14, dt);
+      pivot.rotation.y = damp(pivot.rotation.y, progress * 0.9, 14, dt);
+      pivot.position.y = damp(pivot.position.y, -progress * 0.2, 14, dt);
+      applyFlashColor(rig, true);
+      return;
+    }
+
+    applyFlashColor(rig, entity.hitFlashTimer > 0, false, entity.slowTimer > 0);
+    const isSlowed = entity.slowTimer > 0;
+    u.uSlowAmount.value = damp(u.uSlowAmount.value, isSlowed ? 1 : 0, 12, dt);
+
+    if (entity.state === 'attacking') {
+      const swing =
+        entity.attackAnimTimer > 0
+          ? Math.sin((entity.attackAnimTimer / 0.35) * Math.PI)
+          : 0;
+      u.uWalkAmp.value = damp(u.uWalkAmp.value, 0.15, 16, dt);
+      u.uAttackSwing.value = damp(u.uAttackSwing.value, swing, 22, dt);
+      pivot.position.y = damp(pivot.position.y, swing * 0.1, 18, dt);
+      pivot.rotation.x = damp(pivot.rotation.x, 0.14 + swing * 0.24, 20, dt);
+      pivot.rotation.z = damp(pivot.rotation.z, Math.sin(time * 8) * 0.05, 14, dt);
+      pivot.rotation.y = damp(pivot.rotation.y, -swing * 0.18, 18, dt);
+    } else {
+      const walkFreq = isSlowed ? 5.2 : 9.2;
+      const phase = time * walkFreq + entity.row * 1.45;
+      const stride = Math.sin(phase);
+      const bounce = Math.abs(stride);
+
+      u.uWalkPhase.value = phase;
+      u.uWalkAmp.value = damp(u.uWalkAmp.value, isSlowed ? 0.65 : 1.0, 14, dt);
+      u.uAttackSwing.value = damp(u.uAttackSwing.value, 0, 16, dt);
+
+      pivot.position.y = damp(pivot.position.y, bounce * 0.085, 18, dt);
+      pivot.rotation.x = damp(pivot.rotation.x, 0.07 + bounce * 0.045, 14, dt);
+      pivot.rotation.z = damp(pivot.rotation.z, stride * 0.075, 16, dt);
+      pivot.rotation.y = damp(pivot.rotation.y, -stride * 0.09, 16, dt);
+    }
+
+    const hitTarget = entity.hitFlashTimer > 0 ? 1 : 0;
+    u.uHitSquash.value = damp(u.uHitSquash.value, hitTarget, 22, dt);
+    rig.root.scale.x = damp(rig.root.scale.x, hitTarget ? 1.07 : 1, 16, dt);
+    rig.root.scale.y = damp(rig.root.scale.y, hitTarget ? 0.93 : 1, 16, dt);
+    rig.root.scale.z = damp(rig.root.scale.z, hitTarget ? 1.07 : 1, 16, dt);
+    return;
+  }
+
   if (entity.state === 'dying') {
     const maxT = entity.type === 'chefe' ? 1.1 : 0.55;
     const progress = 1 - Math.max(0, entity.deathTimer) / maxT;
