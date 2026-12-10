@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { COOLER_BARRICADE_X, COOLER_CRATE_HP, COOLER_ICE_X } from '../config/coolerConfig';
 import {
   logicalToWorldX,
@@ -23,6 +24,7 @@ import {
 } from './CharacterModels';
 import { buildCoolerProps } from './CoolerProps';
 import { EffectsManager } from './EffectsManager';
+import { preloadEsposaModel } from './EsposaModel';
 import { buildBotecoMap, type BotecoMapHandles } from './MapBuilder';
 import { WeatherSystem } from './WeatherSystem';
 
@@ -44,6 +46,7 @@ export class BotecoScene {
   private coolerProps = buildCoolerProps();
   private hemiLight!: THREE.HemisphereLight;
   private dirLight!: THREE.DirectionalLight;
+  private envRenderTarget: THREE.WebGLRenderTarget | null = null;
   private onThunder?: () => void;
 
   private helperRigs = new Map<string, CharacterRig>();
@@ -105,6 +108,16 @@ export class BotecoScene {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.18;
     container.appendChild(this.renderer.domElement);
+
+    // Subtle PBR environment light for GLB characters + async preloading
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    const roomEnv = new RoomEnvironment();
+    this.envRenderTarget = pmrem.fromScene(roomEnv, 0.04);
+    this.scene.environment = this.envRenderTarget.texture;
+    this.scene.environmentIntensity = 0.55;
+    roomEnv.dispose();
+    pmrem.dispose();
+    void preloadEsposaModel();
 
     this.setupLights();
     this.mapHandles = buildBotecoMap();
@@ -733,7 +746,9 @@ export class BotecoScene {
   private disposeObject(root: THREE.Object3D): void {
     root.traverse((obj) => {
       if (obj instanceof THREE.Mesh) {
-        obj.geometry.dispose();
+        if (!obj.userData?.sharedGeometry) {
+          obj.geometry.dispose();
+        }
         if (Array.isArray(obj.material)) {
           obj.material.forEach((m) => m.dispose());
         } else {
@@ -762,6 +777,7 @@ export class BotecoScene {
       sprite.material.map?.dispose();
       sprite.material.dispose();
     }
+    this.envRenderTarget?.dispose();
     this.disposeObject(this.scene);
     this.renderer.dispose();
     if (dom.parentElement === this.container) {

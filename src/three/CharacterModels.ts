@@ -2,10 +2,17 @@ import * as THREE from 'three';
 import type { EnemyType } from '../config/enemiesConfig';
 import type { HelperType } from '../config/helpersConfig';
 import type { ProjectileKind } from '../game/types';
+import {
+  attachEsposaGlbToRig,
+  createEsposaUniforms,
+  type EsposaRigUniforms,
+} from './EsposaModel';
 
 export interface CharacterRig {
   root: THREE.Group;
   body: THREE.Group;
+  hipPivot?: THREE.Group;
+  esposaUniforms?: EsposaRigUniforms;
   head: THREE.Group;
   leftArm: THREE.Group;
   rightArm: THREE.Group;
@@ -785,13 +792,39 @@ export function createEnemyModel(type: EnemyType): CharacterRig {
 
   body.rotation.y = -Math.PI / 2;
 
+  if (type === 'esposa') {
+    const hipPivot = new THREE.Group();
+    body.add(hipPivot);
+
+    const glbHost = new THREE.Group();
+    hipPivot.add(glbHost);
+
+    const placeholder = new THREE.Group();
+    const dummyBody = new THREE.Mesh(
+      new THREE.CapsuleGeometry(0.24, 0.72, 6, 10),
+      createCartoonMat(0xf43f5e)
+    );
+    dummyBody.position.y = 0.75;
+    placeholder.add(dummyBody);
+    hipPivot.add(placeholder);
+
+    const uniforms = createEsposaUniforms();
+    rig.hipPivot = hipPivot;
+    rig.esposaUniforms = uniforms;
+
+    attachEsposaGlbToRig(glbHost, placeholder, uniforms, (mesh) => {
+      rig.flashMeshes.push(mesh);
+    });
+
+    attachHpBar(rig, 2.05, 0.85);
+    return rig;
+  }
+
   const skinColor = type === 'sogra' ? 0xf5d0b5 : 0xf1c27d;
   const skinHex = type === 'sogra' ? '#f5d0b5' : '#f1c27d';
 
   const dressColor =
-    type === 'esposa'
-      ? 0xf43f5e
-      : type === 'amante'
+    type === 'amante'
       ? 0xc026d3
       : type === 'sogra'
       ? 0x0d9488
@@ -802,9 +835,7 @@ export function createEnemyModel(type: EnemyType): CharacterRig {
       : 0xb91c1c;
 
   const hairColor =
-    type === 'esposa'
-      ? 0x451a03
-      : type === 'amante'
+    type === 'amante'
       ? 0x18181b
       : type === 'sogra'
       ? 0xd1d5db
@@ -952,9 +983,7 @@ export function createEnemyModel(type: EnemyType): CharacterRig {
   }
 
   const hatStyle: HatStyle =
-    type === 'esposa'
-      ? 'bun'
-      : type === 'amante'
+    type === 'amante'
       ? 'sleek'
       : type === 'sogra'
       ? 'sograBun'
