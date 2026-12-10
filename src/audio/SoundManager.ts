@@ -1,4 +1,6 @@
 import type { GameEventPayload } from '../game/types';
+import { ChoroPlayer, readChoroBank, type ChoroBank } from './ChoroPlayer';
+import { chooseChoroSeed } from './choroSequence';
 
 export interface AudioSettings {
   masterVolume: number;
@@ -7,18 +9,30 @@ export interface AudioSettings {
   muted: boolean;
 }
 
-export type MusicTrack = 'menu' | 'game';
+type MusicTrack = 'menu' | 'game';
+const LAST_OPENING_KEY = 'operacao-boteco:abertura-choro';
+const CHORO_DOWNLOAD_TIMEOUT_MS = 4_000;
 
 export class SoundManager {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
   private sfxGain: GainNode | null = null;
+  private musicGain: GainNode | null = null;
   private noiseBuffer: AudioBuffer | null = null;
 
-  private menuAudio: HTMLAudioElement | null = null;
-  private gameAudio: HTMLAudioElement | null = null;
+  private media: HTMLAudioElement | null = null;
+  private mediaTrack: MusicTrack | null = null;
   private activeTrack: MusicTrack | null = null;
-  private wantPlay = false;
+  private musicPaused = false;
+  private choroBank: ChoroBank | null = null;
+  private choro: ChoroPlayer | null = null;
+  private choroLoading = false;
+  private choroUnavailable = false;
+  private seed = 0;
+  private previousOpening: number | undefined;
+  private readonly classicMusic: boolean;
+  private readonly traceMusic: boolean;
+  private readonly replaySeed: number | undefined;
 
   private settings: AudioSettings = {
     masterVolume: 0.78,
@@ -27,25 +41,44 @@ export class SoundManager {
     muted: false,
   };
 
-  private ensureAudioElements(): void {
-    if (typeof window === 'undefined' || typeof Audio === 'undefined') return;
-    if (!this.menuAudio) {
-      this.menuAudio = new Audio(`${import.meta.env.BASE_URL}audio/menu_music.mp3`);
-      this.menuAudio.loop = true;
-      this.menuAudio.preload = 'auto';
+  constructor() {
+    const params = new URLSearchParams(typeof window === 'undefined' ? '' : window.location.search);
+    const seed = params.get('sementeTrilha');
+    this.classicMusic = params.get('trilha') === 'classica';
+    this.traceMusic = import.meta.env.DEV || params.get('depurarTrilha') === '1';
+    this.replaySeed = seed !== null && /^\d+$/.test(seed) && Number(seed) <= 0xffffffff
+      ? Number(seed)
+      : undefined;
+
+    if (typeof window !== 'undefined') {
+      try {
+        const opening = window.sessionStorage.getItem(LAST_OPENING_KEY);
+        if (opening === '0' || opening === '1') this.previousOpening = Number(opening);
+      } catch {
+        // In-memory history still works when browser storage is unavailable.
+      }
     }
-    if (!this.gameAudio) {
-      this.gameAudio = new Audio(`${import.meta.env.BASE_URL}audio/game_music.mp3`);
-      this.gameAudio.loop = true;
-      this.gameAudio.preload = 'auto';
+  }
+
+  private getMediaTrack(track: MusicTrack): HTMLAudioElement | null {
+    if (typeof Audio === 'undefined') return null;
+    if (this.mediaTrack !== track) {
+      const src = `${import.meta.env.BASE_URL}audio/${track}_music.mp3`;
+      // Keep the element unlocked by the menu gesture for asynchronous fallback.
+      if (this.media) {
+        this.media.src = src;
+      } else {
+        this.media = new Audio(src);
+        this.media.loop = true;
+      }
+      this.mediaTrack = track;
+      this.applyMusicVolume();
     }
-    this.applyMusicVolume();
+    return this.media;
   }
 
   private ensureContext(): AudioContext | null {
     if (typeof window === 'undefined') return null;
-    this.ensureAudioElements();
-
     if (!this.ctx) {
       const AudioCtx =
         window.AudioContext ||
@@ -54,7 +87,10 @@ export class SoundManager {
       this.ctx = new AudioCtx();
       this.masterGain = this.ctx.createGain();
       this.sfxGain = this.ctx.createGain();
+      this.musicGain = this.ctx.createGain();
+      this.musicGain.gain.value = this.settings.musicVolume;
       this.sfxGain.connect(this.masterGain);
+      this.musicGain.connect(this.masterGain);
       this.masterGain.connect(this.ctx.destination);
 
       const sampleRate = this.ctx.sampleRate;
@@ -68,16 +104,16 @@ export class SoundManager {
     }
 
     if (this.ctx.state === 'suspended') {
-      void this.ctx.resume();
+      void this.ctx.resume().catch(() => {
+        // A subsequent user gesture can unlock the context.
+      });
     }
     return this.ctx;
   }
 
   public unlock(): void {
     this.ensureContext();
-    if (this.wantPlay && this.activeTrack) {
-      this.tryResumeCurrentTrack();
-    }
+    this.tryResumeCurrentTrack();
   }
 
   public getSettings(): AudioSettings {
@@ -109,17 +145,23 @@ export class SoundManager {
     const vol = this.settings.muted
       ? 0
       : Math.min(1, Math.max(0, this.settings.masterVolume * this.settings.musicVolume));
-    if (this.menuAudio) this.menuAudio.volume = vol;
-    if (this.gameAudio) this.gameAudio.volume = vol;
+    if (this.media) {
+      this.media.volume = vol;
+      this.media.muted = this.settings.muted;
+    }
+    if (this.ctx && this.musicGain) {
+      this.musicGain.gain.setTargetAtTime(this.settings.musicVolume, this.ctx.currentTime, 0.02);
+    }
   }
 
   private tryResumeCurrentTrack(): void {
-    const target = this.activeTrack === 'menu' ? this.menuAudio : this.gameAudio;
-    const other = this.activeTrack === 'menu' ? this.gameAudio : this.menuAudio;
-    if (other && !other.paused) {
-      other.pause();
+    if (!this.activeTrack || this.musicPaused) return;
+    if (this.activeTrack === 'game' && !this.classicMusic && !this.choroUnavailable) {
+      if (this.resumeChoro()) return;
     }
-    if (target && target.paused && this.wantPlay) {
+
+    const target = this.getMediaTrack(this.activeTrack);
+    if (target?.paused) {
       this.applyMusicVolume();
       void target.play().catch(() => {
         // Browser autoplay blocked until first gesture; unlock() retries on click/keydown
@@ -127,38 +169,93 @@ export class SoundManager {
     }
   }
 
-  public playTrack(track: MusicTrack): void {
-    this.ensureAudioElements();
-    if (this.activeTrack === track && this.wantPlay) {
-      this.tryResumeCurrentTrack();
-      return;
+  private resumeChoro(): boolean {
+    if (this.choro) {
+      this.choro.resume();
+      return true;
     }
-    this.activeTrack = track;
-    this.wantPlay = true;
-
-    const target = track === 'menu' ? this.menuAudio : this.gameAudio;
-    const other = track === 'menu' ? this.gameAudio : this.menuAudio;
-    if (other) {
-      other.pause();
-      other.currentTime = 0;
-    }
-    if (target) {
-      target.currentTime = 0;
-      this.applyMusicVolume();
-      void target.play().catch(() => {
-        // Autoplay blocked until interaction
+    const context = this.ensureContext();
+    if (!context || !this.musicGain) return false;
+    if (this.choroBank) {
+      const seed = this.seed;
+      this.choro = new ChoroPlayer(context, this.musicGain, this.choroBank, seed, (cycle) => {
+        if (this.traceMusic) {
+          console.info('[Trilha de choro]', {
+            semente: seed,
+            trechos: cycle.map(({ role, melody, backing }) => [role, melody, backing]),
+          });
+        }
       });
+      this.choro.resume();
+      this.previousOpening = seed & 1;
+      try {
+        window.sessionStorage.setItem(LAST_OPENING_KEY, String(this.previousOpening));
+      } catch {
+        // In-memory history still works when browser storage is unavailable.
+      }
+      return true;
     }
+    if (!this.choroLoading) void this.loadChoro(context);
+    return true;
+  }
+
+  private async loadChoro(context: AudioContext): Promise<void> {
+    this.choroLoading = true;
+    const download = new AbortController();
+    const timeout = setTimeout(() => download.abort(), CHORO_DOWNLOAD_TIMEOUT_MS);
+    try {
+      const response = await fetch(`${import.meta.env.BASE_URL}audio/choro.mp3`, {
+        signal: download.signal,
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const buffer = await context.decodeAudioData(await response.arrayBuffer());
+      this.choroBank = readChoroBank(buffer);
+    } catch (error) {
+      this.choroUnavailable = true;
+      if (this.traceMusic) console.warn('[Trilha de choro] Usando a faixa clássica.', error);
+    } finally {
+      clearTimeout(timeout);
+      this.choroLoading = false;
+      this.tryResumeCurrentTrack();
+    }
+  }
+
+  public playMenuMusic(): void {
+    this.stopMusic();
+    this.activeTrack = 'menu';
+    this.tryResumeCurrentTrack();
   }
 
   public startMusic(): void {
-    this.playTrack('game');
+    this.stopMusic();
+    this.activeTrack = 'game';
+    if (!this.classicMusic && !this.choroUnavailable) {
+      this.seed = this.replaySeed
+        ?? chooseChoroSeed(Math.floor(Math.random() * 0x100000000), this.previousOpening);
+    }
+    this.tryResumeCurrentTrack();
+  }
+
+  public setMusicPaused(paused: boolean): void {
+    if (this.musicPaused === paused) return;
+    this.musicPaused = paused;
+    if (paused) {
+      this.choro?.pause();
+      this.media?.pause();
+    } else {
+      this.tryResumeCurrentTrack();
+    }
   }
 
   public stopMusic(): void {
-    this.wantPlay = false;
-    if (this.menuAudio) this.menuAudio.pause();
-    if (this.gameAudio) this.gameAudio.pause();
+    this.activeTrack = null;
+    this.musicPaused = false;
+    this.choro?.pause();
+    this.choro = null;
+    if (this.media) {
+      this.media.pause();
+      this.media.currentTime = 0;
+    }
   }
 
   public handleGameEvent(event: GameEventPayload): void {
