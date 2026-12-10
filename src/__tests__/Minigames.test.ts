@@ -30,6 +30,11 @@ describe('Tirar Chope', () => {
     return state;
   }
 
+  it('serves a glass filled above the mark and below the rim', () => {
+    const nearRim = { liquid: 0.95, foam: 0.04, result: 'serving' } as const;
+    expect(stepChope(nearRim, false, 1 / 60).result).toBe('ready');
+  });
+
   it.each([30, 60, 120])('needs alternating pours and rests at %i FPS', (fps) => {
     expect(runAt(fps, [[60, false]])).toEqual(INITIAL_CHOPE);
     const spilled = runAt(fps, [[4, true]]);
