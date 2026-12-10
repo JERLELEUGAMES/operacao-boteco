@@ -162,6 +162,60 @@ describe('Operação Boteco — GameEngine, 30 Waves, Bosses, Tasks & Climas', (
     expect(filho.x).toBeLessThan(fx0);
   });
 
+  it('lets each can hit the first three enemies in its lane once', () => {
+    const engine = new GameEngine();
+    engine.startNewGame();
+    engine.waveSystem.prepTimer = 999;
+    engine.placeHelper(0, 0, 'latinha');
+    stepEngine(engine, 0.5);
+
+    // Spawn the farthest targets first so array order can't decide who gets hit.
+    const aligned = [2.3, 2.2, 2.1, 2].map((x) => {
+      const enemy = engine.spawnEnemy('esposa', 0);
+      enemy.x = x;
+      enemy.speed = 0;
+      return enemy;
+    });
+    const otherLaneEnemy = engine.spawnEnemy('esposa', 1);
+    otherLaneEnemy.x = 2;
+    otherLaneEnemy.speed = 0;
+
+    const hits: number[] = [];
+    engine.subscribe((event) => {
+      if (event.type === 'projectile_hit' && event.projectileKind === 'can' && event.x !== undefined) {
+        hits.push(event.x);
+      }
+    });
+
+    stepEngine(engine, 0.2);
+    expect(aligned.map((enemy) => enemy.hp)).toEqual([100, 88, 88, 88]);
+    expect(hits).toEqual([2, 2.1, 2.2]);
+
+    stepEngine(engine, 1.5);
+    expect(aligned.map((enemy) => enemy.hp)).toEqual([100, 64, 64, 64]);
+    expect(otherLaneEnemy.hp).toBe(100);
+    expect(hits).toHaveLength(9);
+    expect(engine.projectiles).toHaveLength(0);
+  });
+
+  it.each(['garrafa', 'pedrada', 'trabuco'] as const)('stops %s shots at the first enemy', (type) => {
+    const engine = new GameEngine();
+    engine.startNewGame();
+    engine.waveSystem.prepTimer = 999;
+    engine.placeHelper(0, 0, type);
+    stepEngine(engine, 0.5);
+
+    const far = engine.spawnEnemy('esposa', 0);
+    far.x = 1.35;
+    const near = engine.spawnEnemy('esposa', 0);
+    near.x = 1.25;
+
+    engine.update(0.05);
+    expect(near.hp).toBe(100 - HELPERS_CONFIG[type].levels[0].damage);
+    expect(far.hp).toBe(100);
+    expect(engine.projectiles).toHaveLength(0);
+  });
+
   it('supports upgrades up to level 3 and removal refund', () => {
     const engine = new GameEngine();
     engine.startNewGame();

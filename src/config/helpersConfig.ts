@@ -39,6 +39,8 @@ export const HELPER_ORDER: HelperType[] = [
   'copo',
 ];
 
+export const LATINHA_TARGETS_PER_CAN = 3;
+
 export const HELPERS_CONFIG: Record<HelperType, HelperConfig> = {
   garrafa: {
     type: 'garrafa',
@@ -89,8 +91,8 @@ export const HELPERS_CONFIG: Record<HelperType, HelperConfig> = {
     type: 'latinha',
     name: 'Rei da Latinha',
     shortName: 'Latinha',
-    role: 'Rajada de 3 Latinhas',
-    description: 'Dispara 3 latinhas seguidas a cada 3 segundos contra grupos.',
+    role: 'Rajada perfurante',
+    description: `Dispara rajadas de latinhas que atravessam inimigos na mesma fileira. Cada latinha acerta até ${LATINHA_TARGETS_PER_CAN} alvos.`,
     cost: 175,
     cardCooldown: 6.5,
     accentColor: '#eab308',

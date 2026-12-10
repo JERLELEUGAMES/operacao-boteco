@@ -7,7 +7,7 @@ import {
   COOLER_SLOW_PERCENT,
 } from '../config/coolerConfig';
 import { BOTECO_LINE_X, ENEMY_SPAWN_X } from '../config/gameConfig';
-import { getHelperLevelStats } from '../config/helpersConfig';
+import { getHelperLevelStats, LATINHA_TARGETS_PER_CAN } from '../config/helpersConfig';
 import type {
   BeerPuddleEntity,
   CoolerDefense,
@@ -17,6 +17,8 @@ import type {
   ProjectileEntity,
   ProjectileKind,
 } from './types';
+
+const PROJECTILE_HIT_RADIUS = 0.42;
 
 export interface CombatContext {
   helpers: HelperEntity[];
@@ -64,7 +66,7 @@ export class CombatSystem {
 
       const stats = getHelperLevelStats(helper.type, helper.level);
 
-      // Handle Rei da Latinha active burst firing (3 cans in sequence)
+      // Continue Rei da Latinha's active burst.
       if (helper.type === 'latinha' && helper.burstRemaining > 0) {
         helper.burstTimer -= dt;
         if (helper.burstTimer <= 0) {
@@ -216,6 +218,7 @@ export class CombatSystem {
       damage,
       sourceHelperId: helper.id,
     };
+    if (kind === 'can') proj.hitEnemyIds = new Set();
     ctx.projectiles.push(proj);
     ctx.emit({
       type: kind === 'pellet' ? 'trabuco_fire' : 'projectile_fire',
@@ -229,20 +232,19 @@ export class CombatSystem {
   private updateProjectiles(dt: number, ctx: CombatContext): void {
     for (let i = ctx.projectiles.length - 1; i >= 0; i--) {
       const proj = ctx.projectiles[i];
+      const previousX = proj.x;
       proj.x += proj.speed * dt;
 
-      let hitEnemy: EnemyEntity | null = null;
-      let leftmostX = Infinity;
+      const hitEnemyIds = proj.hitEnemyIds;
+      // A piercing can checks the full path it traveled this tick.
+      const collisionStart = (hitEnemyIds ? previousX : proj.x) - PROJECTILE_HIT_RADIUS;
+      let hitsRemaining = hitEnemyIds ? LATINHA_TARGETS_PER_CAN - hitEnemyIds.size : 1;
+      while (hitsRemaining > 0) {
+        const hitEnemy = this.findProjectileTarget(proj, collisionStart, ctx.enemies);
+        if (!hitEnemy) break;
 
-      for (const enemy of ctx.enemies) {
-        if (enemy.state === 'dying' || enemy.row !== proj.row) continue;
-        if (Math.abs(enemy.x - proj.x) <= 0.42 && enemy.x < leftmostX) {
-          leftmostX = enemy.x;
-          hitEnemy = enemy;
-        }
-      }
-
-      if (hitEnemy) {
+        hitEnemyIds?.add(hitEnemy.id);
+        hitsRemaining--;
         this.damageEnemy(hitEnemy, proj.damage, ctx);
         ctx.emit({
           type: 'projectile_hit',
@@ -251,14 +253,28 @@ export class CombatSystem {
           value: proj.damage,
           projectileKind: proj.kind,
         });
-        ctx.projectiles.splice(i, 1);
-        continue;
       }
 
-      if (proj.x > ENEMY_SPAWN_X + 0.6) {
+      if (hitsRemaining === 0 || proj.x > ENEMY_SPAWN_X + 0.6) {
         ctx.projectiles.splice(i, 1);
       }
     }
+  }
+
+  private findProjectileTarget(
+    projectile: ProjectileEntity,
+    collisionStart: number,
+    enemies: EnemyEntity[]
+  ): EnemyEntity | null {
+    const collisionEnd = projectile.x + PROJECTILE_HIT_RADIUS;
+    let closest: EnemyEntity | null = null;
+    for (const enemy of enemies) {
+      if (enemy.state === 'dying' || enemy.row !== projectile.row) continue;
+      if (projectile.hitEnemyIds?.has(enemy.id)) continue;
+      if (enemy.x < collisionStart || enemy.x > collisionEnd) continue;
+      if (!closest || enemy.x < closest.x) closest = enemy;
+    }
+    return closest;
   }
 
   private updatePuddles(dt: number, ctx: CombatContext): void {
