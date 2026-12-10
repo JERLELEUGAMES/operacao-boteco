@@ -7,7 +7,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-it('toca a faixa clássica com o elemento já liberado quando o banco fica pendente', async () => {
+function setupSlowBank() {
   vi.useFakeTimers();
   const playedTracks: string[] = [];
   let gesture = false;
@@ -49,14 +49,18 @@ it('toca a faixa clássica com o elemento já liberado quando o banco fica pende
     sessionStorage: { getItem: () => null, setItem: vi.fn() },
   });
   vi.stubGlobal('fetch', fetchBank);
-  vi.spyOn(console, 'warn').mockImplementationOnce(() => {});
-
   const sound = new SoundManager();
   sound.playMenuMusic();
   gesture = true;
   sound.unlock();
   sound.startMusic();
   gesture = false;
+  return { sound, fetchBank, playedTracks };
+}
+
+it('toca a faixa clássica com o elemento já liberado quando o banco fica pendente', async () => {
+  vi.spyOn(console, 'warn').mockImplementationOnce(() => {});
+  const { sound, fetchBank, playedTracks } = setupSlowBank();
   expect(fetchBank).toHaveBeenCalledOnce();
   expect(playedTracks).toEqual([`${import.meta.env.BASE_URL}audio/menu_music.mp3`]);
 
@@ -67,4 +71,23 @@ it('toca a faixa clássica com o elemento já liberado quando o banco fica pende
     `${import.meta.env.BASE_URL}audio/menu_music.mp3`,
     `${import.meta.env.BASE_URL}audio/game_music.mp3`,
   ]);
+  expect(sound.getJukeboxState()).toEqual({ selection: 'auto', song: 'classica', paused: false });
+});
+
+it('mantém a escolha e a pausa da jukebox quando um carregamento anterior termina', async () => {
+  vi.spyOn(console, 'warn').mockImplementationOnce(() => {});
+  const { sound, playedTracks } = setupSlowBank();
+  sound.selectMusic('classica');
+  expect(playedTracks.at(-1)).toBe(`${import.meta.env.BASE_URL}audio/game_music.mp3`);
+  sound.setJukeboxPaused(true);
+
+  await vi.advanceTimersByTimeAsync(4_000);
+  sound.setGamePaused(true);
+  sound.setGamePaused(false);
+  expect(playedTracks).toHaveLength(2);
+  expect(sound.getJukeboxState()).toEqual({ selection: 'classica', song: 'classica', paused: true });
+
+  sound.setJukeboxPaused(false);
+  expect(playedTracks).toHaveLength(3);
+  expect(sound.getJukeboxState()).toEqual({ selection: 'classica', song: 'classica', paused: false });
 });

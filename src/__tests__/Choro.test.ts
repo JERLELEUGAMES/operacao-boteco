@@ -160,7 +160,7 @@ const createPlayback = (cycles?: Array<ReturnType<ChoroSequence['next']>>) => {
     {} as GainNode,
     () => {
       const cycle = cycles?.shift() ?? sequence.next();
-      return { bank: cycle.song === 'choro' ? original : historical, segments: cycle.segments };
+      return { bank: cycle.song === 'choro' ? original : historical, song: cycle.song, segments: cycle.segments };
     },
   );
   return { sources, context, player, original, historical };
@@ -234,8 +234,11 @@ describe('reprodução da trilha', () => {
     const [when, offset] = sources[2].start.mock.calls[0];
     expect(when).toBeCloseTo(sources[0].start.mock.calls[0][0] + CHORO_CLIP_SECONDS);
     expect(offset).toBe(5 * CHORO_CLIP_SECONDS + historical.offset);
+    expect(player.getCurrentSong()).toBe('choro');
     context.currentTime = when + 1;
+    expect(player.getCurrentSong()).toBe('odeon');
     player.pause();
+    expect(player.getCurrentSong()).toBe('odeon');
     player.resume();
     expect(sources[3].buffer).toBe(historical.buffer);
     expect(sources[3].start.mock.calls[0][1]).toBeCloseTo(offset + 1);

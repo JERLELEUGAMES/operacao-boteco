@@ -10,6 +10,7 @@ interface HudTopProps {
   autoOrbit: boolean;
   onTogglePause: () => void;
   onToggleMute: () => void;
+  onOpenJukebox: () => void;
   onOpenSettings: () => void;
   onStartWave: () => void;
   onOpenCooler: () => void;
@@ -31,6 +32,7 @@ export const HudTop: React.FC<HudTopProps> = ({
   autoOrbit,
   onTogglePause,
   onToggleMute,
+  onOpenJukebox,
   onOpenSettings,
   onStartWave,
   onOpenCooler,
@@ -170,6 +172,18 @@ export const HudTop: React.FC<HudTopProps> = ({
         >
           {isPaused ? '▶ RETOMAR' : '⏸ PAUSAR'}
         </button>
+        {(hud.phase === 'playing' || isPaused) && (
+          <button
+            type="button"
+            className="hud-btn icon-only hud-jukebox"
+            onClick={onOpenJukebox}
+            title="Jukebox"
+            aria-label="Abrir jukebox"
+            aria-haspopup="dialog"
+          >
+            ♫
+          </button>
+        )}
         <button
           type="button"
           className="hud-btn icon-only"

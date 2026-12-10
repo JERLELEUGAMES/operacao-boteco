@@ -1,4 +1,4 @@
-import { CHORO_BANK_SECONDS, CHORO_CLIP_SECONDS, type ChoroSegment } from './choroSequence';
+import { CHORO_BANK_SECONDS, CHORO_CLIP_SECONDS, type ChoroSegment, type Song } from './choroSequence';
 
 export interface ChoroBank {
   buffer: AudioBuffer;
@@ -25,6 +25,7 @@ export function readChoroBank(buffer: AudioBuffer, duration = CHORO_BANK_SECONDS
 
 interface PlaybackPosition {
   bank: ChoroBank;
+  song: Song;
   segment: ChoroSegment;
   offset: number;
 }
@@ -37,6 +38,7 @@ interface ScheduledSegment extends PlaybackPosition {
 
 interface BankCycle {
   bank: ChoroBank;
+  song: Song;
   segments: ChoroSegment[];
 }
 
@@ -60,12 +62,17 @@ export class ChoroPlayer {
     this.schedule();
   }
 
+  getCurrentSong(): Song | undefined {
+    const now = this.context.currentTime;
+    return this.scheduled.find(({ end }) => now < end)?.song ?? this.positions[0]?.song;
+  }
+
   pause(): void {
     if (!this.playing) return;
     this.playing = false;
     const now = this.context.currentTime;
-    this.positions = this.scheduled.flatMap(({ bank, segment, offset, start, end }) =>
-      now < end ? [{ bank, segment, offset: offset + Math.max(0, now - start) }] : [],
+    this.positions = this.scheduled.flatMap(({ start, end, bank, song, segment, offset }) =>
+      now < end ? [{ bank, song, segment, offset: offset + Math.max(0, now - start) }] : [],
     );
 
     for (const { sources } of this.scheduled) {
@@ -83,7 +90,7 @@ export class ChoroPlayer {
     if (!this.cycle || this.cycle.segments.length === 0) {
       this.cycle = this.nextCycle();
     }
-    return { bank: this.cycle.bank, segment: this.cycle.segments.shift()!, offset: 0 };
+    return { bank: this.cycle.bank, song: this.cycle.song, segment: this.cycle.segments.shift()!, offset: 0 };
   }
 
   private startClip(bank: ChoroBank, index: number, start: number, offset: number): AudioBufferSourceNode {
