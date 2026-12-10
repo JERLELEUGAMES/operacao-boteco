@@ -194,8 +194,8 @@
   .cooler-panel[open] {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 4px 14px;
-    padding: 12px;
+    gap: 2px 14px;
+    padding: 10px;
   }
 
   .cooler-header,
@@ -210,7 +210,7 @@
   }
 
   .cooler-pile {
-    --piece-size: clamp(15px, 5.2vh, 26px);
+    --piece-size: clamp(14px, 4.8vh, 24px);
     grid-area: 3 / 1;
   }
 
@@ -271,6 +271,10 @@
     width: min(42vw, 320px);
     flex-wrap: wrap;
     justify-content: flex-end;
+  }
+
+  .hud-top[data-cooler-prep] ~ .tutorial-pill {
+    width: min(260px, 43vw);
   }
 }
 
