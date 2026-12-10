@@ -12,4 +12,15 @@ export default defineConfig(({ command, isPreview }) => ({
   preview: {
     port: 4185,
   },
+  build: {
+    chunkSizeWarningLimit: 750,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          three: ['three'],
+          react: ['react', 'react-dom'],
+        },
+      },
+    },
+  },
 }));

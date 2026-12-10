@@ -207,8 +207,10 @@ export function attachEsposaGlbToRig(
   }
 
   void preloadEsposaModel().then((asset) => {
-    // Only attach if the rig hasn't been removed/disposed
-    if (!hostGroup.parent) return;
+    // Only attach if the rig is still mounted inside a Three.js Scene
+    let top: THREE.Object3D = hostGroup;
+    while (top.parent) top = top.parent;
+    if (!(top instanceof THREE.Scene)) return;
     placeholderGroup.visible = false;
     const mesh = buildRiggedEsposaMesh(asset, uniforms);
     hostGroup.add(mesh);
