@@ -1027,10 +1027,6 @@ body,
 
 /* ================= TUTORIAL & PAUSE ================= */
 .tutorial-pill {
-  position: absolute;
-  bottom: 0;
-  right: 10px;
-  width: clamp(136px, 21vw, 260px);
   background: rgba(15, 23, 42, 0.94);
   border: 2px solid var(--cyan-neon);
   border-radius: 14px;
@@ -1300,7 +1296,12 @@ body,
 
 }
 
-@media (orientation: portrait), (max-width: 560px) {
+@media (orientation: portrait), (max-width: 540px) {
+  .game-shell:has(.tutorial-pill) .canvas-host {
+    height: auto;
+    bottom: 76px;
+  }
+
   .tutorial-pill {
     position: static;
     width: min(350px, 94vw);
@@ -1312,6 +1313,39 @@ body,
 
   .tutorial-text {
     margin: 0;
+  }
+}
+
+@media (orientation: landscape) and (min-width: 541px) {
+  .game-shell:has(.tutorial-pill) {
+    --turn-tip-width: clamp(146px, 22vw, 236px);
+  }
+
+  .game-shell:has(.tutorial-pill) .canvas-host {
+    right: var(--turn-tip-width);
+    width: auto;
+  }
+
+  .helper-bar-wrap:has(> .tutorial-pill) {
+    display: grid;
+    padding-right: 0;
+    grid-template-columns: minmax(0, 1fr) var(--turn-tip-width);
+    grid-template-areas: 'cards tip' 'hint tip';
+    justify-items: center;
+  }
+
+  .helper-bar-wrap:has(> .tutorial-pill) > .helper-bar {
+    grid-area: cards;
+    max-width: 100%;
+  }
+
+  .helper-bar-wrap:has(> .tutorial-pill) > :is(.placement-hint, .camera-hint) {
+    grid-area: hint;
+  }
+
+  .helper-bar-wrap > .tutorial-pill {
+    grid-area: tip;
+    margin-inline: 5px;
   }
 }
 

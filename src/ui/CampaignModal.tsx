@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 import { CAMPAIGN, getTurnHelpers, getTurnStart } from '../config/campaignConfig';
 import { HELPERS_CONFIG } from '../config/helpersConfig';
 
@@ -10,7 +10,11 @@ interface CampaignModalProps {
 
 export const CampaignModal: React.FC<CampaignModalProps> = ({ completedTurns, onStart, onClose }) => {
   const dialogRef = useRef<HTMLDialogElement>(null);
-  useEffect(() => dialogRef.current?.showModal(), []);
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    dialog?.showModal();
+    return () => dialog?.close();
+  }, []);
 
   const [selected, setSelected] = useState(Math.min(completedTurns, CAMPAIGN.length - 1));
   const [freeLoadout, setFreeLoadout] = useState(false);
@@ -18,7 +22,10 @@ export const CampaignModal: React.FC<CampaignModalProps> = ({ completedTurns, on
   const locked = selected > completedTurns;
 
   return (
-    <dialog ref={dialogRef} className="campaign-dialog" aria-labelledby="campaign-heading" onCancel={onClose}>
+    <dialog ref={dialogRef} className="campaign-dialog" aria-labelledby="campaign-heading" onCancel={(event) => {
+      event.preventDefault();
+      onClose();
+    }}>
       <div className="modal-panel">
         <div className="modal-header">
           <h2 id="campaign-heading">Turnos da campanha</h2>

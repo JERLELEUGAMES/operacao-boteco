@@ -272,6 +272,9 @@ export const App: React.FC = () => {
   const handleStartGame = (turnIndex: number, freeLoadout = false) => {
     const engine = engineRef.current!;
     const latest = getLatestCampaign();
+    const replacingSave = latest.checkpoint
+      && (engine.phase === 'menu' || engine.phase === 'paused' || latest.runId !== activeRun.current?.id);
+    if (replacingSave && !window.confirm('Iniciar o turno e substituir o ponto salvo?')) return;
     engine.completedTurns = Math.max(engine.completedTurns, latest.completedTurns);
     const previousRun = activeRun.current;
     activeRun.current = { id: createRunId(), replace: true };
@@ -308,10 +311,7 @@ export const App: React.FC = () => {
     syncHudNow();
   };
 
-  const handleRestart = () => {
-    if (hud.phase === 'paused' && !window.confirm('Reiniciar este turno e substituir o ponto salvo?')) return;
-    handleStartGame(hud.turnIndex, hud.freeLoadout);
-  };
+  const handleRestart = () => handleStartGame(hud.turnIndex, hud.freeLoadout);
 
   const handleSelectCard = (type: HelperType) => {
     soundRef.current?.unlock();
@@ -530,10 +530,7 @@ export const App: React.FC = () => {
       {showCampaign && (
         <CampaignModal
           completedTurns={campaign.completedTurns}
-          onStart={(turnIndex, freeLoadout) => {
-            if (getLatestCampaign().checkpoint && !window.confirm('Iniciar outro turno e substituir o ponto salvo?')) return;
-            handleStartGame(turnIndex, freeLoadout);
-          }}
+          onStart={handleStartGame}
           onClose={() => setShowCampaign(false)}
         />
       )}

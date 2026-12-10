@@ -90,6 +90,7 @@ export class BotecoScene {
   private touchPoints = new Map<number, { x: number; y: number }>();
   private multiTouch = false;
   private pinchDistance = 0;
+  private resizeObserver: ResizeObserver | null = null;
   private pointerDownButton = 0;
   private pointerDownPos = { x: 0, y: 0 };
   private lastPointerPos = { x: 0, y: 0 };
@@ -293,7 +294,8 @@ export class BotecoScene {
     dom.addEventListener('lostpointercapture', this.onPointerCancel);
     dom.addEventListener('wheel', this.onWheel, { passive: false });
     dom.addEventListener('contextmenu', this.onContextMenu);
-    window.addEventListener('resize', this.onResize);
+    this.resizeObserver = new ResizeObserver(this.onResize);
+    this.resizeObserver.observe(this.container);
   }
 
   private onContextMenu = (e: MouseEvent): void => {
@@ -870,7 +872,7 @@ export class BotecoScene {
     dom.removeEventListener('lostpointercapture', this.onPointerCancel);
     dom.removeEventListener('wheel', this.onWheel);
     dom.removeEventListener('contextmenu', this.onContextMenu);
-    window.removeEventListener('resize', this.onResize);
+    this.resizeObserver?.disconnect();
     this.weatherSystem.dispose();
     this.effects.clear();
     this.composer.dispose();

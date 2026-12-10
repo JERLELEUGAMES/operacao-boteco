@@ -273,13 +273,6 @@
     flex-wrap: wrap;
     justify-content: flex-end;
   }
-
-  .hud-top[data-cooler-prep] ~ .helper-bar-wrap .tutorial-pill {
-    left: auto;
-    right: 14px;
-    width: min(260px, 43vw);
-    transform: none;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
