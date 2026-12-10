@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   INITIAL_GORJETAS,
   INITIAL_LIVES,
+  INTER_WAVE_DELAY,
   PASSIVE_INCOME_AMOUNT,
   PASSIVE_INCOME_INTERVAL,
   PICKUP_LIFETIME,
@@ -280,37 +281,77 @@ describe('Operação Boteco — GameEngine, 30 Waves, Bosses, Tasks & Climas', (
     expect(engine.phase).toBe('victory');
   });
 
-  it('supports mandatory boteco tasks (open/minimize/complete +75 fichas and timeout penalty) and weather states', () => {
+  it('offers optional minigames between waves and preserves the normal countdown when ignored', () => {
     const engine = new GameEngine();
     engine.startNewGame();
-    engine.waveSystem.prepareWaveConfig(2);
-    engine.waveSystem.prepTimer = 999;
-    const initialFichas = engine.gorjetas;
+    expect(engine.getSnapshot().activeTask).toBeNull();
+    for (const type of ['sinuca', 'futebol', 'chope'] as const) {
+      engine.waveSystem.waveState = 'clearing';
+      engine.update(0.04);
+      expect(engine.getSnapshot().activeTask).toMatchObject({ type, isOpen: false });
+    }
+    const before = engine.getSnapshot();
+    expect(before.prepTimer).toBe(INTER_WAVE_DELAY);
+    expect(engine.finishTask(before.activeTask!.id, true)).toBe(false);
 
-    // Task completion
-    engine.triggerTaskForTest('sinuca');
-    const task = engine.taskSystem.activeTask!;
-    expect(task).toBeTruthy();
-    expect(task.type).toBe('sinuca');
-    engine.openTask();
-    expect(engine.taskSystem.activeTask?.isOpen).toBe(true);
-    engine.minimizeTask();
-    expect(engine.taskSystem.activeTask?.isOpen).toBe(false);
+    stepEngine(engine, INTER_WAVE_DELAY - 0.1);
+    expect(engine.getSnapshot().waveState).toBe('prep');
+    stepEngine(engine, 0.2);
+    expect(engine.getSnapshot().waveState).toBe('spawning');
+    expect(engine.getSnapshot().activeTask).toBeNull();
+    expect(engine.openTask()).toBe(false);
+    expect(engine.lives).toBe(before.lives);
+  });
 
-    engine.completeActiveTask();
-    expect(engine.taskSystem.activeTask).toBeNull();
-    expect(engine.gorjetas).toBeGreaterThanOrEqual(initialFichas + 75);
+  it.each(['victory', 'timeout', 'abandon'] as const)('settles an optional task on %s and resumes prep', (outcome) => {
+    const engine = new GameEngine();
+    engine.startNewGame();
+    engine.waveSystem.prepareWaveConfig(3);
+    engine.waveSystem.waveState = 'clearing';
+    engine.update(0.04);
+    engine.update(0.5);
+    const before = engine.getSnapshot();
+    const task = before.activeTask!;
+    expect(engine.openTask()).toBe(true);
+    expect(engine.skipWavePrep()).toBe(false);
+    stepEngine(engine, PASSIVE_INCOME_INTERVAL + 1);
+    expect(engine.getSnapshot().prepTimer).toBe(before.prepTimer);
+    expect(engine.gorjetas).toBe(before.gorjetas);
 
-    // Task timeout costs 1 life
-    const livesBefore = engine.lives;
-    engine.triggerTaskForTest('celular');
-    const t2 = engine.taskSystem.activeTask!;
-    stepEngine(engine, t2.maxTime + 0.5);
-    expect(engine.taskSystem.activeTask).toBeNull();
-    expect(engine.lives).toBe(livesBefore - 1);
+    if (outcome === 'timeout') {
+      stepEngine(engine, engine.getSnapshot().activeTask!.timeRemaining! + 0.04);
+    } else {
+      expect(engine.finishTask(task.id, outcome === 'victory')).toBe(true);
+    }
+    const after = engine.getSnapshot();
+    expect(after.activeTask).toBeNull();
+    expect(after.prepTimer).toBeCloseTo(before.prepTimer, 1);
+    expect(after.lives).toBe(before.lives);
+    expect(after.gorjetas - before.gorjetas).toBe(outcome === 'victory' ? 25 : 0);
+    expect(after.totalGorjetasCollected - before.totalGorjetasCollected).toBe(outcome === 'victory' ? 25 : 0);
+    expect(engine.finishTask(task.id, true)).toBe(false);
+    expect(engine.openTask()).toBe(false);
+    expect(engine.skipWavePrep()).toBe(true);
+    expect(engine.getSnapshot().activeTask).toBeNull();
+  });
 
-    // Weather switching
-    expect(['sol', 'noite', 'chuva', 'tempestade']).toContain(engine.weather);
+  it('skips an optional task immediately without spending fichas or lives', () => {
+    const engine = new GameEngine();
+    engine.startNewGame();
+    engine.waveSystem.waveState = 'clearing';
+    engine.update(0.04);
+    const before = engine.getSnapshot();
+    expect(before.activeTask?.type).toBe('sinuca');
+    expect(engine.skipWavePrep()).toBe(true);
+    expect(engine.getSnapshot().activeTask).toBeNull();
+    expect(engine.openTask()).toBe(false);
+    expect(engine.lives).toBe(before.lives);
+    expect(engine.gorjetas).toBe(before.gorjetas);
+  });
+
+  it('supports weather switching', () => {
+    const engine = new GameEngine();
+    engine.startNewGame();
     engine.setWeather('tempestade');
     expect(engine.weather).toBe('tempestade');
     engine.setWeather('sol');

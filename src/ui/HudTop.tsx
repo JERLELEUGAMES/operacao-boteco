@@ -1,5 +1,7 @@
 import React from 'react';
+import { TASK_REWARD_FICHAS } from '../config/gameConfig';
 import type { HudSnapshot, WeatherType } from '../game/types';
+import { WaveBanner } from './BossOverlay';
 
 interface HudTopProps {
   hud: HudSnapshot;
@@ -11,6 +13,7 @@ interface HudTopProps {
   onOpenSettings: () => void;
   onSkipPrep: () => void;
   onOpenCooler: () => void;
+  onOpenTask: () => void;
   onToggleAutoOrbit: () => void;
   onResetCamera: () => void;
 }
@@ -32,6 +35,7 @@ export const HudTop: React.FC<HudTopProps> = ({
   onOpenSettings,
   onSkipPrep,
   onOpenCooler,
+  onOpenTask,
   onToggleAutoOrbit,
   onResetCamera,
 }) => {
@@ -39,7 +43,11 @@ export const HudTop: React.FC<HudTopProps> = ({
   const waveLabel = hud.cooler ? 'Preparação' : `Inicia em ${Math.ceil(hud.prepTimer)}s`;
 
   return (
-    <header className="hud-top" data-cooler-prep={Boolean(hud.cooler) || undefined}>
+    <header
+      className="hud-top"
+      data-cooler-prep={Boolean(hud.cooler) || undefined}
+      data-task-offer={Boolean(hud.activeTask) || undefined}
+    >
       <div className="hud-brand">
         <span className="hud-logo">🍺 OPERAÇÃO BOTECO</span>
         <span className="hud-sub">AQUELA BREJA • {WEATHER_LABELS[hud.weather]}</span>
@@ -99,8 +107,18 @@ export const HudTop: React.FC<HudTopProps> = ({
                 className={hud.cooler ? 'btn-skip-prep cooler-start-btn' : 'btn-skip-prep'}
                 onClick={onSkipPrep}
               >
-                {hud.cooler ? 'Iniciar onda' : 'CHAMAR ONDA AGORA ▶'}
+                Iniciar onda
               </button>
+              {hud.activeTask && (
+                <button
+                  type="button"
+                  className="task-offer"
+                  aria-haspopup="dialog"
+                  onClick={onOpenTask}
+                >
+                  {hud.activeTask.title} opcional <span>+{TASK_REWARD_FICHAS} fichas pela vitória</span>
+                </button>
+              )}
             </>
           )}
         </div>
@@ -152,6 +170,7 @@ export const HudTop: React.FC<HudTopProps> = ({
           ⚙️
         </button>
       </div>
+      {hud.activeTask && hud.banner && <WaveBanner banner={hud.banner} />}
     </header>
   );
 };
