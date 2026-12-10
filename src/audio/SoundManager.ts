@@ -314,14 +314,8 @@ export class SoundManager {
       case 'boss_scream':
         this.playBossScream();
         break;
-      case 'task_alert':
-        this.playTaskAlert();
-        break;
       case 'task_complete':
         this.playUpgrade();
-        break;
-      case 'task_fail':
-        this.playLoseLife();
         break;
       case 'lose_life':
         this.playLoseLife();
@@ -366,14 +360,6 @@ export class SoundManager {
     for (let i = 0; i < crates; i++) {
       this.playTone(180 - i * 22, 'triangle', now + (ice + i) * 0.065, 0.14, 0.17, gain, 65);
     }
-  }
-
-  private playTaskAlert(): void {
-    const ctx = this.ensureContext();
-    if (!ctx || !this.sfxGain) return;
-    const now = ctx.currentTime;
-    this.playTone(660, 'triangle', now, 0.1, 0.2, this.sfxGain);
-    this.playTone(880, 'triangle', now + 0.12, 0.16, 0.22, this.sfxGain);
   }
 
   private playCollectTip(): void {

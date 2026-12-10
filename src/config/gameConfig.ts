@@ -19,6 +19,7 @@ export const PICKUP_LIFETIME = 9.5; // seconds
 export const MAX_ACTIVE_PICKUPS = 4;
 
 export const WAVE_CLEAR_BONUS = 50;
+export const TASK_REWARD_FICHAS = 25;
 export const SELL_REFUND_RATIO = 0.6;
 
 export const INITIAL_PREP_TIME = 4.5; // seconds before Wave 1 starts
