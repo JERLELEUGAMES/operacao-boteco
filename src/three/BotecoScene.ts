@@ -582,7 +582,9 @@ export class BotecoScene {
       ? this.engine.enemies.find((enemy) => enemy.type === 'chefe' && enemy.state === 'scream_charge')
       : undefined;
 
+    const labelX = logicalToWorldX(this.camera.aspect < 0.95 ? 5.5 : 9.9);
     labels.forEach((label, row) => {
+      label.position.x = labelX;
       const threatened = chargingBoss?.row === row;
       const targeted = incoming.includes(row);
       label.visible = incoming.length > 0 || threatened;

@@ -2,6 +2,7 @@ import React from 'react';
 import { TASK_REWARD_FICHAS } from '../config/gameConfig';
 import { FIRST_TURN_WAVES } from '../config/wavesConfig';
 import type { HudSnapshot, WeatherType } from '../game/types';
+import { BossHealth } from './BossOverlay';
 
 interface HudTopProps {
   hud: HudSnapshot;
@@ -49,6 +50,7 @@ export const HudTop: React.FC<HudTopProps> = ({
       className="hud-top"
       data-cooler-prep={Boolean(hud.cooler) || undefined}
       data-task-offer={Boolean(hud.activeTask) || undefined}
+      data-boss-active={hud.bossActive || undefined}
     >
       <div className="hud-brand">
         <span className="hud-logo">🍺 OPERAÇÃO BOTECO</span>
@@ -179,6 +181,7 @@ export const HudTop: React.FC<HudTopProps> = ({
           ⚙️
         </button>
       </div>
+      <BossHealth hud={hud} />
     </header>
   );
 };

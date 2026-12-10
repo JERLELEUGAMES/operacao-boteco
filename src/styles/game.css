@@ -831,7 +831,7 @@ body,
 /* ================= BANNERS, BOSS & BUBBLES ================= */
 .boss-bar-wrap {
   position: absolute;
-  top: 74px;
+  top: calc(100% + 8px);
   left: 50%;
   transform: translateX(-50%);
   width: min(520px, 88vw);
@@ -841,6 +841,10 @@ body,
   padding: 8px 12px;
   z-index: 22;
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.6);
+}
+
+.hud-top > .boss-bar-wrap {
+  pointer-events: none;
 }
 
 .boss-bar-label {
@@ -900,6 +904,7 @@ body,
   font-weight: 900;
   font-size: 0.88rem;
   z-index: 23;
+  pointer-events: none;
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
 }
 
@@ -1366,11 +1371,45 @@ body,
 }
 
 /* Minigames do intervalo */
-.hud-top[data-task-offer] {
+.hud-top[data-task-offer],
+.hud-top[data-boss-active] {
   z-index: 25;
 }
 
 @media (max-width: 540px) {
+  .hud-top > .hud-stats,
+  .hud-top > .hud-controls {
+    pointer-events: none;
+  }
+
+  .hud-stats button,
+  .hud-controls button {
+    pointer-events: auto;
+  }
+
+  .hud-stats {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+  }
+
+  .stat-lives {
+    justify-self: start;
+  }
+
+  .stat-wave {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .stat-wave > :is(.wave-head, .wave-progress-track, .wave-forecast, .wave-reward, .btn-skip-prep) {
+    grid-column: 1 / -1;
+  }
+
+  .stat-wave > .cooler-start-btn {
+    grid-column: auto;
+  }
+
   .hud-top[data-task-offer] ~ .wave-banner {
     top: 218px;
   }

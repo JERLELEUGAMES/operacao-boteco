@@ -105,7 +105,7 @@ export const App: React.FC = () => {
       lastTime = now;
 
       engine.update(dt);
-      botecoScene.update(dt);
+      if (!engine.taskSystem.activeTask?.isOpen) botecoScene.update(dt);
 
       uiSyncAccum += dt;
       if (uiSyncAccum >= 0.06) {

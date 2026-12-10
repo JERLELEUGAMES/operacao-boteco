@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GRID_COLS, GRID_ROWS, logicalToWorldX, rowToWorldZ, TILE_SIZE } from '../config/gameConfig';
+import { GRID_COLS, GRID_ROWS, rowToWorldZ, TILE_SIZE } from '../config/gameConfig';
 
 function createLaneLabel(row: number): THREE.Sprite {
   const canvas = document.createElement('canvas');
@@ -22,7 +22,7 @@ function createLaneLabel(row: number): THREE.Sprite {
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
   const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map, depthTest: false, toneMapped: false }));
-  sprite.position.set(logicalToWorldX(9.9), 0.55, rowToWorldZ(row));
+  sprite.position.set(0, 0.55, rowToWorldZ(row));
   sprite.scale.setScalar(0.72);
   return sprite;
 }
