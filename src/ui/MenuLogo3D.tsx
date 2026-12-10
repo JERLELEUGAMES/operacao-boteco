@@ -11,13 +11,13 @@ function loadOperacaoBotecoLogo(): Promise<THREE.Group> {
 
   logoModelPromise = new Promise<THREE.Group>((resolve, reject) => {
     const dracoLoader = new DRACOLoader();
-    dracoLoader.setDecoderPath('/draco/');
+    dracoLoader.setDecoderPath(`${import.meta.env.BASE_URL}draco/`);
 
     const loader = new GLTFLoader();
     loader.setDRACOLoader(dracoLoader);
 
     loader.load(
-      '/models/operacao_boteco.glb',
+      `${import.meta.env.BASE_URL}models/operacao_boteco.glb`,
       (gltf) => {
         const model = gltf.scene;
         const box = new THREE.Box3().setFromObject(model);

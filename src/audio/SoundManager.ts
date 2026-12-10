@@ -30,12 +30,12 @@ export class SoundManager {
   private ensureAudioElements(): void {
     if (typeof window === 'undefined' || typeof Audio === 'undefined') return;
     if (!this.menuAudio) {
-      this.menuAudio = new Audio('/audio/menu_music.mp3');
+      this.menuAudio = new Audio(`${import.meta.env.BASE_URL}audio/menu_music.mp3`);
       this.menuAudio.loop = true;
       this.menuAudio.preload = 'auto';
     }
     if (!this.gameAudio) {
-      this.gameAudio = new Audio('/audio/game_music.mp3');
+      this.gameAudio = new Audio(`${import.meta.env.BASE_URL}audio/game_music.mp3`);
       this.gameAudio.loop = true;
       this.gameAudio.preload = 'auto';
     }

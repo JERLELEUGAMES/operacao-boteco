@@ -1,7 +1,9 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
+  // GitHub Pages serve o jogo em /operacao-boteco/; localmente continua em /
+  base: command === 'build' ? '/operacao-boteco/' : '/',
   plugins: [react()],
   server: {
     port: 5185,
@@ -10,4 +12,4 @@ export default defineConfig({
   preview: {
     port: 4185,
   },
-});
+}));
