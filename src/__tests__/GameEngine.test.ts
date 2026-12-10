@@ -1,0 +1,294 @@
+import { describe, expect, it } from 'vitest';
+import {
+  INITIAL_GORJETAS,
+  INITIAL_LIVES,
+  PASSIVE_INCOME_AMOUNT,
+  PASSIVE_INCOME_INTERVAL,
+  PICKUP_LIFETIME,
+  PICKUP_VALUE,
+} from '../config/gameConfig';
+import { HELPERS_CONFIG } from '../config/helpersConfig';
+import { TOTAL_WAVES, WAVES_CONFIG } from '../config/wavesConfig';
+import { GameEngine } from '../game/GameEngine';
+
+function stepEngine(engine: GameEngine, seconds: number, dt = 0.04): void {
+  const steps = Math.ceil(seconds / dt);
+  for (let i = 0; i < steps; i++) {
+    engine.update(dt);
+  }
+}
+
+describe('Operação Boteco — GameEngine, 30 Waves, Bosses, Tasks & Climas', () => {
+  it('starts with 200 fichas, 3 lives, 30 campaign waves, and bosses every 5 waves', () => {
+    const engine = new GameEngine();
+    engine.startNewGame();
+
+    expect(engine.phase).toBe('playing');
+    expect(engine.gorjetas).toBe(INITIAL_GORJETAS);
+    expect(engine.lives).toBe(INITIAL_LIVES);
+    expect(TOTAL_WAVES).toBe(30);
+    expect(WAVES_CONFIG.length).toBe(30);
+
+    WAVES_CONFIG.forEach((cfg, idx) => {
+      engine.waveSystem.prepareWaveConfig(idx);
+      const totalExpected = Object.values(cfg.enemies).reduce((a, b) => a + (b ?? 0), 0);
+      expect(engine.waveSystem.totalInWave).toBe(totalExpected);
+    });
+
+    // Filho (18 anos) appears starting on wave 4 and Vizinha on wave 5
+    expect(WAVES_CONFIG[3].enemies.filho).toBeGreaterThan(0);
+    expect(WAVES_CONFIG[4].enemies.vizinha).toBeGreaterThan(0);
+
+    // Boss every 5 waves (5, 10, 15, 20, 25, 30)
+    const bossIndices = [4, 9, 14, 19, 24, 29];
+    for (const idx of bossIndices) {
+      expect(WAVES_CONFIG[idx].isBossWave).toBe(true);
+      expect(WAVES_CONFIG[idx].bossInfo).toBeDefined();
+    }
+    expect(WAVES_CONFIG[4].bossInfo?.isFinalBoss).toBeFalsy();
+    expect(WAVES_CONFIG[29].bossInfo?.isFinalBoss).toBe(true);
+  });
+
+  it('handles passive fichas, pickup spawning, collection, and expiration', () => {
+    const engine = new GameEngine();
+    engine.startNewGame();
+
+    stepEngine(engine, PASSIVE_INCOME_INTERVAL + 0.1);
+    expect(engine.gorjetas).toBe(INITIAL_GORJETAS + PASSIVE_INCOME_AMOUNT);
+
+    const beforeCollect = engine.gorjetas;
+    const pickup = engine.spawnPickup(3.5, 2);
+    expect(engine.collectGorjeta(pickup.id)).toBe(true);
+    expect(engine.gorjetas).toBe(beforeCollect + PICKUP_VALUE);
+    expect(engine.collectGorjeta(pickup.id)).toBe(false);
+
+    const expiring = engine.spawnPickup(4.5, 1);
+    stepEngine(engine, PICKUP_LIFETIME + 0.2);
+    expect(engine.pickups.some((p) => p.id === expiring.id)).toBe(false);
+  });
+
+  it('validates placement rules (cost, cooldown, occupancy, bounds)', () => {
+    const engine = new GameEngine();
+    engine.startNewGame();
+
+    expect(engine.placeHelper(-1, 0, 'garrafa')).toBeNull();
+    expect(engine.placeHelper(0, 9, 'garrafa')).toBeNull();
+
+    const h1 = engine.placeHelper(2, 1, 'garrafa');
+    expect(h1).not.toBeNull();
+    expect(engine.gorjetas).toBe(200 - HELPERS_CONFIG.garrafa.cost);
+
+    // Same tile rejected
+    expect(engine.placeHelper(2, 1, 'cadeira')).toBeNull();
+    // Cooldown rejected
+    expect(engine.placeHelper(1, 1, 'garrafa')).toBeNull();
+    // Insufficient fichas rejected (remaining 100, pedrada costs 150)
+    expect(engine.placeHelper(0, 0, 'pedrada')).toBeNull();
+  });
+
+  it('isolates attacks strictly to the same lane', () => {
+    const engine = new GameEngine();
+    engine.startNewGame();
+    engine.waveSystem.prepTimer = 999;
+
+    const shooter = engine.placeHelper(0, 0, 'garrafa');
+    expect(shooter).not.toBeNull();
+
+    const otherLaneEnemy = engine.spawnEnemy('esposa', 1);
+    stepEngine(engine, 5.0);
+    expect(otherLaneEnemy.hp).toBe(100);
+    expect(engine.projectiles.length).toBe(0);
+
+    const sameLaneEnemy = engine.spawnEnemy('esposa', 0);
+    stepEngine(engine, 6.5);
+    expect(sameLaneEnemy.hp).toBe(0);
+  });
+
+  it('exercises all 6 Bebuns: Garrafa, Pedrada, Trabuco, Rei da Latinha burst, Grandão da Cadeira, Véio do Copo puddle', () => {
+    const engine = new GameEngine();
+    engine.startNewGame();
+    engine.gorjetas = 3000;
+    engine.waveSystem.prepTimer = 999;
+
+    // 1. Tio da Pedrada (70 dmg)
+    engine.placeHelper(0, 0, 'pedrada');
+    const e0 = engine.spawnEnemy('esposa', 0);
+    e0.x = 5.0;
+    stepEngine(engine, 2.2);
+    expect(e0.hp).toBe(30);
+
+    // 2. Bêbado do Trabuco (rapid 0.35s cartoon shots of 15 dmg)
+    engine.placeHelper(1, 0, 'trabuco');
+    const e1 = engine.spawnEnemy('sogra', 1);
+    e1.x = 5.0;
+    stepEngine(engine, 3.0);
+    expect(e1.hp).toBeLessThan(260);
+
+    // 3. Rei da Latinha (3-can burst, 12 dmg each = 36 total)
+    engine.placeHelper(2, 0, 'latinha');
+    const e2 = engine.spawnEnemy('esposa', 2);
+    e2.x = 5.5;
+    stepEngine(engine, 2.0);
+    expect(e2.hp).toBe(64);
+
+    // 4. Grandão da Cadeira (500 HP block + 40 dmg melee)
+    const cadeira = engine.placeHelper(3, 3, 'cadeira')!;
+    expect(cadeira.maxHp).toBe(500);
+    const e3 = engine.spawnEnemy('sogra', 3);
+    e3.x = cadeira.x + 0.45;
+    stepEngine(engine, 1.8);
+    expect(e3.hp).toBeLessThan(320);
+
+    // 5. Véio do Copo creates a beer puddle slowing enemies by 40%
+    const copo = engine.placeHelper(4, 0, 'copo')!;
+    const e4 = engine.spawnEnemy('vizinha', 4);
+    e4.x = copo.x + 3.0;
+    const xStart = e4.x;
+    stepEngine(engine, 1.5);
+    expect(engine.puddles.length).toBeGreaterThan(0);
+    expect(e4.slowTimer).toBeGreaterThan(0);
+    expect(e4.slowPercent).toBe(40);
+    // Should have moved less than full unslowed distance (0.56 * 1.5 = 0.84)
+    expect(xStart - e4.x).toBeLessThan(0.75);
+
+    // 6. O Filho (18 Anos) spawns with 115 HP, walks at 0.64, and can be defeated
+    const filho = engine.spawnEnemy('filho', 0);
+    expect(filho.hp).toBe(115);
+    expect(filho.speed).toBe(0.64);
+    const fx0 = filho.x;
+    stepEngine(engine, 1.0);
+    expect(filho.x).toBeLessThan(fx0);
+  });
+
+  it('supports upgrades up to level 3 and removal refund', () => {
+    const engine = new GameEngine();
+    engine.startNewGame();
+    engine.gorjetas = 1500;
+
+    const helper = engine.placeHelper(2, 2, 'cadeira')!;
+    expect(helper.level).toBe(1);
+    expect(helper.maxHp).toBe(500);
+
+    expect(engine.upgradeHelper(helper.id)).toBe(true);
+    expect(helper.level).toBe(2);
+    expect(helper.maxHp).toBe(750);
+
+    expect(engine.upgradeHelper(helper.id)).toBe(true);
+    expect(helper.level).toBe(3);
+    expect(helper.maxHp).toBe(1050);
+
+    expect(engine.upgradeHelper(helper.id)).toBe(false);
+
+    const beforeRemove = engine.gorjetas;
+    const refund = engine.removeHelper(helper.id);
+    expect(refund).toBeGreaterThan(0);
+    expect(engine.gorjetas).toBe(beforeRemove + refund);
+    expect(engine.getHelperAt(2, 2)).toBeUndefined();
+  });
+
+  it('triggers Boss scream stun, milestone boss bonus, and Victory on Wave 30 Final Boss defeat', () => {
+    const engine = new GameEngine();
+    engine.startNewGame();
+    engine.gorjetas = 2000;
+
+    // Milestone Boss (Wave 5) awards +150 fichas and does not end the campaign
+    engine.waveSystem.prepareWaveConfig(4);
+    engine.waveSystem.waveState = 'clearing';
+    const shooter = engine.placeHelper(2, 0, 'garrafa')!;
+    const midBoss = engine.spawnEnemy('chefe', 2);
+    expect(midBoss.isFinalBoss).toBe(false);
+    midBoss.screamCooldown = 0.2;
+
+    stepEngine(engine, 1.9);
+    expect(shooter.stunTimer).toBeGreaterThan(1.0);
+
+    const beforeMidKill = engine.gorjetas;
+    midBoss.hp = 10;
+    shooter.stunTimer = 0;
+    shooter.attackCooldown = 0;
+    stepEngine(engine, 2.5);
+    expect(engine.gorjetas).toBeGreaterThanOrEqual(beforeMidKill + 150);
+    expect(engine.phase).toBe('playing');
+
+    // Final Boss (Wave 30) triggers Victory
+    engine.waveSystem.prepareWaveConfig(29);
+    engine.waveSystem.waveState = 'clearing';
+    const finalBoss = engine.spawnEnemy('chefe', 2);
+    expect(finalBoss.isFinalBoss).toBe(true);
+    finalBoss.hp = 10;
+    shooter.stunTimer = 0;
+    shooter.attackCooldown = 0;
+    stepEngine(engine, 2.5);
+    expect(engine.phase === 'victory_anim' || engine.phase === 'victory').toBe(true);
+    stepEngine(engine, 3.0);
+    expect(engine.phase).toBe('victory');
+  });
+
+  it('supports mandatory boteco tasks (open/minimize/complete +75 fichas and timeout penalty) and weather states', () => {
+    const engine = new GameEngine();
+    engine.startNewGame();
+    engine.waveSystem.prepTimer = 999;
+    const initialFichas = engine.gorjetas;
+
+    // Task completion
+    engine.triggerTaskForTest('sinuca');
+    const task = engine.taskSystem.activeTask!;
+    expect(task).toBeTruthy();
+    expect(task.type).toBe('sinuca');
+    engine.openTask();
+    expect(engine.taskSystem.activeTask?.isOpen).toBe(true);
+    engine.minimizeTask();
+    expect(engine.taskSystem.activeTask?.isOpen).toBe(false);
+
+    engine.completeActiveTask();
+    expect(engine.taskSystem.activeTask).toBeNull();
+    expect(engine.gorjetas).toBeGreaterThanOrEqual(initialFichas + 75);
+
+    // Task timeout costs 1 life
+    const livesBefore = engine.lives;
+    engine.triggerTaskForTest('celular');
+    const t2 = engine.taskSystem.activeTask!;
+    stepEngine(engine, t2.maxTime + 0.5);
+    expect(engine.taskSystem.activeTask).toBeNull();
+    expect(engine.lives).toBe(livesBefore - 1);
+
+    // Weather switching
+    expect(['sol', 'noite', 'chuva', 'tempestade']).toContain(engine.weather);
+    engine.setWeather('tempestade');
+    expect(engine.weather).toBe('tempestade');
+    engine.setWeather('sol');
+    expect(engine.weather).toBe('sol');
+  });
+
+  it('loses lives when enemies reach the boteco, triggers defeat at 0, pauses cleanly, and resets on restart', () => {
+    const engine = new GameEngine();
+    engine.startNewGame();
+    engine.waveSystem.prepTimer = 999;
+
+    const runner = engine.spawnEnemy('amante', 0);
+    runner.x = 1.0;
+    engine.setPaused(true);
+    stepEngine(engine, 3.0);
+    expect(runner.x).toBe(1.0);
+    expect(engine.lives).toBe(3);
+
+    engine.setPaused(false);
+    const r2 = engine.spawnEnemy('amante', 1);
+    r2.x = 0.5;
+    const r3 = engine.spawnEnemy('vizinha', 2);
+    r3.x = 0.5;
+
+    stepEngine(engine, 3.0);
+    expect(engine.lives).toBe(0);
+    expect(engine.phase).toBe('defeat');
+
+    engine.startNewGame();
+    expect(engine.phase).toBe('playing');
+    expect(engine.lives).toBe(INITIAL_LIVES);
+    expect(engine.gorjetas).toBe(INITIAL_GORJETAS);
+    expect(engine.enemies.length).toBe(0);
+    expect(engine.helpers.length).toBe(0);
+    expect(engine.puddles.length).toBe(0);
+    expect(engine.waveSystem.currentWaveNumber).toBe(1);
+  });
+});

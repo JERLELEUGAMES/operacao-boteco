@@ -1,0 +1,335 @@
+import * as THREE from 'three';
+import type { EnemyEntity, HelperEntity } from '../game/types';
+import type { CharacterRig } from './CharacterModels';
+
+function damp(current: number, target: number, lambda: number, dt: number): number {
+  return current + (target - current) * (1 - Math.exp(-lambda * dt));
+}
+
+function applyFlashColor(
+  rig: CharacterRig,
+  isFlashing: boolean,
+  isStunned = false,
+  isSlowed = false
+): void {
+  for (const mesh of rig.flashMeshes) {
+    const mat = mesh.material;
+    if (!(mat instanceof THREE.MeshStandardMaterial)) continue;
+    if (isFlashing) {
+      mat.emissive.setHex(0xef4444);
+      mat.emissiveIntensity = 0.68;
+    } else if (isStunned) {
+      mat.emissive.setHex(0x38bdf8);
+      mat.emissiveIntensity = 0.38;
+    } else if (isSlowed) {
+      mat.emissive.setHex(0xf59e0b);
+      mat.emissiveIntensity = 0.28;
+    } else {
+      mat.emissive.setHex(0x000000);
+      mat.emissiveIntensity = 0;
+    }
+  }
+}
+
+export function updateHelperAnimation(
+  rig: CharacterRig,
+  entity: HelperEntity,
+  time: number,
+  dt: number,
+  cameraQuaternion: THREE.Quaternion
+): void {
+  if (rig.hpBarBg && rig.hpBarFill) {
+    const showHp = !entity.dead && entity.hp < entity.maxHp;
+    rig.hpBarBg.visible = showHp;
+    rig.hpBarFill.visible = showHp;
+    if (showHp) {
+      rig.hpBarBg.quaternion.copy(cameraQuaternion);
+      rig.hpBarFill.quaternion.copy(cameraQuaternion);
+      const ratio = Math.max(0.01, entity.hp / entity.maxHp);
+      rig.hpBarFill.scale.x = ratio;
+      const mat = rig.hpBarFill.material as THREE.MeshBasicMaterial;
+      mat.color.setHex(ratio > 0.5 ? 0x22c55e : ratio > 0.25 ? 0xf59e0b : 0xef4444);
+    }
+  }
+
+  if (rig.levelBadge) {
+    const ring = rig.levelBadge.getObjectByName('levelRing') as THREE.Mesh | undefined;
+    if (ring) {
+      ring.visible = entity.level > 1;
+      const ringMat = ring.material as THREE.MeshBasicMaterial;
+      ringMat.color.setHex(entity.level === 3 ? 0xfacc15 : 0x38bdf8);
+    }
+    for (let i = 0; i < 3; i++) {
+      const star = rig.levelBadge.getObjectByName(`star_${i}`);
+      if (star) {
+        star.visible = entity.level >= 2 && i < entity.level;
+        star.rotation.y += dt * 2.4;
+      }
+    }
+  }
+
+  if (rig.stunStars) {
+    rig.stunStars.visible = entity.stunTimer > 0 && !entity.dead;
+    if (rig.stunStars.visible) {
+      rig.stunStars.rotation.y += dt * 5.2;
+    }
+  }
+
+  if (entity.dead) {
+    const progress = 1 - Math.max(0, entity.deathTimer) / 0.45;
+    rig.body.rotation.z = damp(rig.body.rotation.z, progress * (Math.PI / 2), 14, dt);
+    rig.body.position.y = damp(rig.body.position.y, -progress * 0.2, 14, dt);
+    applyFlashColor(rig, true);
+    return;
+  }
+
+  applyFlashColor(rig, entity.hitFlashTimer > 0, entity.stunTimer > 0);
+
+  // Squash & stretch on upgrade / hit / attack
+  let targetScaleY = 1 + Math.sin(time * 3.2 + entity.col) * 0.025;
+  let targetScaleXZ = 1 / Math.sqrt(targetScaleY);
+  let targetPosY = Math.sin(time * 3.2 + entity.col) * 0.032;
+
+  if (entity.upgradeAnimTimer > 0) {
+    const jump = Math.sin((entity.upgradeAnimTimer / 0.65) * Math.PI);
+    targetPosY = jump * 0.42;
+    targetScaleY = 1 + jump * 0.18;
+    targetScaleXZ = 1 + jump * 0.06;
+  }
+
+  rig.body.position.y = damp(rig.body.position.y, targetPosY, 16, dt);
+  rig.body.scale.y = damp(rig.body.scale.y, targetScaleY, 14, dt);
+  rig.body.scale.x = damp(rig.body.scale.x, targetScaleXZ, 14, dt);
+  rig.body.scale.z = damp(rig.body.scale.z, targetScaleXZ, 14, dt);
+
+  if (entity.stunTimer > 0) {
+    rig.head.rotation.z = Math.sin(time * 14) * 0.25;
+    rig.body.rotation.z = Math.sin(time * 9) * 0.09;
+    return;
+  }
+
+  const tipsySway = Math.sin(time * 2.1 + entity.row + entity.col) * 0.05;
+  rig.head.rotation.z = damp(rig.head.rotation.z, Math.sin(time * 1.8 + entity.col) * 0.07, 10, dt);
+  rig.body.rotation.z = damp(rig.body.rotation.z, tipsySway, 10, dt);
+
+  // Smooth interpolated attacks with torso anticipation/follow-through
+  let targetRightArmX = -0.75;
+  let targetLeftArmX = Math.sin(time * 2.4) * 0.08;
+  let targetBodyX = 0;
+  let targetBodyRotX = 0;
+  let targetPropRotX = 0;
+
+  if (entity.attackAnimTimer > 0) {
+    const swing = Math.sin((entity.attackAnimTimer / 0.35) * Math.PI);
+    if (entity.type === 'garrafa' || entity.type === 'pedrada' || entity.type === 'copo') {
+      targetRightArmX = -0.85 - swing * 1.55;
+      targetLeftArmX = -0.35 - swing * 0.6;
+      targetBodyRotX = swing * 0.22;
+      targetBodyX = swing * 0.08;
+    } else if (entity.type === 'trabuco') {
+      targetBodyX = -swing * 0.16;
+      targetRightArmX = -0.9 + swing * 0.38;
+      targetBodyRotX = -swing * 0.14;
+    } else if (entity.type === 'latinha') {
+      targetLeftArmX = -0.8 - swing * 1.25;
+      targetRightArmX = -0.8 + swing * 1.25;
+      targetBodyRotX = swing * 0.12;
+    } else if (entity.type === 'cadeira') {
+      targetPropRotX = swing * 0.65;
+      targetBodyX = swing * 0.22;
+      targetRightArmX = -1.0 - swing * 0.45;
+      targetLeftArmX = -1.0 - swing * 0.45;
+    }
+  } else {
+    if (entity.type === 'trabuco') {
+      targetRightArmX = -0.9 + Math.sin(time * 2.5) * 0.05;
+      targetLeftArmX = -0.75;
+    } else if (entity.type === 'latinha') {
+      targetLeftArmX = -0.75 + Math.sin(time * 3.1) * 0.08;
+      targetRightArmX = -0.75 - Math.sin(time * 3.1) * 0.08;
+    } else if (entity.type === 'cadeira') {
+      targetLeftArmX = -1.0;
+      targetRightArmX = -1.0;
+    } else {
+      targetRightArmX = -0.78 + Math.sin(time * 2.4 + entity.row) * 0.09;
+    }
+  }
+
+  rig.rightArm.rotation.x = damp(rig.rightArm.rotation.x, targetRightArmX, 18, dt);
+  rig.leftArm.rotation.x = damp(rig.leftArm.rotation.x, targetLeftArmX, 18, dt);
+  rig.body.position.x = damp(rig.body.position.x, targetBodyX, 18, dt);
+  rig.body.rotation.x = damp(rig.body.rotation.x, targetBodyRotX, 18, dt);
+  rig.prop.rotation.x = damp(rig.prop.rotation.x, targetPropRotX, 18, dt);
+}
+
+export function updateEnemyAnimation(
+  rig: CharacterRig,
+  entity: EnemyEntity,
+  time: number,
+  dt: number,
+  cameraQuaternion: THREE.Quaternion
+): void {
+  if (rig.hpBarBg && rig.hpBarFill) {
+    const showHp =
+      entity.state !== 'dying' &&
+      (entity.type === 'chefe' || entity.hp < entity.maxHp);
+    rig.hpBarBg.visible = showHp;
+    rig.hpBarFill.visible = showHp;
+    if (showHp) {
+      rig.hpBarBg.quaternion.copy(cameraQuaternion);
+      rig.hpBarFill.quaternion.copy(cameraQuaternion);
+      const ratio = Math.max(0.01, entity.hp / entity.maxHp);
+      rig.hpBarFill.scale.x = ratio;
+      const mat = rig.hpBarFill.material as THREE.MeshBasicMaterial;
+      mat.color.setHex(entity.type === 'chefe' ? 0xef4444 : ratio > 0.5 ? 0xf59e0b : 0xef4444);
+    }
+  }
+
+  if (rig.bossAura) {
+    const mat = rig.bossAura.material as THREE.MeshBasicMaterial;
+    if (entity.state === 'scream_charge') {
+      mat.color.setHex(0xfacc15);
+      mat.opacity = 0.65 + Math.sin(time * 24) * 0.3;
+      const pulse = 1.1 + Math.sin(time * 20) * 0.25;
+      rig.bossAura.scale.setScalar(pulse);
+    } else {
+      mat.color.setHex(entity.bossTintHex ?? 0xef4444);
+      mat.opacity = 0.45;
+      rig.bossAura.scale.setScalar(1 + Math.sin(time * 4) * 0.08);
+    }
+  }
+
+  if (entity.state === 'dying') {
+    const maxT = entity.type === 'chefe' ? 1.1 : 0.55;
+    const progress = 1 - Math.max(0, entity.deathTimer) / maxT;
+    rig.body.rotation.z = damp(rig.body.rotation.z, -progress * (Math.PI / 2), 14, dt);
+    rig.body.position.y = damp(rig.body.position.y, -progress * 0.22, 14, dt);
+    applyFlashColor(rig, true);
+    return;
+  }
+
+  applyFlashColor(rig, entity.hitFlashTimer > 0, false, entity.slowTimer > 0);
+
+  if (entity.state === 'scream_charge') {
+    rig.head.rotation.x = damp(rig.head.rotation.x, -0.35, 16, dt);
+    rig.leftArm.rotation.x = -2.2 + Math.sin(time * 26) * 0.22;
+    rig.rightArm.rotation.x = -2.2 - Math.sin(time * 26) * 0.22;
+    rig.body.position.y = Math.abs(Math.sin(time * 18)) * 0.14;
+    return;
+  }
+
+  rig.head.rotation.x = damp(rig.head.rotation.x, 0, 12, dt);
+
+  if (entity.state === 'attacking') {
+    const swing =
+      entity.attackAnimTimer > 0
+        ? Math.sin((entity.attackAnimTimer / 0.35) * Math.PI)
+        : 0;
+    rig.rightArm.rotation.x = damp(rig.rightArm.rotation.x, -0.5 - swing * 1.55, 20, dt);
+    rig.leftArm.rotation.x = damp(rig.leftArm.rotation.x, -0.35 - swing * 0.35, 18, dt);
+    rig.leftLeg.rotation.x = damp(rig.leftLeg.rotation.x, 0, 14, dt);
+    rig.rightLeg.rotation.x = damp(rig.rightLeg.rotation.x, 0, 14, dt);
+    rig.body.position.y = damp(rig.body.position.y, swing * 0.06, 16, dt);
+    rig.body.rotation.x = damp(rig.body.rotation.x, swing * 0.16, 16, dt);
+  } else {
+    const baseFreq =
+      entity.type === 'amante'
+        ? 12.5
+        : entity.type === 'filho'
+        ? 11.2
+        : entity.type === 'vizinha'
+        ? 10.2
+        : entity.type === 'chefe'
+        ? 5.5
+        : 8.2;
+    const walkFreq = entity.slowTimer > 0 ? baseFreq * 0.58 : baseFreq;
+    const phase = time * walkFreq + entity.row * 1.3;
+    const stride = Math.sin(phase);
+    const bounce = Math.abs(stride);
+
+    rig.leftLeg.rotation.x = damp(rig.leftLeg.rotation.x, stride * 0.62, 18, dt);
+    rig.rightLeg.rotation.x = damp(rig.rightLeg.rotation.x, -stride * 0.62, 18, dt);
+    rig.leftArm.rotation.x = damp(
+      rig.leftArm.rotation.x,
+      entity.type === 'vizinha' ? -0.95 + stride * 0.15 : -stride * 0.42,
+      18,
+      dt
+    );
+    rig.rightArm.rotation.x = damp(rig.rightArm.rotation.x, stride * 0.52 - 0.25, 18, dt);
+    rig.body.position.y = damp(
+      rig.body.position.y,
+      bounce * (entity.type === 'chefe' ? 0.1 : 0.06),
+      18,
+      dt
+    );
+    // Subtle natural torso lean & shoulder roll during stride
+    rig.body.rotation.x = damp(rig.body.rotation.x, 0.06 + bounce * 0.04, 14, dt);
+    rig.head.rotation.z = damp(rig.head.rotation.z, stride * 0.06, 14, dt);
+  }
+
+  if (entity.screamJustFiredTimer > 0) {
+    rig.root.scale.setScalar(1 + Math.sin(time * 40) * 0.045);
+  } else if (entity.hitFlashTimer > 0) {
+    rig.root.scale.set(1.06, 0.94, 1.06);
+  } else {
+    rig.root.scale.x = damp(rig.root.scale.x, 1, 14, dt);
+    rig.root.scale.y = damp(rig.root.scale.y, 1, 14, dt);
+    rig.root.scale.z = damp(rig.root.scale.z, 1, 14, dt);
+  }
+}
+
+export function updateOwnerAnimation(
+  rig: CharacterRig,
+  phase: string,
+  hasAlert: boolean,
+  time: number
+): void {
+  if (phase === 'victory' || phase === 'victory_anim') {
+    rig.body.position.y = Math.abs(Math.sin(time * 9)) * 0.32;
+    rig.leftArm.rotation.x = -2.4;
+    rig.rightArm.rotation.x = -2.4;
+    return;
+  }
+  if (phase === 'defeat') {
+    rig.body.position.y = -0.1;
+    rig.head.rotation.x = 0.4;
+    rig.leftArm.rotation.x = 0;
+    rig.rightArm.rotation.x = 0;
+    return;
+  }
+  if (hasAlert) {
+    rig.body.position.y = Math.abs(Math.sin(time * 14)) * 0.14;
+    rig.leftArm.rotation.x = -2.1 + Math.sin(time * 16) * 0.25;
+    rig.rightArm.rotation.x = -2.1 - Math.sin(time * 16) * 0.25;
+    rig.head.rotation.x = 0;
+    return;
+  }
+  rig.body.position.y = Math.sin(time * 2.4) * 0.025;
+  rig.head.rotation.x = 0;
+  rig.leftArm.rotation.x = -0.35 + Math.sin(time * 2.4) * 0.06;
+  rig.rightArm.rotation.x = -0.45 - Math.sin(time * 2.4) * 0.08;
+}
+
+export function updateFriendAnimation(
+  rig: CharacterRig,
+  phase: string,
+  hasAlert: boolean,
+  time: number
+): void {
+  if (phase === 'victory' || phase === 'victory_anim') {
+    rig.body.position.y = Math.abs(Math.sin(time * 10 + 1)) * 0.35;
+    rig.rightArm.rotation.x = -2.2;
+    return;
+  }
+  if (phase === 'defeat') {
+    rig.body.position.y = -0.25;
+    return;
+  }
+  if (hasAlert) {
+    rig.body.position.y = -0.16;
+    rig.rightArm.rotation.x = -1.2;
+    return;
+  }
+  rig.body.position.y = Math.sin(time * 2.0) * 0.02;
+  rig.rightArm.rotation.x = -0.85 + Math.sin(time * 1.8) * 0.25;
+}

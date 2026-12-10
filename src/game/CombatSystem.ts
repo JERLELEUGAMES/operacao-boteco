@@ -1,0 +1,426 @@
+import { ENEMIES_CONFIG } from '../config/enemiesConfig';
+import { BOTECO_LINE_X, ENEMY_SPAWN_X } from '../config/gameConfig';
+import { getHelperLevelStats } from '../config/helpersConfig';
+import type {
+  BeerPuddleEntity,
+  EnemyEntity,
+  GameEventPayload,
+  HelperEntity,
+  ProjectileEntity,
+  ProjectileKind,
+} from './types';
+
+export interface CombatContext {
+  helpers: HelperEntity[];
+  enemies: EnemyEntity[];
+  projectiles: ProjectileEntity[];
+  puddles: BeerPuddleEntity[];
+  nextId: (prefix: string) => string;
+  emit: (event: GameEventPayload) => void;
+  addBubble: (
+    text: string,
+    x: number,
+    row: number,
+    variant: 'enemy' | 'owner' | 'tip' | 'damage' | 'warning',
+    ttl?: number
+  ) => void;
+  onEnemyDefeated: (enemy: EnemyEntity) => void;
+  onEnemyReachedBoteco: (enemy: EnemyEntity) => void;
+  onHelperDefeated: (helper: HelperEntity) => void;
+}
+
+export class CombatSystem {
+  public update(dt: number, ctx: CombatContext): void {
+    this.updateHelpers(dt, ctx);
+    this.updateProjectiles(dt, ctx);
+    this.updatePuddles(dt, ctx);
+    this.updateEnemies(dt, ctx);
+  }
+
+  private updateHelpers(dt: number, ctx: CombatContext): void {
+    for (const helper of ctx.helpers) {
+      if (helper.dead) {
+        helper.deathTimer = Math.max(0, helper.deathTimer - dt);
+        continue;
+      }
+
+      if (helper.hitFlashTimer > 0) helper.hitFlashTimer = Math.max(0, helper.hitFlashTimer - dt);
+      if (helper.attackAnimTimer > 0) helper.attackAnimTimer = Math.max(0, helper.attackAnimTimer - dt);
+      if (helper.upgradeAnimTimer > 0) helper.upgradeAnimTimer = Math.max(0, helper.upgradeAnimTimer - dt);
+
+      if (helper.stunTimer > 0) {
+        helper.stunTimer = Math.max(0, helper.stunTimer - dt);
+        continue;
+      }
+
+      const stats = getHelperLevelStats(helper.type, helper.level);
+
+      // Handle Rei da Latinha active burst firing (3 cans in sequence)
+      if (helper.type === 'latinha' && helper.burstRemaining > 0) {
+        helper.burstTimer -= dt;
+        if (helper.burstTimer <= 0) {
+          this.spawnProjectile(helper, 'can', 6.8, stats.damage, ctx);
+          helper.burstRemaining--;
+          helper.burstTimer = 0.16;
+          helper.attackAnimTimer = 0.22;
+        }
+      }
+
+      if (stats.attackInterval <= 0) continue;
+
+      if (helper.attackCooldown > 0) {
+        helper.attackCooldown = Math.max(0, helper.attackCooldown - dt);
+      }
+
+      if (helper.attackCooldown > 0) continue;
+
+      if (helper.type === 'garrafa' || helper.type === 'pedrada' || helper.type === 'trabuco') {
+        const hasTarget = ctx.enemies.some(
+          (e) =>
+            e.state !== 'dying' &&
+            e.row === helper.row &&
+            e.x >= helper.x - 0.15 &&
+            e.x <= helper.x + stats.range &&
+            e.x <= ENEMY_SPAWN_X - 0.05
+        );
+
+        if (hasTarget) {
+          const kind: ProjectileKind =
+            helper.type === 'garrafa'
+              ? 'bottle'
+              : helper.type === 'pedrada'
+              ? 'stone'
+              : 'pellet';
+          const speed = kind === 'pellet' ? 9.8 : kind === 'stone' ? 5.2 : 6.0;
+          this.spawnProjectile(helper, kind, speed, stats.damage, ctx);
+          helper.attackCooldown = stats.attackInterval;
+          helper.attackAnimTimer = helper.type === 'trabuco' ? 0.22 : 0.35;
+        }
+      } else if (helper.type === 'latinha' && helper.burstRemaining === 0) {
+        const hasTarget = ctx.enemies.some(
+          (e) =>
+            e.state !== 'dying' &&
+            e.row === helper.row &&
+            e.x >= helper.x - 0.15 &&
+            e.x <= helper.x + stats.range &&
+            e.x <= ENEMY_SPAWN_X - 0.05
+        );
+
+        if (hasTarget) {
+          const count = stats.burstCount ?? 3;
+          this.spawnProjectile(helper, 'can', 6.8, stats.damage, ctx);
+          helper.burstRemaining = Math.max(0, count - 1);
+          helper.burstTimer = 0.16;
+          helper.attackCooldown = stats.attackInterval;
+          helper.attackAnimTimer = 0.35;
+        }
+      } else if (helper.type === 'cadeira') {
+        // Grandão da Cadeira: close-range chair smash on same lane
+        let closest: EnemyEntity | null = null;
+        let closestDist = Infinity;
+        for (const e of ctx.enemies) {
+          if (e.state === 'dying' || e.row !== helper.row) continue;
+          if (e.x >= helper.x - 0.35 && e.x <= helper.x + stats.range) {
+            const dist = Math.abs(e.x - helper.x);
+            if (dist < closestDist) {
+              closestDist = dist;
+              closest = e;
+            }
+          }
+        }
+
+        if (closest) {
+          this.damageEnemy(closest, stats.damage, ctx);
+          helper.attackCooldown = stats.attackInterval;
+          helper.attackAnimTimer = 0.38;
+          ctx.emit({
+            type: 'chair_hit',
+            row: helper.row,
+            x: closest.x,
+            value: stats.damage,
+            helperType: 'cadeira',
+          });
+        }
+      } else if (helper.type === 'copo') {
+        // Véio do Copo: creates a beer puddle on the ground under the closest enemy in lane
+        let closest: EnemyEntity | null = null;
+        let closestX = Infinity;
+        for (const e of ctx.enemies) {
+          if (e.state === 'dying' || e.row !== helper.row) continue;
+          if (e.x >= helper.x - 0.1 && e.x <= helper.x + stats.range && e.x < closestX) {
+            closestX = e.x;
+            closest = e;
+          }
+        }
+
+        if (closest) {
+          const targetX = Math.min(ENEMY_SPAWN_X - 0.5, Math.max(helper.x + 0.5, closest.x - 0.25));
+          // Cap at 2 puddles per lane
+          const lanePuddles = ctx.puddles.filter((p) => p.row === helper.row);
+          if (lanePuddles.length >= 2) {
+            const oldest = lanePuddles[0];
+            const idx = ctx.puddles.indexOf(oldest);
+            if (idx !== -1) ctx.puddles.splice(idx, 1);
+          }
+
+          ctx.puddles.push({
+            id: ctx.nextId('puddle'),
+            row: helper.row,
+            x: targetX,
+            radius: 0.72,
+            slowPercent: stats.slowPercent ?? 40,
+            slowDuration: stats.slowDuration ?? 4.0,
+            age: 0,
+            lifetime: stats.puddleDuration ?? 7.0,
+          });
+
+          if (stats.damage > 0) {
+            this.damageEnemy(closest, stats.damage, ctx);
+          }
+
+          helper.attackCooldown = stats.attackInterval;
+          helper.attackAnimTimer = 0.48;
+          ctx.emit({
+            type: 'puddle_splash',
+            row: helper.row,
+            x: targetX,
+            helperType: 'copo',
+          });
+        }
+      }
+    }
+  }
+
+  private spawnProjectile(
+    helper: HelperEntity,
+    kind: ProjectileKind,
+    speed: number,
+    damage: number,
+    ctx: CombatContext
+  ): void {
+    const proj: ProjectileEntity = {
+      id: ctx.nextId('proj'),
+      kind,
+      row: helper.row,
+      x: helper.x + 0.35,
+      speed,
+      damage,
+      sourceHelperId: helper.id,
+    };
+    ctx.projectiles.push(proj);
+    ctx.emit({
+      type: kind === 'pellet' ? 'trabuco_fire' : 'projectile_fire',
+      row: helper.row,
+      x: helper.x,
+      helperType: helper.type,
+      projectileKind: kind,
+    });
+  }
+
+  private updateProjectiles(dt: number, ctx: CombatContext): void {
+    for (let i = ctx.projectiles.length - 1; i >= 0; i--) {
+      const proj = ctx.projectiles[i];
+      proj.x += proj.speed * dt;
+
+      let hitEnemy: EnemyEntity | null = null;
+      let leftmostX = Infinity;
+
+      for (const enemy of ctx.enemies) {
+        if (enemy.state === 'dying' || enemy.row !== proj.row) continue;
+        if (Math.abs(enemy.x - proj.x) <= 0.42 && enemy.x < leftmostX) {
+          leftmostX = enemy.x;
+          hitEnemy = enemy;
+        }
+      }
+
+      if (hitEnemy) {
+        this.damageEnemy(hitEnemy, proj.damage, ctx);
+        ctx.emit({
+          type: 'projectile_hit',
+          row: proj.row,
+          x: hitEnemy.x,
+          value: proj.damage,
+          projectileKind: proj.kind,
+        });
+        ctx.projectiles.splice(i, 1);
+        continue;
+      }
+
+      if (proj.x > ENEMY_SPAWN_X + 0.6) {
+        ctx.projectiles.splice(i, 1);
+      }
+    }
+  }
+
+  private updatePuddles(dt: number, ctx: CombatContext): void {
+    for (let i = ctx.puddles.length - 1; i >= 0; i--) {
+      const puddle = ctx.puddles[i];
+      puddle.age += dt;
+      if (puddle.age >= puddle.lifetime) {
+        ctx.puddles.splice(i, 1);
+        continue;
+      }
+
+      for (const enemy of ctx.enemies) {
+        if (enemy.state === 'dying' || enemy.row !== puddle.row) continue;
+        if (Math.abs(enemy.x - puddle.x) <= puddle.radius) {
+          enemy.slowTimer = Math.max(enemy.slowTimer, puddle.slowDuration);
+          enemy.slowPercent = Math.max(enemy.slowPercent, puddle.slowPercent);
+        }
+      }
+    }
+  }
+
+  private updateEnemies(dt: number, ctx: CombatContext): void {
+    for (let i = ctx.enemies.length - 1; i >= 0; i--) {
+      const enemy = ctx.enemies[i];
+
+      if (enemy.hitFlashTimer > 0) {
+        enemy.hitFlashTimer = Math.max(0, enemy.hitFlashTimer - dt);
+      }
+      if (enemy.attackAnimTimer > 0) {
+        enemy.attackAnimTimer = Math.max(0, enemy.attackAnimTimer - dt);
+      }
+      if (enemy.screamJustFiredTimer > 0) {
+        enemy.screamJustFiredTimer = Math.max(0, enemy.screamJustFiredTimer - dt);
+      }
+      if (enemy.slowTimer > 0) {
+        enemy.slowTimer = Math.max(0, enemy.slowTimer - dt);
+        if (enemy.slowTimer <= 0) {
+          enemy.slowPercent = 0;
+        }
+      }
+
+      if (enemy.state === 'dying') {
+        enemy.deathTimer -= dt;
+        if (enemy.deathTimer <= 0) {
+          ctx.enemies.splice(i, 1);
+        }
+        continue;
+      }
+
+      // Boss scream ability
+      if (enemy.type === 'chefe') {
+        const bossCfg = ENEMIES_CONFIG.chefe;
+        if (enemy.state === 'scream_charge') {
+          enemy.screamTelegraphTimer -= dt;
+          if (enemy.screamTelegraphTimer <= 0) {
+            const stunDuration = bossCfg.screamStunDuration ?? 2.0;
+            for (const h of ctx.helpers) {
+              if (!h.dead && h.row === enemy.row) {
+                h.stunTimer = Math.max(h.stunTimer, stunDuration);
+              }
+            }
+            enemy.screamCooldown = bossCfg.screamCooldown ?? 10.0;
+            enemy.screamJustFiredTimer = 0.85;
+            enemy.state = 'walking';
+            ctx.addBubble('OLHA O QUE EU FAÇO!!', enemy.x, enemy.row, 'warning', 2.0);
+            ctx.emit({
+              type: 'boss_scream',
+              row: enemy.row,
+              x: enemy.x,
+              enemyType: 'chefe',
+            });
+          }
+          continue;
+        } else {
+          enemy.screamCooldown -= dt;
+          if (enemy.screamCooldown <= 0) {
+            enemy.state = 'scream_charge';
+            enemy.screamTelegraphTimer = bossCfg.screamTelegraph ?? 1.5;
+            ctx.addBubble('RESPIRA FUNDO... SILÊNCIO!!', enemy.x, enemy.row, 'warning', 1.5);
+            ctx.emit({
+              type: 'boss_scream_warn',
+              row: enemy.row,
+              x: enemy.x,
+              enemyType: 'chefe',
+            });
+            continue;
+          }
+        }
+      }
+
+      // Check for blocking helper on same row
+      let blocker: HelperEntity | null = null;
+      let blockerX = -Infinity;
+      for (const h of ctx.helpers) {
+        if (h.dead || h.row !== enemy.row) continue;
+        if (enemy.x >= h.x - 0.2 && enemy.x <= h.x + 0.52 && h.x > blockerX) {
+          blockerX = h.x;
+          blocker = h;
+        }
+      }
+
+      if (blocker) {
+        enemy.state = 'attacking';
+        enemy.blockedByHelperId = blocker.id;
+        enemy.attackCooldown -= dt;
+        if (enemy.attackCooldown <= 0) {
+          enemy.attackCooldown = enemy.attackInterval;
+          enemy.attackAnimTimer = 0.35;
+          blocker.hp -= enemy.damage;
+          blocker.hitFlashTimer = 0.18;
+          ctx.emit({
+            type: 'helper_hit',
+            row: blocker.row,
+            x: blocker.x,
+            value: enemy.damage,
+            helperType: blocker.type,
+          });
+          if (blocker.hp <= 0) {
+            blocker.hp = 0;
+            blocker.dead = true;
+            blocker.deathTimer = 0.45;
+            enemy.blockedByHelperId = null;
+            enemy.state = 'walking';
+            ctx.emit({
+              type: 'helper_defeat',
+              row: blocker.row,
+              x: blocker.x,
+              helperType: blocker.type,
+            });
+            ctx.onHelperDefeated(blocker);
+          }
+        }
+      } else {
+        enemy.blockedByHelperId = null;
+        enemy.state = 'walking';
+        enemy.attackCooldown = Math.min(enemy.attackCooldown, 0.25);
+        const speedMult = enemy.slowTimer > 0 ? Math.max(0.2, 1 - enemy.slowPercent / 100) : 1;
+        enemy.x -= enemy.speed * speedMult * dt;
+
+        if (enemy.x <= BOTECO_LINE_X) {
+          ctx.enemies.splice(i, 1);
+          ctx.onEnemyReachedBoteco(enemy);
+        }
+      }
+    }
+  }
+
+  private damageEnemy(enemy: EnemyEntity, amount: number, ctx: CombatContext): void {
+    if (enemy.state === 'dying') return;
+    enemy.hp = Math.max(0, enemy.hp - amount);
+    enemy.hitFlashTimer = 0.16;
+    ctx.addBubble(`-${amount}`, enemy.x, enemy.row, 'damage', 0.65);
+    ctx.emit({
+      type: 'enemy_hit',
+      row: enemy.row,
+      x: enemy.x,
+      value: amount,
+      enemyType: enemy.type,
+    });
+
+    if (enemy.hp <= 0) {
+      enemy.state = 'dying';
+      enemy.deathTimer = enemy.type === 'chefe' ? 1.1 : 0.55;
+      enemy.blockedByHelperId = null;
+      ctx.emit({
+        type: 'enemy_defeat',
+        row: enemy.row,
+        x: enemy.x,
+        enemyType: enemy.type,
+      });
+      ctx.onEnemyDefeated(enemy);
+    }
+  }
+}

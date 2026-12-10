@@ -1,0 +1,143 @@
+import React from 'react';
+import type { HudSnapshot, WeatherType } from '../game/types';
+
+interface HudTopProps {
+  hud: HudSnapshot;
+  muted: boolean;
+  autoOrbit: boolean;
+  onTogglePause: () => void;
+  onRestart: () => void;
+  onToggleMute: () => void;
+  onOpenSettings: () => void;
+  onSkipPrep: () => void;
+  onToggleAutoOrbit: () => void;
+  onResetCamera: () => void;
+}
+
+const WEATHER_LABELS: Record<WeatherType, string> = {
+  sol: '☀️ Sol',
+  noite: '🌙 Noite',
+  chuva: '🌧️ Chuva',
+  tempestade: '⛈️ Tempestade',
+};
+
+export const HudTop: React.FC<HudTopProps> = ({
+  hud,
+  muted,
+  autoOrbit,
+  onTogglePause,
+  onRestart,
+  onToggleMute,
+  onOpenSettings,
+  onSkipPrep,
+  onToggleAutoOrbit,
+  onResetCamera,
+}) => {
+  const isPaused = hud.phase === 'paused';
+
+  return (
+    <header className="hud-top">
+      <div className="hud-brand">
+        <span className="hud-logo">🍺 OPERAÇÃO BOTECO</span>
+        <span className="hud-sub">AQUELA BREJA • {WEATHER_LABELS[hud.weather]}</span>
+      </div>
+
+      <div className="hud-stats">
+        <div className="stat-pill stat-gorjetas" title="Fichas disponíveis">
+          <span className="stat-icon">💰</span>
+          <div>
+            <div className="stat-label">FICHAS</div>
+            <div className="stat-value" data-testid="gorjetas-value">
+              {hud.gorjetas}
+            </div>
+          </div>
+        </div>
+
+        <div className="stat-pill stat-lives" title="Vidas do Boteco">
+          <div className="stat-label">VIDAS</div>
+          <div className="lives-row" data-testid="lives-value">
+            {Array.from({ length: hud.maxLives }).map((_, i) => (
+              <span
+                key={i}
+                className={i < hud.lives ? 'life-heart active' : 'life-heart lost'}
+              >
+                🍺
+              </span>
+            ))}
+          </div>
+        </div>
+
+        <div className="stat-pill stat-wave">
+          <div className="wave-head">
+            <span className="stat-label">
+              ONDA {hud.currentWave}/{hud.totalWaves}
+            </span>
+            <span className="wave-state-label">
+              {hud.waveState === 'prep'
+                ? `Inicia em ${Math.ceil(hud.prepTimer)}s`
+                : `${hud.enemiesRemainingInWave} restantes`}
+            </span>
+          </div>
+          <div className="wave-progress-track">
+            <div
+              className="wave-progress-fill"
+              style={{ width: `${Math.round(hud.waveProgress * 100)}%` }}
+            />
+          </div>
+          {hud.waveState === 'prep' && hud.phase === 'playing' && (
+            <button type="button" className="btn-skip-prep" onClick={onSkipPrep}>
+              CHAMAR ONDA AGORA ▶
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div className="hud-controls">
+        <button
+          type="button"
+          className={`hud-btn ${autoOrbit ? 'hud-btn-accent' : ''}`}
+          onClick={onToggleAutoOrbit}
+          title="Girar câmera 360° pelo boteco (ou arraste com botão direito / Q e E)"
+        >
+          🔄 360°
+        </button>
+        <button
+          type="button"
+          className="hud-btn"
+          onClick={onResetCamera}
+          title="Voltar câmera para visão isométrica padrão"
+        >
+          🎥 RESET
+        </button>
+        <button
+          type="button"
+          className={`hud-btn ${isPaused ? 'hud-btn-accent' : ''}`}
+          onClick={onTogglePause}
+        >
+          {isPaused ? '▶ RETOMAR' : '⏸ PAUSAR'}
+        </button>
+        <button type="button" className="hud-btn" onClick={onRestart}>
+          ↻ REINICIAR
+        </button>
+        <button
+          type="button"
+          className="hud-btn icon-only"
+          onClick={onToggleMute}
+          title={muted ? 'Ativar som' : 'Silenciar som'}
+          aria-label={muted ? 'Ativar som' : 'Silenciar som'}
+        >
+          {muted ? '🔇' : '🔊'}
+        </button>
+        <button
+          type="button"
+          className="hud-btn icon-only"
+          onClick={onOpenSettings}
+          title="Configurações"
+          aria-label="Configurações"
+        >
+          ⚙️
+        </button>
+      </div>
+    </header>
+  );
+};

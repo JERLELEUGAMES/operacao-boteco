@@ -1,0 +1,79 @@
+import React from 'react';
+import { HELPER_ORDER, HELPERS_CONFIG, type HelperType } from '../config/helpersConfig';
+import type { HudSnapshot } from '../game/types';
+import { HelperPortrait } from './CharacterIcons';
+
+interface HelperBarProps {
+  hud: HudSnapshot;
+  onSelectCard: (type: HelperType) => void;
+}
+
+export const HelperBar: React.FC<HelperBarProps> = ({ hud, onSelectCard }) => {
+  return (
+    <div className="helper-bar-wrap">
+      <div className="helper-bar" role="toolbar" aria-label="Bêbados disponíveis">
+        {HELPER_ORDER.map((type, idx) => {
+          const cfg = HELPERS_CONFIG[type];
+          const cooldown = hud.cardCooldowns[type] ?? 0;
+          const canAfford = hud.gorjetas >= cfg.cost;
+          const isReady = cooldown <= 0;
+          const isAvailable = canAfford && isReady && hud.phase === 'playing';
+          const isSelected = hud.selectedCard === type;
+          const cooldownRatio = isReady ? 0 : Math.min(1, cooldown / cfg.cardCooldown);
+
+          return (
+            <button
+              key={type}
+              type="button"
+              className={`helper-card ${isSelected ? 'selected' : ''} ${
+                !canAfford ? 'unaffordable' : ''
+              } ${!isReady ? 'on-cooldown' : ''}`}
+              onClick={() => onSelectCard(type)}
+              disabled={!isReady && !isSelected}
+              title={`${cfg.name} (${cfg.cost} fichas) — ${cfg.description} [Tecla ${
+                idx + 1
+              }]`}
+            >
+              <span className="card-hotkey">{idx + 1}</span>
+              <div className="card-portrait">
+                <HelperPortrait type={type} size={40} />
+              </div>
+              <div className="card-info">
+                <div className="card-name">{cfg.shortName}</div>
+                <div className="card-role">{cfg.role}</div>
+                <div className={`card-cost ${canAfford ? 'ok' : 'low'}`}>
+                  💰 {cfg.cost}
+                </div>
+              </div>
+
+              {!isReady && (
+                <div className="card-cooldown-overlay">
+                  <div
+                    className="card-cooldown-fill"
+                    style={{ height: `${Math.round(cooldownRatio * 100)}%` }}
+                  />
+                  <span className="card-cooldown-text">{cooldown.toFixed(1)}s</span>
+                </div>
+              )}
+
+              {!isAvailable && isReady && !canAfford && (
+                <div className="card-insufficient-tag">Sem ficha</div>
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      {hud.selectedCard ? (
+        <div className="placement-hint">
+          Clique em um espaço vazio do boteco para posicionar{' '}
+          <strong>{HELPERS_CONFIG[hud.selectedCard].name}</strong> (ESC para cancelar)
+        </div>
+      ) : (
+        <div className="camera-hint">
+          Arraste (botão direito) ou Q/E para girar 360° • Scroll para zoom • R reseta câmera
+        </div>
+      )}
+    </div>
+  );
+};

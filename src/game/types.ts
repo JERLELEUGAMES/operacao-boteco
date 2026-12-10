@@ -1,0 +1,201 @@
+import type { EnemyType } from '../config/enemiesConfig';
+import type { HelperType } from '../config/helpersConfig';
+
+export type GamePhase =
+  | 'menu'
+  | 'playing'
+  | 'paused'
+  | 'victory_anim'
+  | 'victory'
+  | 'defeat';
+
+export type WaveState = 'prep' | 'spawning' | 'clearing' | 'complete';
+
+export type WeatherType = 'sol' | 'noite' | 'chuva' | 'tempestade';
+
+export type BotecoTaskType = 'sinuca' | 'equilibrio' | 'tv_futebol' | 'celular';
+
+export interface ActiveBotecoTask {
+  id: string;
+  type: BotecoTaskType;
+  title: string;
+  subtitle: string;
+  timeRemaining: number;
+  maxTime: number;
+  target: number;
+  isOpen: boolean;
+}
+
+export interface HelperEntity {
+  id: string;
+  type: HelperType;
+  row: number;
+  col: number;
+  x: number;
+  level: 1 | 2 | 3;
+  hp: number;
+  maxHp: number;
+  totalInvested: number;
+  attackCooldown: number;
+  attackAnimTimer: number;
+  hitFlashTimer: number;
+  stunTimer: number;
+  upgradeAnimTimer: number;
+  burstRemaining: number;
+  burstTimer: number;
+  dead: boolean;
+  deathTimer: number;
+}
+
+export type EnemyActionState = 'walking' | 'attacking' | 'scream_charge' | 'dying';
+
+export interface EnemyEntity {
+  id: string;
+  type: EnemyType;
+  row: number;
+  x: number;
+  hp: number;
+  maxHp: number;
+  speed: number;
+  damage: number;
+  attackInterval: number;
+  attackCooldown: number;
+  state: EnemyActionState;
+  blockedByHelperId: string | null;
+  hitFlashTimer: number;
+  attackAnimTimer: number;
+  deathTimer: number;
+  slowTimer: number;
+  slowPercent: number;
+  screamCooldown: number;
+  screamTelegraphTimer: number;
+  screamJustFiredTimer: number;
+  isCaravana: boolean;
+  bossName?: string;
+  bossTintHex?: number;
+  isFinalBoss?: boolean;
+}
+
+export type ProjectileKind = 'bottle' | 'stone' | 'pellet' | 'can';
+
+export interface ProjectileEntity {
+  id: string;
+  kind: ProjectileKind;
+  row: number;
+  x: number;
+  speed: number;
+  damage: number;
+  sourceHelperId: string;
+}
+
+export interface BeerPuddleEntity {
+  id: string;
+  row: number;
+  x: number;
+  radius: number;
+  slowPercent: number;
+  slowDuration: number;
+  age: number;
+  lifetime: number;
+}
+
+export interface GorjetaPickup {
+  id: string;
+  x: number;
+  row: number;
+  value: number;
+  age: number;
+  lifetime: number;
+  collected: boolean;
+}
+
+export interface SpeechBubbleEvent {
+  id: string;
+  text: string;
+  x: number;
+  row: number;
+  ttl: number;
+  maxTtl: number;
+  variant: 'enemy' | 'owner' | 'tip' | 'damage' | 'warning';
+}
+
+export type GameEventType =
+  | 'click'
+  | 'tip_collect'
+  | 'place_helper'
+  | 'upgrade_helper'
+  | 'remove_helper'
+  | 'projectile_fire'
+  | 'projectile_hit'
+  | 'trabuco_fire'
+  | 'chair_hit'
+  | 'puddle_splash'
+  | 'enemy_hit'
+  | 'enemy_defeat'
+  | 'helper_hit'
+  | 'helper_defeat'
+  | 'wave_start'
+  | 'wave_clear'
+  | 'caravana_alert'
+  | 'boss_arrival'
+  | 'boss_scream_warn'
+  | 'boss_scream'
+  | 'task_alert'
+  | 'task_complete'
+  | 'task_fail'
+  | 'lose_life'
+  | 'victory'
+  | 'defeat';
+
+export interface GameEventPayload {
+  type: GameEventType;
+  row?: number;
+  x?: number;
+  value?: number;
+  helperType?: HelperType;
+  enemyType?: EnemyType;
+  projectileKind?: ProjectileKind;
+  waveNumber?: number;
+}
+
+export interface BannerMessage {
+  id: string;
+  title: string;
+  subtitle?: string;
+  variant: 'wave' | 'clear' | 'caravana' | 'boss' | 'warning';
+  ttl: number;
+}
+
+export interface HudSnapshot {
+  phase: GamePhase;
+  gorjetas: number;
+  lives: number;
+  maxLives: number;
+  currentWave: number;
+  totalWaves: number;
+  waveState: WaveState;
+  waveTitle: string;
+  waveSubtitle: string;
+  prepTimer: number;
+  waveProgress: number;
+  enemiesRemainingInWave: number;
+  totalEnemiesInWave: number;
+  selectedCard: HelperType | null;
+  selectedHelperId: string | null;
+  cardCooldowns: Record<HelperType, number>;
+  totalDefeated: number;
+  totalGorjetasCollected: number;
+  helpersPlacedCount: number;
+  bossActive: boolean;
+  bossName: string;
+  bossHp: number;
+  bossMaxHp: number;
+  bossScreamWarning: boolean;
+  bossRow: number | null;
+  weather: WeatherType;
+  activeTask: ActiveBotecoTask | null;
+  ownerAlertText: string | null;
+  banner: BannerMessage | null;
+  selectedHelperData: HelperEntity | null;
+  bubbles: SpeechBubbleEvent[];
+}

@@ -1,0 +1,296 @@
+import type { EnemyType } from './enemiesConfig';
+
+export interface BossWaveInfo {
+  name: string;
+  hp: number;
+  speed: number;
+  tintHex: number;
+  arrivalBanner: string;
+  isFinalBoss?: boolean;
+}
+
+export interface WaveConfig {
+  waveNumber: number;
+  title: string;
+  subtitle: string;
+  enemies: Partial<Record<EnemyType, number>>;
+  spawnInterval: number;
+  caravanaCount?: number;
+  isBossWave?: boolean;
+  bossInfo?: BossWaveInfo;
+}
+
+export const WAVES_CONFIG: WaveConfig[] = [
+  {
+    waveNumber: 1,
+    title: 'Abertura da Operação!',
+    subtitle: 'As primeiras esposas chegaram na calçada.',
+    enemies: { esposa: 4 },
+    spawnInterval: 3.6,
+  },
+  {
+    waveNumber: 2,
+    title: 'Olha o Chinelo!',
+    subtitle: 'Mais esposas procurando os maridos no balcão.',
+    enemies: { esposa: 6 },
+    spawnInterval: 3.3,
+  },
+  {
+    waveNumber: 3,
+    title: 'Caravana das Esposas!',
+    subtitle: 'Elas combinaram no grupo do condomínio!',
+    enemies: { esposa: 8 },
+    spawnInterval: 2.9,
+    caravanaCount: 3,
+  },
+  {
+    waveNumber: 4,
+    title: 'Salto Alto & Recém-Habilitado',
+    subtitle: 'A Amante e o Filho de 18 anos vieram buscar o pai!',
+    enemies: { esposa: 5, amante: 2, filho: 2 },
+    spawnInterval: 2.8,
+  },
+  {
+    waveNumber: 5,
+    title: 'CHEFE: A TIA DO ZAP!',
+    subtitle: 'Ela mandou áudio no grupo da família inteira!',
+    enemies: { chefe: 1, esposa: 4, vizinha: 2, filho: 1 },
+    spawnInterval: 2.6,
+    isBossWave: true,
+    bossInfo: {
+      name: 'A Tia do Zap',
+      hp: 1100,
+      speed: 0.21,
+      tintHex: 0x9333ea,
+      arrivalBanner: 'A TIA DO ZAP CHEGOU! TODO MUNDO DISFARÇA!',
+    },
+  },
+  {
+    waveNumber: 6,
+    title: 'Chegou a Sogra!',
+    subtitle: 'Bolsa pesada e paciência zero. Use o Grandão da Cadeira!',
+    enemies: { esposa: 6, sogra: 2, vizinha: 2, filho: 2 },
+    spawnInterval: 2.6,
+  },
+  {
+    waveNumber: 7,
+    title: 'Reunião de Família',
+    subtitle: 'Esposas, amantes, vizinhas, sogras e filhos na pista!',
+    enemies: { esposa: 7, amante: 3, sogra: 2, vizinha: 2, filho: 2 },
+    spawnInterval: 2.45,
+  },
+  {
+    waveNumber: 8,
+    title: 'Hora do Jantar Atrasada',
+    subtitle: 'A Aquela Breja esquentou e a pressão aumentou.',
+    enemies: { esposa: 7, amante: 4, sogra: 3, vizinha: 2, filho: 3 },
+    spawnInterval: 2.35,
+  },
+  {
+    waveNumber: 9,
+    title: 'Mega Caravana!',
+    subtitle: 'Um pelotão de esposas e filhos marchando juntos!',
+    enemies: { esposa: 9, amante: 4, sogra: 3, vizinha: 3, filho: 3 },
+    spawnInterval: 2.25,
+    caravanaCount: 4,
+  },
+  {
+    waveNumber: 10,
+    title: 'CHEFE: A SÍNDICA DO PRÉDIO!',
+    subtitle: 'Veio aplicar multa de barulho no boteco!',
+    enemies: { chefe: 1, esposa: 5, amante: 3, sogra: 2, vizinha: 2 },
+    spawnInterval: 2.2,
+    isBossWave: true,
+    bossInfo: {
+      name: 'A Síndica do Prédio',
+      hp: 1650,
+      speed: 0.2,
+      tintHex: 0x0f766e,
+      arrivalBanner: 'A SÍNDICA VEIO MULTAR O BOTECO!',
+    },
+  },
+  {
+    waveNumber: 11,
+    title: 'Operação Pega-Pai',
+    subtitle: 'Todos os corredores pressionados ao mesmo tempo.',
+    enemies: { esposa: 9, amante: 5, sogra: 4, vizinha: 3, filho: 4 },
+    spawnInterval: 2.1,
+    caravanaCount: 4,
+  },
+  {
+    waveNumber: 12,
+    title: 'Sogras em Dobro',
+    subtitle: 'Cinco sogras testando as cadeiras amarelas!',
+    enemies: { esposa: 10, amante: 6, sogra: 5, vizinha: 4, filho: 4 },
+    spawnInterval: 2.0,
+  },
+  {
+    waveNumber: 13,
+    title: 'Fofoca no Portão',
+    subtitle: 'Vizinhas e filhos acelerando pelos cantos.',
+    enemies: { esposa: 11, amante: 6, sogra: 5, vizinha: 5, filho: 4 },
+    spawnInterval: 1.9,
+    caravanaCount: 4,
+  },
+  {
+    waveNumber: 14,
+    title: 'Pressão Máxima!',
+    subtitle: 'Prepare as poças de cerveja e os trabucos!',
+    enemies: { esposa: 12, amante: 7, sogra: 6, vizinha: 5, filho: 5 },
+    spawnInterval: 1.8,
+    caravanaCount: 5,
+  },
+  {
+    waveNumber: 15,
+    title: 'CHEFE: A SOGRA SUPREMA!',
+    subtitle: 'Com a maior bolsa do bairro inteiro!',
+    enemies: { chefe: 1, esposa: 6, amante: 4, sogra: 3, vizinha: 3, filho: 2 },
+    spawnInterval: 1.9,
+    isBossWave: true,
+    bossInfo: {
+      name: 'A Sogra Suprema',
+      hp: 2250,
+      speed: 0.17,
+      tintHex: 0x0d9488,
+      arrivalBanner: 'A SOGRA SUPREMA CHEGOU! SEGURA AS CADEIRAS!',
+    },
+  },
+  {
+    waveNumber: 16,
+    title: 'Segundo Tempo Quente',
+    subtitle: 'Mais garçons não voltam, só os bêbados seguram!',
+    enemies: { esposa: 12, amante: 8, sogra: 6, vizinha: 5, filho: 5 },
+    spawnInterval: 1.75,
+  },
+  {
+    waveNumber: 17,
+    title: 'Blitz do Bairro',
+    subtitle: 'Caravana acelerada pelos cinco corredores!',
+    enemies: { esposa: 13, amante: 8, sogra: 6, vizinha: 6, filho: 6 },
+    spawnInterval: 1.7,
+    caravanaCount: 5,
+  },
+  {
+    waveNumber: 18,
+    title: 'Churrasco Ameaçado',
+    subtitle: 'Segure as sogras antes que apaguem a brasa!',
+    enemies: { esposa: 14, amante: 8, sogra: 7, vizinha: 6, filho: 6 },
+    spawnInterval: 1.65,
+  },
+  {
+    waveNumber: 19,
+    title: 'Véspera de Pensão',
+    subtitle: 'Uma multidão furiosa na porta da Aquela Breja!',
+    enemies: { esposa: 15, amante: 9, sogra: 7, vizinha: 6, filho: 7 },
+    spawnInterval: 1.6,
+    caravanaCount: 5,
+  },
+  {
+    waveNumber: 20,
+    title: 'CHEFE: A EX-MULHER FURIOSA!',
+    subtitle: 'Veio cobrar a pensão atrasada no balcão!',
+    enemies: { chefe: 1, esposa: 7, amante: 5, sogra: 3, vizinha: 4, filho: 3 },
+    spawnInterval: 1.7,
+    isBossWave: true,
+    bossInfo: {
+      name: 'A Ex-Mulher Furiosa',
+      hp: 2900,
+      speed: 0.22,
+      tintHex: 0xbe123c,
+      arrivalBanner: 'A EX-MULHER APARECEU! CORRAM PRO BALCÃO!',
+    },
+  },
+  {
+    waveNumber: 21,
+    title: 'Reta Final da Madrugada',
+    subtitle: 'Ninguém dorme enquanto houver chope!',
+    enemies: { esposa: 15, amante: 9, sogra: 8, vizinha: 7, filho: 7 },
+    spawnInterval: 1.55,
+  },
+  {
+    waveNumber: 22,
+    title: 'Arrastão das Vizinhas',
+    subtitle: 'Fofoca correndo rápido em todas as faixas!',
+    enemies: { esposa: 16, amante: 10, sogra: 8, vizinha: 8, filho: 7 },
+    spawnInterval: 1.5,
+    caravanaCount: 6,
+  },
+  {
+    waveNumber: 23,
+    title: 'Sogras Blindadas',
+    subtitle: 'Melhore seus bêbados para o Nível 3!',
+    enemies: { esposa: 16, amante: 10, sogra: 9, vizinha: 8, filho: 8 },
+    spawnInterval: 1.45,
+  },
+  {
+    waveNumber: 24,
+    title: 'Caravana da Virada',
+    subtitle: 'Quase na reta dos últimos chefões!',
+    enemies: { esposa: 18, amante: 11, sogra: 9, vizinha: 8, filho: 8 },
+    spawnInterval: 1.4,
+    caravanaCount: 6,
+  },
+  {
+    waveNumber: 25,
+    title: 'CHEFE: A PRESIDENTE DO CLUBE!',
+    subtitle: 'Líder do sindicato das esposas do bairro!',
+    enemies: { chefe: 1, esposa: 8, amante: 6, sogra: 4, vizinha: 4, filho: 4 },
+    spawnInterval: 1.5,
+    isBossWave: true,
+    bossInfo: {
+      name: 'A Presidente do Clube',
+      hp: 3600,
+      speed: 0.19,
+      tintHex: 0xb45309,
+      arrivalBanner: 'A PRESIDENTE DO CLUBE DAS ESPOSAS INVADIU!',
+    },
+  },
+  {
+    waveNumber: 26,
+    title: 'Tempestade no Boteco',
+    subtitle: 'Tudo ou nada pela última rodada!',
+    enemies: { esposa: 18, amante: 11, sogra: 10, vizinha: 9, filho: 9 },
+    spawnInterval: 1.35,
+  },
+  {
+    waveNumber: 27,
+    title: 'Invasão Total',
+    subtitle: 'Caravana gigantesca marchando sem parar!',
+    enemies: { esposa: 19, amante: 12, sogra: 10, vizinha: 9, filho: 9 },
+    spawnInterval: 1.3,
+    caravanaCount: 6,
+  },
+  {
+    waveNumber: 28,
+    title: 'Últimos Enforcements',
+    subtitle: 'Mantenha todas as 5 linhas fechadas!',
+    enemies: { esposa: 20, amante: 12, sogra: 11, vizinha: 10, filho: 10 },
+    spawnInterval: 1.28,
+  },
+  {
+    waveNumber: 29,
+    title: 'Silêncio Antes da Patroa',
+    subtitle: 'A maior onda comum antes da chefe final!',
+    enemies: { esposa: 21, amante: 13, sogra: 11, vizinha: 10, filho: 10 },
+    spawnInterval: 1.25,
+    caravanaCount: 7,
+  },
+  {
+    waveNumber: 30,
+    title: 'CHEFE FINAL: A MULHER DO DONO!',
+    subtitle: 'A dona do boteco veio fechar as portas de vez!',
+    enemies: { chefe: 1, esposa: 10, amante: 7, sogra: 5, vizinha: 5, filho: 5 },
+    spawnInterval: 1.35,
+    isBossWave: true,
+    bossInfo: {
+      name: 'A Mulher do Dono',
+      hp: 4600,
+      speed: 0.18,
+      tintHex: 0xb91c1c,
+      arrivalBanner: 'A MULHER DO DONO CHEGOU! TODO MUNDO PRA DENTRO!',
+      isFinalBoss: true,
+    },
+  },
+];
+
+export const TOTAL_WAVES = WAVES_CONFIG.length;

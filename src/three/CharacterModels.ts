@@ -1,0 +1,1254 @@
+import * as THREE from 'three';
+import type { EnemyType } from '../config/enemiesConfig';
+import type { HelperType } from '../config/helpersConfig';
+import type { ProjectileKind } from '../game/types';
+
+export interface CharacterRig {
+  root: THREE.Group;
+  body: THREE.Group;
+  head: THREE.Group;
+  leftArm: THREE.Group;
+  rightArm: THREE.Group;
+  leftLeg: THREE.Group;
+  rightLeg: THREE.Group;
+  prop: THREE.Group;
+  levelBadge?: THREE.Group;
+  stunStars?: THREE.Group;
+  bossAura?: THREE.Mesh;
+  hpBarBg?: THREE.Mesh;
+  hpBarFill?: THREE.Mesh;
+  flashMeshes: THREE.Mesh[];
+  baseColors: Map<THREE.Mesh, number>;
+}
+
+const faceTextureCache = new Map<string, THREE.CanvasTexture>();
+
+type FaceVariant =
+  | 'bebum'
+  | 'mustache_bebum'
+  | 'trabuco_bebum'
+  | 'grandao'
+  | 'owner'
+  | 'friend'
+  | 'esposa'
+  | 'amante'
+  | 'sogra'
+  | 'vizinha'
+  | 'filho'
+  | 'chefe';
+
+function createFaceTexture(variant: FaceVariant, skinColor: string): THREE.CanvasTexture {
+  const key = `${variant}_${skinColor}`;
+  const cached = faceTextureCache.get(key);
+  if (cached) return cached;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d')!;
+
+  ctx.fillStyle = skinColor;
+  ctx.fillRect(0, 0, 256, 256);
+
+  // Rosy/tipsy cheeks
+  ctx.fillStyle =
+    variant === 'bebum' || variant === 'mustache_bebum' || variant === 'trabuco_bebum'
+      ? 'rgba(239, 68, 68, 0.42)'
+      : 'rgba(235, 110, 110, 0.3)';
+  ctx.beginPath();
+  ctx.arc(103, 144, 7.5, 0, Math.PI * 2);
+  ctx.arc(153, 144, 7.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  if (variant === 'amante') {
+    ctx.fillStyle = '#111827';
+    ctx.beginPath();
+    ctx.roundRect(97, 114, 26, 16, 4);
+    ctx.roundRect(133, 114, 26, 16, 4);
+    ctx.fill();
+    ctx.fillRect(122, 119, 12, 4);
+    ctx.fillStyle = 'rgba(255,255,255,0.48)';
+    ctx.fillRect(101, 117, 9, 3);
+    ctx.fillRect(137, 117, 9, 3);
+  } else {
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.ellipse(112, 123, 8, 9.5, 0, 0, Math.PI * 2);
+    ctx.ellipse(144, 123, 8, 9.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#1f2937';
+    ctx.beginPath();
+    ctx.arc(113, 124, 4.2, 0, Math.PI * 2);
+    ctx.arc(145, 124, 4.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(114.5, 122.5, 1.6, 0, Math.PI * 2);
+    ctx.arc(146.5, 122.5, 1.6, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.strokeStyle = variant === 'sogra' ? '#9ca3af' : '#1f2937';
+  ctx.lineWidth = 3.8;
+  ctx.lineCap = 'round';
+  if (variant === 'esposa' || variant === 'sogra' || variant === 'chefe' || variant === 'grandao') {
+    ctx.beginPath();
+    ctx.moveTo(101, 108);
+    ctx.lineTo(120, 114);
+    ctx.moveTo(155, 108);
+    ctx.lineTo(136, 114);
+    ctx.stroke();
+  } else if (variant === 'owner' || variant === 'vizinha') {
+    ctx.beginPath();
+    ctx.moveTo(102, 111);
+    ctx.lineTo(119, 107);
+    ctx.moveTo(154, 111);
+    ctx.lineTo(137, 107);
+    ctx.stroke();
+  } else {
+    ctx.beginPath();
+    ctx.moveTo(102, 110);
+    ctx.lineTo(120, 110);
+    ctx.moveTo(136, 110);
+    ctx.lineTo(154, 110);
+    ctx.stroke();
+  }
+
+  if (variant === 'sogra') {
+    ctx.strokeStyle = '#d97706';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.arc(112, 124, 10.5, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(144, 124, 10.5, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(122.5, 124);
+    ctx.lineTo(133.5, 124);
+    ctx.stroke();
+  }
+
+  if (variant === 'mustache_bebum' || variant === 'owner' || variant === 'trabuco_bebum') {
+    ctx.fillStyle = variant === 'owner' ? '#6b7280' : '#292524';
+    ctx.beginPath();
+    ctx.ellipse(119, 145, 11, 5, -0.15, 0, Math.PI * 2);
+    ctx.ellipse(137, 145, 11, 5, 0.15, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  if (variant === 'bebum' || variant === 'mustache_bebum' || variant === 'friend') {
+    ctx.strokeStyle = '#7c2d12';
+    ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    ctx.arc(128, 150, 10.5, 0.15, Math.PI - 0.15);
+    ctx.stroke();
+  } else if (variant === 'trabuco_bebum' || variant === 'grandao' || variant === 'filho') {
+    ctx.strokeStyle = '#1f2937';
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.moveTo(116, 155);
+    ctx.lineTo(140, 153);
+    ctx.stroke();
+  } else if (variant === 'chefe') {
+    ctx.fillStyle = '#b91c1c';
+    ctx.beginPath();
+    ctx.ellipse(128, 155, 10.5, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(120, 151, 16, 3);
+  } else if (variant === 'amante' || variant === 'vizinha') {
+    ctx.fillStyle = variant === 'vizinha' ? '#ea580c' : '#be185d';
+    ctx.beginPath();
+    ctx.ellipse(128, 153, 8.5, 4.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    ctx.strokeStyle = variant === 'esposa' ? '#be123c' : '#7c2d12';
+    ctx.lineWidth = 3.4;
+    ctx.beginPath();
+    ctx.arc(128, 162, 10.5, Math.PI + 0.3, -0.3);
+    ctx.stroke();
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  faceTextureCache.set(key, tex);
+  return tex;
+}
+
+function registerFlashMesh(rig: CharacterRig, mesh: THREE.Mesh, color: number): THREE.Mesh {
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  rig.flashMeshes.push(mesh);
+  rig.baseColors.set(mesh, color);
+  return mesh;
+}
+
+function createCartoonMat(
+  color: number,
+  roughness = 0.55,
+  metalness = 0.05
+): THREE.MeshStandardMaterial {
+  return new THREE.MeshStandardMaterial({ color, roughness, metalness });
+}
+
+function createLimb(
+  color: number,
+  radius: number,
+  length: number,
+  handOrShoeColor: number,
+  rig: CharacterRig
+): THREE.Group {
+  const pivot = new THREE.Group();
+  const sleeve = registerFlashMesh(
+    rig,
+    new THREE.Mesh(new THREE.CapsuleGeometry(radius, length, 6, 10), createCartoonMat(color)),
+    color
+  );
+  sleeve.position.y = -length * 0.5;
+  pivot.add(sleeve);
+
+  const tip = registerFlashMesh(
+    rig,
+    new THREE.Mesh(
+      new THREE.SphereGeometry(radius * 1.15, 10, 10),
+      createCartoonMat(handOrShoeColor)
+    ),
+    handOrShoeColor
+  );
+  tip.position.y = -length - radius * 0.3;
+  pivot.add(tip);
+  return pivot;
+}
+
+function attachHpBar(rig: CharacterRig, yOffset: number, width = 0.92): void {
+  const bgMat = new THREE.MeshBasicMaterial({ color: 0x111827, side: THREE.DoubleSide });
+  const bg = new THREE.Mesh(new THREE.PlaneGeometry(width, 0.12), bgMat);
+  bg.position.set(0, yOffset, 0);
+  bg.visible = false;
+  rig.root.add(bg);
+
+  const fillMat = new THREE.MeshBasicMaterial({ color: 0x22c55e, side: THREE.DoubleSide });
+  const fill = new THREE.Mesh(new THREE.PlaneGeometry(width - 0.05, 0.075), fillMat);
+  fill.position.set(0, yOffset, 0.008);
+  fill.visible = false;
+  rig.root.add(fill);
+
+  rig.hpBarBg = bg;
+  rig.hpBarFill = fill;
+}
+
+function createLevelBadge(): THREE.Group {
+  const group = new THREE.Group();
+  const ringMat = new THREE.MeshBasicMaterial({
+    color: 0xfacc15,
+    transparent: true,
+    opacity: 0.85,
+    side: THREE.DoubleSide,
+  });
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.46, 0.56, 24), ringMat);
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.y = 0.025;
+  ring.name = 'levelRing';
+  group.add(ring);
+
+  for (let i = 0; i < 3; i++) {
+    const star = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.08, 0),
+      new THREE.MeshStandardMaterial({
+        color: 0xfde047,
+        emissive: 0xf59e0b,
+        emissiveIntensity: 0.5,
+      })
+    );
+    star.name = `star_${i}`;
+    star.position.set((i - 1) * 0.2, 1.82, 0);
+    star.visible = false;
+    group.add(star);
+  }
+
+  return group;
+}
+
+function createStunStars(): THREE.Group {
+  const group = new THREE.Group();
+  group.position.y = 1.62;
+  for (let i = 0; i < 3; i++) {
+    const angle = (i / 3) * Math.PI * 2;
+    const star = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.075, 0),
+      new THREE.MeshStandardMaterial({
+        color: 0x38bdf8,
+        emissive: 0x0284c7,
+        emissiveIntensity: 0.7,
+      })
+    );
+    star.position.set(Math.cos(angle) * 0.3, 0, Math.sin(angle) * 0.3);
+    group.add(star);
+  }
+  group.visible = false;
+  return group;
+}
+
+type HatStyle =
+  | 'cap'
+  | 'none'
+  | 'bandana'
+  | 'canCrown'
+  | 'bald'
+  | 'bun'
+  | 'sleek'
+  | 'sograBun'
+  | 'curlers'
+  | 'bossHair';
+
+function buildHead(
+  skinColor: number,
+  faceTex: THREE.CanvasTexture,
+  hairColor: number,
+  rig: CharacterRig,
+  hatType: HatStyle
+): THREE.Group {
+  const head = new THREE.Group();
+
+  const skullMat = new THREE.MeshStandardMaterial({
+    map: faceTex,
+    roughness: 0.65,
+  });
+  const skull = registerFlashMesh(
+    rig,
+    new THREE.Mesh(new THREE.SphereGeometry(0.24, 18, 16), skullMat),
+    0xffffff
+  );
+  skull.rotation.y = -Math.PI / 2;
+  head.add(skull);
+
+  const noseColor =
+    hatType === 'bald' || hatType === 'bandana' ? 0xe07a5f : skinColor;
+  const nose = registerFlashMesh(
+    rig,
+    new THREE.Mesh(new THREE.SphereGeometry(0.058, 10, 10), createCartoonMat(noseColor)),
+    noseColor
+  );
+  nose.position.set(0, -0.02, 0.23);
+  head.add(nose);
+
+  if (hatType === 'cap') {
+    const crown = registerFlashMesh(
+      rig,
+      new THREE.Mesh(
+        new THREE.SphereGeometry(0.25, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.55),
+        createCartoonMat(hairColor)
+      ),
+      hairColor
+    );
+    crown.position.y = 0.03;
+    head.add(crown);
+
+    const visor = registerFlashMesh(
+      rig,
+      new THREE.Mesh(
+        new THREE.CylinderGeometry(0.22, 0.22, 0.04, 14, 1, false, -0.9, 1.8),
+        createCartoonMat(hairColor)
+      ),
+      hairColor
+    );
+    visor.position.set(0, 0.06, 0.14);
+    head.add(visor);
+  } else if (hatType === 'bandana') {
+    const band = registerFlashMesh(
+      rig,
+      new THREE.Mesh(
+        new THREE.CylinderGeometry(0.245, 0.245, 0.13, 14),
+        createCartoonMat(hairColor)
+      ),
+      hairColor
+    );
+    band.position.y = 0.12;
+    head.add(band);
+  } else if (hatType === 'canCrown') {
+    const hair = registerFlashMesh(
+      rig,
+      new THREE.Mesh(
+        new THREE.SphereGeometry(0.248, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.5),
+        createCartoonMat(hairColor)
+      ),
+      hairColor
+    );
+    hair.position.y = 0.03;
+    head.add(hair);
+
+    const crownRing = registerFlashMesh(
+      rig,
+      new THREE.Mesh(
+        new THREE.CylinderGeometry(0.2, 0.17, 0.16, 6),
+        createCartoonMat(0xfacc15, 0.25, 0.7)
+      ),
+      0xfacc15
+    );
+    crownRing.position.y = 0.28;
+    head.add(crownRing);
+  } else if (hatType === 'bald') {
+    // Fringe of grey hair on sides/back
+    const fringe = registerFlashMesh(
+      rig,
+      new THREE.Mesh(
+        new THREE.TorusGeometry(0.21, 0.055, 8, 16, Math.PI * 1.2),
+        createCartoonMat(0xd1d5db)
+      ),
+      0xd1d5db
+    );
+    fringe.rotation.x = Math.PI / 2;
+    fringe.rotation.z = Math.PI * 0.4;
+    fringe.position.y = 0.02;
+    head.add(fringe);
+  } else if (hatType === 'none') {
+    const hair = registerFlashMesh(
+      rig,
+      new THREE.Mesh(
+        new THREE.SphereGeometry(0.248, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.52),
+        createCartoonMat(hairColor)
+      ),
+      hairColor
+    );
+    hair.position.y = 0.03;
+    hair.rotation.x = -0.25;
+    head.add(hair);
+  } else if (hatType === 'bun' || hatType === 'sograBun') {
+    const hairCap = registerFlashMesh(
+      rig,
+      new THREE.Mesh(
+        new THREE.SphereGeometry(0.252, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.58),
+        createCartoonMat(hairColor)
+      ),
+      hairColor
+    );
+    hairCap.position.y = 0.03;
+    hairCap.rotation.x = -0.22;
+    head.add(hairCap);
+
+    const bun = registerFlashMesh(
+      rig,
+      new THREE.Mesh(
+        new THREE.SphereGeometry(hatType === 'sograBun' ? 0.14 : 0.11, 12, 12),
+        createCartoonMat(hairColor)
+      ),
+      hairColor
+    );
+    bun.position.set(0, 0.14, -0.22);
+    head.add(bun);
+  } else if (hatType === 'curlers') {
+    const hairCap = registerFlashMesh(
+      rig,
+      new THREE.Mesh(
+        new THREE.SphereGeometry(0.25, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.56),
+        createCartoonMat(hairColor)
+      ),
+      hairColor
+    );
+    hairCap.position.y = 0.03;
+    head.add(hairCap);
+
+    for (const [cx, cy, cz] of [
+      [-0.18, 0.2, 0.04],
+      [0.18, 0.2, 0.04],
+      [0, 0.26, -0.02],
+      [-0.14, 0.18, -0.15],
+      [0.14, 0.18, -0.15],
+    ]) {
+      const curler = registerFlashMesh(
+        rig,
+        new THREE.Mesh(
+          new THREE.CylinderGeometry(0.055, 0.055, 0.12, 8),
+          createCartoonMat(0xf472b6)
+        ),
+        0xf472b6
+      );
+      curler.rotation.z = Math.PI / 2;
+      curler.position.set(cx, cy, cz);
+      head.add(curler);
+    }
+  } else if (hatType === 'sleek') {
+    const hairTop = registerFlashMesh(
+      rig,
+      new THREE.Mesh(
+        new THREE.SphereGeometry(0.255, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.62),
+        createCartoonMat(hairColor)
+      ),
+      hairColor
+    );
+    hairTop.position.y = 0.03;
+    hairTop.rotation.x = -0.28;
+    head.add(hairTop);
+
+    const backFlow = registerFlashMesh(
+      rig,
+      new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.36, 10), createCartoonMat(hairColor)),
+      hairColor
+    );
+    backFlow.position.set(0, -0.05, -0.18);
+    backFlow.rotation.x = 0.2;
+    head.add(backFlow);
+  } else if (hatType === 'bossHair') {
+    const bouffant = registerFlashMesh(
+      rig,
+      new THREE.Mesh(new THREE.SphereGeometry(0.29, 16, 14), createCartoonMat(hairColor)),
+      hairColor
+    );
+    bouffant.scale.set(1.05, 1.25, 1.05);
+    bouffant.position.set(0, 0.14, -0.06);
+    head.add(bouffant);
+
+    for (const side of [-1, 1]) {
+      const earring = registerFlashMesh(
+        rig,
+        new THREE.Mesh(
+          new THREE.TorusGeometry(0.055, 0.015, 8, 14),
+          createCartoonMat(0xfacc15, 0.25, 0.8)
+        ),
+        0xfacc15
+      );
+      earring.position.set(side * 0.25, -0.06, 0.02);
+      earring.rotation.y = Math.PI / 2;
+      head.add(earring);
+    }
+  }
+
+  return head;
+}
+
+export function createHelperModel(type: HelperType): CharacterRig {
+  const root = new THREE.Group();
+  const body = new THREE.Group();
+  root.add(body);
+
+  const rig: CharacterRig = {
+    root,
+    body,
+    head: new THREE.Group(),
+    leftArm: new THREE.Group(),
+    rightArm: new THREE.Group(),
+    leftLeg: new THREE.Group(),
+    rightLeg: new THREE.Group(),
+    prop: new THREE.Group(),
+    flashMeshes: [],
+    baseColors: new Map(),
+  };
+
+  body.rotation.y = Math.PI / 2;
+
+  const skinColor = type === 'cadeira' ? 0xc68642 : 0xf1c27d;
+  const skinHexStr = type === 'cadeira' ? '#c68642' : '#f1c27d';
+  const pantsColor =
+    type === 'cadeira' ? 0x1e293b : type === 'copo' ? 0x334155 : 0x1d4ed8;
+  const shirtColor =
+    type === 'garrafa'
+      ? 0xf59e0b
+      : type === 'pedrada'
+      ? 0xe2e8f0
+      : type === 'trabuco'
+      ? 0x7c2d12
+      : type === 'latinha'
+      ? 0xfacc15
+      : type === 'cadeira'
+      ? 0xdc2626
+      : 0x0ea5e9;
+
+  // Legs
+  rig.leftLeg = createLimb(pantsColor, 0.08, 0.26, 0x451a03, rig);
+  rig.leftLeg.position.set(-0.12, 0.42, 0);
+  rig.rightLeg = createLimb(pantsColor, 0.08, 0.26, 0x451a03, rig);
+  rig.rightLeg.position.set(0.12, 0.42, 0);
+  body.add(rig.leftLeg, rig.rightLeg);
+
+  // Torso (Grandão is broader, Pedrada & Copo have beer belly!)
+  const torsoRadiusTop = type === 'cadeira' ? 0.32 : 0.23;
+  const torsoRadiusBottom =
+    type === 'pedrada' || type === 'copo' ? 0.31 : type === 'cadeira' ? 0.28 : 0.25;
+  const torso = registerFlashMesh(
+    rig,
+    new THREE.Mesh(
+      new THREE.CylinderGeometry(torsoRadiusTop, torsoRadiusBottom, 0.56, 14),
+      createCartoonMat(shirtColor)
+    ),
+    shirtColor
+  );
+  torso.position.y = 0.72;
+  body.add(torso);
+
+  // Suspenders on Véio do Copo
+  if (type === 'copo') {
+    for (const sx of [-0.12, 0.12]) {
+      const strap = registerFlashMesh(
+        rig,
+        new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.52, 0.04), createCartoonMat(0x78350f)),
+        0x78350f
+      );
+      strap.position.set(sx, 0.74, 0.24);
+      body.add(strap);
+    }
+  }
+
+  // Arms
+  const armColor = type === 'pedrada' || type === 'cadeira' ? skinColor : shirtColor;
+  const armRadius = type === 'cadeira' ? 0.095 : 0.07;
+  rig.leftArm = createLimb(armColor, armRadius, 0.28, skinColor, rig);
+  rig.leftArm.position.set(type === 'cadeira' ? -0.36 : -0.28, 0.94, 0);
+  rig.rightArm = createLimb(armColor, armRadius, 0.28, skinColor, rig);
+  rig.rightArm.position.set(type === 'cadeira' ? 0.36 : 0.28, 0.94, 0);
+  body.add(rig.leftArm, rig.rightArm);
+
+  // Head
+  const faceVar: FaceVariant =
+    type === 'pedrada' || type === 'copo'
+      ? 'mustache_bebum'
+      : type === 'trabuco'
+      ? 'trabuco_bebum'
+      : type === 'cadeira'
+      ? 'grandao'
+      : 'bebum';
+  const hatStyle: HatStyle =
+    type === 'garrafa'
+      ? 'cap'
+      : type === 'trabuco'
+      ? 'bandana'
+      : type === 'latinha'
+      ? 'canCrown'
+      : type === 'copo'
+      ? 'bald'
+      : 'none';
+  const hatColor =
+    type === 'garrafa'
+      ? 0x16a34a
+      : type === 'trabuco'
+      ? 0xdc2626
+      : 0x292524;
+
+  rig.head = buildHead(skinColor, createFaceTexture(faceVar, skinHexStr), hatColor, rig, hatStyle);
+  rig.head.position.set(0, 1.24, 0);
+  body.add(rig.head);
+
+  // Signature Props per Bebum
+  if (type === 'garrafa') {
+    const bottle = registerFlashMesh(
+      rig,
+      new THREE.Mesh(
+        new THREE.CylinderGeometry(0.036, 0.06, 0.32, 10),
+        createCartoonMat(0x16a34a, 0.2, 0.1)
+      ),
+      0x16a34a
+    );
+    bottle.position.set(0, -0.32, 0.14);
+    bottle.rotation.x = Math.PI / 3;
+    rig.rightArm.add(bottle);
+    rig.rightArm.rotation.x = -0.75;
+  } else if (type === 'pedrada') {
+    const rock = registerFlashMesh(
+      rig,
+      new THREE.Mesh(
+        new THREE.DodecahedronGeometry(0.18, 0),
+        createCartoonMat(0x94a3b8, 0.85)
+      ),
+      0x94a3b8
+    );
+    rock.position.set(0, -0.34, 0.12);
+    rig.rightArm.add(rock);
+    rig.rightArm.rotation.x = -0.85;
+  } else if (type === 'trabuco') {
+    // Exaggerated cartoon wooden blunderbuss with flared brass bell (no realism/gore)
+    const gun = new THREE.Group();
+    const stock = registerFlashMesh(
+      rig,
+      new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.14, 0.42), createCartoonMat(0x78350f)),
+      0x78350f
+    );
+    const barrel = registerFlashMesh(
+      rig,
+      new THREE.Mesh(
+        new THREE.CylinderGeometry(0.13, 0.06, 0.45, 10),
+        createCartoonMat(0xd97706, 0.3, 0.7)
+      ),
+      0xd97706
+    );
+    barrel.rotation.x = Math.PI / 2;
+    barrel.position.set(0, 0.03, 0.35);
+    gun.add(stock, barrel);
+    gun.position.set(-0.08, -0.25, 0.18);
+    rig.rightArm.add(gun);
+    rig.rightArm.rotation.x = -0.9;
+    rig.leftArm.rotation.x = -0.75;
+  } else if (type === 'latinha') {
+    for (const arm of [rig.leftArm, rig.rightArm]) {
+      const can = registerFlashMesh(
+        rig,
+        new THREE.Mesh(
+          new THREE.CylinderGeometry(0.055, 0.055, 0.18, 12),
+          createCartoonMat(0xef4444, 0.25, 0.7)
+        ),
+        0xef4444
+      );
+      can.position.set(0, -0.3, 0.1);
+      arm.add(can);
+      arm.rotation.x = -0.75;
+    }
+  } else if (type === 'cadeira') {
+    // Detailed 3D yellow plastic boteco chair held like a shield/club!
+    const chair = new THREE.Group();
+    const seat = registerFlashMesh(
+      rig,
+      new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.06, 0.44), createCartoonMat(0xfacc15, 0.35)),
+      0xfacc15
+    );
+    const back = registerFlashMesh(
+      rig,
+      new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.44, 0.06), createCartoonMat(0xfacc15, 0.35)),
+      0xfacc15
+    );
+    back.position.set(0, 0.24, -0.18);
+    chair.add(seat, back);
+    for (const lx of [-0.18, 0.18]) {
+      for (const lz of [-0.16, 0.16]) {
+        const leg = registerFlashMesh(
+          rig,
+          new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.02, 0.32, 6), createCartoonMat(0xfacc15)),
+          0xfacc15
+        );
+        leg.position.set(lx, -0.18, lz);
+        chair.add(leg);
+      }
+    }
+    chair.rotation.x = Math.PI / 2;
+    chair.position.set(0, 0.85, 0.42);
+    rig.prop.add(chair);
+    rig.leftArm.rotation.x = -1.0;
+    rig.rightArm.rotation.x = -1.0;
+    body.scale.setScalar(1.1);
+  } else if (type === 'copo') {
+    // Oversized foaming beer mug held in right hand
+    const mug = registerFlashMesh(
+      rig,
+      new THREE.Mesh(
+        new THREE.CylinderGeometry(0.11, 0.095, 0.28, 12),
+        createCartoonMat(0xf59e0b, 0.2)
+      ),
+      0xf59e0b
+    );
+    mug.position.set(0, -0.28, 0.16);
+    const foam = registerFlashMesh(
+      rig,
+      new THREE.Mesh(
+        new THREE.SphereGeometry(0.12, 10, 8),
+        createCartoonMat(0xffffff, 0.8)
+      ),
+      0xffffff
+    );
+    foam.scale.set(1, 0.65, 1);
+    foam.position.set(0, -0.12, 0.16);
+    rig.rightArm.add(mug, foam);
+    rig.rightArm.rotation.x = -0.8;
+  }
+
+  body.add(rig.prop);
+
+  const badge = createLevelBadge();
+  rig.levelBadge = badge;
+  root.add(badge);
+
+  const stunStars = createStunStars();
+  rig.stunStars = stunStars;
+  root.add(stunStars);
+
+  attachHpBar(rig, 1.98, 0.85);
+  return rig;
+}
+
+export function createEnemyModel(type: EnemyType): CharacterRig {
+  const root = new THREE.Group();
+  const body = new THREE.Group();
+  root.add(body);
+
+  const rig: CharacterRig = {
+    root,
+    body,
+    head: new THREE.Group(),
+    leftArm: new THREE.Group(),
+    rightArm: new THREE.Group(),
+    leftLeg: new THREE.Group(),
+    rightLeg: new THREE.Group(),
+    prop: new THREE.Group(),
+    flashMeshes: [],
+    baseColors: new Map(),
+  };
+
+  body.rotation.y = -Math.PI / 2;
+
+  const skinColor = type === 'sogra' ? 0xf5d0b5 : 0xf1c27d;
+  const skinHex = type === 'sogra' ? '#f5d0b5' : '#f1c27d';
+
+  const dressColor =
+    type === 'esposa'
+      ? 0xf43f5e
+      : type === 'amante'
+      ? 0xc026d3
+      : type === 'sogra'
+      ? 0x0d9488
+      : type === 'vizinha'
+      ? 0xf59e0b
+      : type === 'filho'
+      ? 0x2563eb
+      : 0xb91c1c;
+
+  const hairColor =
+    type === 'esposa'
+      ? 0x451a03
+      : type === 'amante'
+      ? 0x18181b
+      : type === 'sogra'
+      ? 0xd1d5db
+      : type === 'vizinha'
+      ? 0x78350f
+      : type === 'filho'
+      ? 0xdc2626
+      : 0x27272a;
+
+  if (type === 'filho') {
+    // 18-year-old son: blue jeans, white sneakers, blue hoodie, backwards red cap, phone/car keys!
+    rig.leftLeg = createLimb(0x1e293b, 0.075, 0.27, 0xf8fafc, rig);
+    rig.leftLeg.position.set(-0.11, 0.44, 0);
+    rig.rightLeg = createLimb(0x1e293b, 0.075, 0.27, 0xf8fafc, rig);
+    rig.rightLeg.position.set(0.11, 0.44, 0);
+    body.add(rig.leftLeg, rig.rightLeg);
+
+    const hoodie = registerFlashMesh(
+      rig,
+      new THREE.Mesh(
+        new THREE.CylinderGeometry(0.22, 0.24, 0.56, 14),
+        createCartoonMat(0x2563eb)
+      ),
+      0x2563eb
+    );
+    hoodie.position.y = 0.72;
+    body.add(hoodie);
+
+    const hoodCollar = registerFlashMesh(
+      rig,
+      new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.06, 8, 14), createCartoonMat(0x1d4ed8)),
+      0x1d4ed8
+    );
+    hoodCollar.rotation.x = Math.PI / 2;
+    hoodCollar.position.y = 1.0;
+    body.add(hoodCollar);
+  } else {
+    rig.leftLeg = createLimb(skinColor, 0.068, 0.25, 0x111827, rig);
+    rig.leftLeg.position.set(-0.11, 0.42, 0);
+    rig.rightLeg = createLimb(skinColor, 0.068, 0.25, 0x111827, rig);
+    rig.rightLeg.position.set(0.11, 0.42, 0);
+    body.add(rig.leftLeg, rig.rightLeg);
+
+    const skirtBottom = type === 'sogra' ? 0.36 : type === 'chefe' ? 0.38 : 0.29;
+    const skirt = registerFlashMesh(
+      rig,
+      new THREE.Mesh(
+        new THREE.CylinderGeometry(0.19, skirtBottom, 0.46, 14),
+        createCartoonMat(dressColor)
+      ),
+      dressColor
+    );
+    skirt.position.y = 0.56;
+    body.add(skirt);
+
+    const topWidth = type === 'sogra' || type === 'chefe' ? 0.25 : 0.19;
+    const top = registerFlashMesh(
+      rig,
+      new THREE.Mesh(
+        new THREE.CylinderGeometry(topWidth, 0.21, 0.34, 14),
+        createCartoonMat(type === 'chefe' ? 0x991b1b : dressColor)
+      ),
+      type === 'chefe' ? 0x991b1b : dressColor
+    );
+    top.position.y = 0.88;
+    body.add(top);
+  }
+
+  if (type === 'chefe') {
+    const scarf = registerFlashMesh(
+      rig,
+      new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.06, 8, 16), createCartoonMat(0xf59e0b)),
+      0xf59e0b
+    );
+    scarf.rotation.x = Math.PI / 2;
+    scarf.position.y = 1.03;
+    body.add(scarf);
+
+    const auraMat = new THREE.MeshBasicMaterial({
+      color: 0xef4444,
+      transparent: true,
+      opacity: 0.45,
+      side: THREE.DoubleSide,
+    });
+    const aura = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.72, 28), auraMat);
+    aura.rotation.x = -Math.PI / 2;
+    aura.position.y = 0.03;
+    root.add(aura);
+    rig.bossAura = aura;
+  }
+
+  rig.leftArm = createLimb(dressColor, 0.06, 0.26, skinColor, rig);
+  rig.leftArm.position.set(-0.26, 0.96, 0);
+  rig.rightArm = createLimb(dressColor, 0.06, 0.26, skinColor, rig);
+  rig.rightArm.position.set(0.26, 0.96, 0);
+  body.add(rig.leftArm, rig.rightArm);
+
+  // Handbag, Phone, or Car Keys prop
+  if (type === 'vizinha' || type === 'filho') {
+    const phone = registerFlashMesh(
+      rig,
+      new THREE.Mesh(
+        new THREE.BoxGeometry(0.08, 0.15, 0.02),
+        createCartoonMat(0x38bdf8, 0.2)
+      ),
+      0x38bdf8
+    );
+    phone.position.set(0, -0.34, 0.08);
+    rig.leftArm.add(phone);
+    rig.leftArm.rotation.x = -0.9;
+  }
+
+  if (type === 'filho') {
+    // Car key ring in right hand
+    const keys = registerFlashMesh(
+      rig,
+      new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.015, 8, 12), createCartoonMat(0xfacc15, 0.3, 0.8)),
+      0xfacc15
+    );
+    keys.position.set(0, -0.33, 0.06);
+    rig.rightArm.add(keys);
+  } else {
+    const bagSize =
+      type === 'sogra' || type === 'chefe'
+        ? { w: 0.24, h: 0.22, d: 0.14 }
+        : type === 'amante'
+        ? { w: 0.14, h: 0.11, d: 0.07 }
+        : { w: 0.18, h: 0.16, d: 0.1 };
+    const bagColor =
+      type === 'chefe'
+        ? 0xfacc15
+        : type === 'amante'
+        ? 0x111827
+        : 0x92400e;
+    const bag = registerFlashMesh(
+      rig,
+      new THREE.Mesh(
+        new THREE.BoxGeometry(bagSize.w, bagSize.h, bagSize.d),
+        createCartoonMat(bagColor)
+      ),
+      bagColor
+    );
+    bag.position.set(0, -0.36, 0.05);
+    rig.rightArm.add(bag);
+  }
+
+  const hatStyle: HatStyle =
+    type === 'esposa'
+      ? 'bun'
+      : type === 'amante'
+      ? 'sleek'
+      : type === 'sogra'
+      ? 'sograBun'
+      : type === 'vizinha'
+      ? 'curlers'
+      : type === 'filho'
+      ? 'cap'
+      : 'bossHair';
+  rig.head = buildHead(skinColor, createFaceTexture(type, skinHex), hairColor, rig, hatStyle);
+  if (type === 'filho') {
+    // Flip cap visor backwards while keeping face forward
+    rig.head.children.forEach((child, idx) => {
+      if (idx >= 3) child.rotation.y = Math.PI;
+    });
+  }
+  rig.head.position.set(0, 1.24, 0);
+  body.add(rig.head);
+
+  const scale =
+    type === 'chefe' ? 1.48 : type === 'sogra' ? 1.12 : type === 'amante' ? 0.96 : 1.0;
+  body.scale.setScalar(scale);
+
+  attachHpBar(rig, type === 'chefe' ? 2.65 : 1.85, type === 'chefe' ? 1.45 : 0.85);
+  return rig;
+}
+
+export function createOwnerModel(): CharacterRig {
+  const root = new THREE.Group();
+  const body = new THREE.Group();
+  root.add(body);
+
+  const rig: CharacterRig = {
+    root,
+    body,
+    head: new THREE.Group(),
+    leftArm: new THREE.Group(),
+    rightArm: new THREE.Group(),
+    leftLeg: new THREE.Group(),
+    rightLeg: new THREE.Group(),
+    prop: new THREE.Group(),
+    flashMeshes: [],
+    baseColors: new Map(),
+  };
+
+  body.rotation.y = Math.PI / 2;
+
+  const torso = registerFlashMesh(
+    rig,
+    new THREE.Mesh(
+      new THREE.CylinderGeometry(0.28, 0.32, 0.6, 14),
+      createCartoonMat(0x0ea5e9)
+    ),
+    0x0ea5e9
+  );
+  torso.position.y = 0.72;
+  body.add(torso);
+
+  const apron = registerFlashMesh(
+    rig,
+    new THREE.Mesh(
+      new THREE.CylinderGeometry(0.29, 0.33, 0.45, 12, 1, false, -1.1, 2.2),
+      createCartoonMat(0xfef3c7)
+    ),
+    0xfef3c7
+  );
+  apron.position.y = 0.65;
+  body.add(apron);
+
+  rig.leftArm = createLimb(0x0ea5e9, 0.075, 0.28, 0xf1c27d, rig);
+  rig.leftArm.position.set(-0.32, 0.94, 0);
+  rig.rightArm = createLimb(0x0ea5e9, 0.075, 0.28, 0xf1c27d, rig);
+  rig.rightArm.position.set(0.32, 0.94, 0);
+  body.add(rig.leftArm, rig.rightArm);
+
+  rig.head = buildHead(0xf1c27d, createFaceTexture('owner', '#f1c27d'), 0x6b7280, rig, 'none');
+  rig.head.position.set(0, 1.24, 0);
+  body.add(rig.head);
+
+  return rig;
+}
+
+export function createHidingFriendModel(): CharacterRig {
+  const root = new THREE.Group();
+  const body = new THREE.Group();
+  root.add(body);
+
+  const rig: CharacterRig = {
+    root,
+    body,
+    head: new THREE.Group(),
+    leftArm: new THREE.Group(),
+    rightArm: new THREE.Group(),
+    leftLeg: new THREE.Group(),
+    rightLeg: new THREE.Group(),
+    prop: new THREE.Group(),
+    flashMeshes: [],
+    baseColors: new Map(),
+  };
+
+  body.rotation.y = Math.PI / 2;
+
+  // Yellow Brazil #10 Soccer Jersey with green collar & trim
+  const torso = registerFlashMesh(
+    rig,
+    new THREE.Mesh(
+      new THREE.CylinderGeometry(0.24, 0.27, 0.56, 14),
+      createCartoonMat(0xfacc15)
+    ),
+    0xfacc15
+  );
+  torso.position.y = 0.7;
+  body.add(torso);
+
+  const collar = registerFlashMesh(
+    rig,
+    new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.04, 8, 14), createCartoonMat(0x16a34a)),
+    0x16a34a
+  );
+  collar.rotation.x = Math.PI / 2;
+  collar.position.y = 0.98;
+  body.add(collar);
+
+  const numberBadge = registerFlashMesh(
+    rig,
+    new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 0.04), createCartoonMat(0x16a34a)),
+    0x16a34a
+  );
+  numberBadge.position.set(0, 0.74, -0.25);
+  body.add(numberBadge);
+
+  rig.leftArm = createLimb(0xfacc15, 0.07, 0.26, 0xf1c27d, rig);
+  rig.leftArm.position.set(-0.28, 0.92, 0);
+  rig.rightArm = createLimb(0xfacc15, 0.07, 0.26, 0xf1c27d, rig);
+  rig.rightArm.position.set(0.28, 0.92, 0);
+  body.add(rig.leftArm, rig.rightArm);
+
+  // Sitting stool posture facing the bar counter (-X)
+  body.rotation.y = -Math.PI / 2;
+
+  const cup = registerFlashMesh(
+    rig,
+    new THREE.Mesh(
+      new THREE.CylinderGeometry(0.06, 0.045, 0.16, 10),
+      createCartoonMat(0xfacc15, 0.2)
+    ),
+    0xfacc15
+  );
+  cup.position.set(0, -0.26, 0.1);
+  rig.rightArm.add(cup);
+  rig.rightArm.rotation.x = -0.85;
+
+  rig.head = buildHead(0xf1c27d, createFaceTexture('friend', '#f1c27d'), 0x451a03, rig, 'cap');
+  rig.head.position.set(0, 1.22, 0);
+  body.add(rig.head);
+
+  return rig;
+}
+
+export function createGorjetaModel(pickupId: string): THREE.Group {
+  const group = new THREE.Group();
+
+  const hitMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(0.55, 10, 10),
+    new THREE.MeshBasicMaterial({ visible: false })
+  );
+  hitMesh.userData = { kind: 'pickup', id: pickupId };
+  group.add(hitMesh);
+
+  const halo = new THREE.Mesh(
+    new THREE.RingGeometry(0.32, 0.45, 22),
+    new THREE.MeshBasicMaterial({
+      color: 0xfde047,
+      transparent: true,
+      opacity: 0.75,
+      side: THREE.DoubleSide,
+    })
+  );
+  halo.rotation.x = -Math.PI / 2;
+  halo.position.y = 0.06;
+  group.add(halo);
+
+  // Boteco Ficha (golden-red poker/arcade token)
+  const coin = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.3, 0.3, 0.09, 20),
+    new THREE.MeshStandardMaterial({
+      color: 0xfacc15,
+      emissive: 0xd97706,
+      emissiveIntensity: 0.55,
+      roughness: 0.25,
+      metalness: 0.7,
+    })
+  );
+  coin.rotation.x = Math.PI / 2;
+  coin.position.y = 0.65;
+  coin.castShadow = true;
+  coin.userData = { kind: 'pickup', id: pickupId };
+  group.add(coin);
+
+  const center = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.16, 0.16, 0.11, 14),
+    new THREE.MeshStandardMaterial({
+      color: 0xdc2626,
+      emissive: 0x991b1b,
+      emissiveIntensity: 0.35,
+    })
+  );
+  center.rotation.x = Math.PI / 2;
+  center.position.y = 0.65;
+  center.userData = { kind: 'pickup', id: pickupId };
+  group.add(center);
+
+  return group;
+}
+
+export function createProjectileModel(kind: ProjectileKind): THREE.Group {
+  const group = new THREE.Group();
+  if (kind === 'bottle') {
+    const bottle = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.04, 0.075, 0.36, 10),
+      new THREE.MeshStandardMaterial({
+        color: 0x16a34a,
+        emissive: 0x052e16,
+        emissiveIntensity: 0.25,
+        roughness: 0.15,
+      })
+    );
+    bottle.rotation.z = Math.PI / 2;
+    bottle.castShadow = true;
+    group.add(bottle);
+  } else if (kind === 'stone') {
+    const rock = new THREE.Mesh(
+      new THREE.DodecahedronGeometry(0.18, 0),
+      new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.85 })
+    );
+    rock.castShadow = true;
+    group.add(rock);
+  } else if (kind === 'pellet') {
+    // Stylized cartoon star-cork puff (non-violent!)
+    const cork = new THREE.Mesh(
+      new THREE.SphereGeometry(0.12, 10, 10),
+      new THREE.MeshStandardMaterial({
+        color: 0xfef08a,
+        emissive: 0xf97316,
+        emissiveIntensity: 1.1,
+      })
+    );
+    group.add(cork);
+  } else {
+    // Shiny red/gold Aquela Breja aluminum can
+    const can = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.07, 0.07, 0.22, 12),
+      new THREE.MeshStandardMaterial({
+        color: 0xef4444,
+        emissive: 0x7f1d1d,
+        emissiveIntensity: 0.25,
+        roughness: 0.25,
+        metalness: 0.7,
+      })
+    );
+    can.rotation.z = Math.PI / 2;
+    can.castShadow = true;
+    group.add(can);
+  }
+  return group;
+}
+
+export function createBeerPuddleModel(): THREE.Group {
+  const group = new THREE.Group();
+  const puddle = new THREE.Mesh(
+    new THREE.CircleGeometry(0.75, 24),
+    new THREE.MeshStandardMaterial({
+      color: 0xf59e0b,
+      emissive: 0xd97706,
+      emissiveIntensity: 0.45,
+      transparent: true,
+      opacity: 0.78,
+      roughness: 0.15,
+    })
+  );
+  puddle.rotation.x = -Math.PI / 2;
+  puddle.position.y = 0.032;
+  group.add(puddle);
+
+  // White beer foam ring clusters
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    const foam = new THREE.Mesh(
+      new THREE.SphereGeometry(0.11 + (i % 2) * 0.04, 8, 6),
+      new THREE.MeshStandardMaterial({ color: 0xfffbeb, transparent: true, opacity: 0.88 })
+    );
+    foam.scale.set(1.2, 0.35, 1.2);
+    foam.position.set(Math.cos(a) * 0.48, 0.04, Math.sin(a) * 0.48);
+    group.add(foam);
+  }
+
+  return group;
+}
