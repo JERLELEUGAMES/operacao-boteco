@@ -1,37 +1,33 @@
 import React from 'react';
+import { PICKUP_VALUE } from '../config/gameConfig';
+import type { HudSnapshot } from '../game/types';
 
 interface TutorialOverlayProps {
-  step: number;
-  onNext: () => void;
-  onSkip: () => void;
+  hud: HudSnapshot;
+  onDismiss: () => void;
 }
 
-const TUTORIAL_STEPS = [
-  '1/6 — As FICHAS (💰) servem para chamar os bêbados. Você ganha +25 automaticamente e pode clicar nas fichas que caem no chão.',
-  '2/6 — Clique em um cartão na barra inferior (ex: Bêbado da Garrafa ou Grandão da Cadeira).',
-  '3/6 — Clique em um dos 45 ladrilhos iluminados dos corredores para posicionar o bêbado.',
-  '4/6 — Os bêbados atacam automaticamente no próprio corredor! Clique neles para melhorar até o Nível 3.',
-  '5/6 — Não deixe as patroas chegarem ao balcão onde seu amigo está escondido!',
-  '6/6 — Sobreviva às 30 ondas (com chefão a cada 5 ondas!) e experimente os minigames opcionais entre ondas. Saúde!',
-];
+export const TutorialOverlay: React.FC<TutorialOverlayProps> = ({ hud, onDismiss }) => {
+  if (hud.turnIndex !== 0 || hud.turnWave > 4 || hud.waveState !== 'prep' || hud.activeTask?.isOpen) return null;
 
-export const TutorialOverlay: React.FC<TutorialOverlayProps> = ({
-  step,
-  onNext,
-  onSkip,
-}) => {
-  if (step < 0 || step >= TUTORIAL_STEPS.length) return null;
+  let tip: string;
+  if (hud.turnWave === 1) {
+    tip = hud.helpersPlacedCount > 0
+      ? 'A Garrafa ataca no próprio corredor. Quando sua defesa estiver pronta, inicie a onda.'
+      : 'Escolha Garrafa na barra e toque ou clique em um ladrilho do corredor 3.';
+  } else if (hud.turnWave === 2) {
+    tip = `Use fichas para colocar ou melhorar torres. A próxima vitória rende mais ${hud.waveIncome}. Cada ficha no chão vale +${PICKUP_VALUE}.`;
+  } else if (hud.turnWave === 3) {
+    tip = 'Toque ou clique numa torre para comparar alcance, dano e custo antes de melhorar.';
+  } else {
+    tip = 'Use a Cadeira para bloquear uma inimiga resistente e deixe a Garrafa atirar de trás.';
+  }
 
   return (
-    <div className="tutorial-pill" role="region" aria-label="Tutorial rápido">
-      <div className="tutorial-text">{TUTORIAL_STEPS[step]}</div>
+    <div className="tutorial-pill" role="region" aria-label="Dica do turno">
+      <div className="tutorial-text">{tip}</div>
       <div className="tutorial-actions">
-        <button type="button" className="tut-btn tut-skip" onClick={onSkip}>
-          Pular
-        </button>
-        <button type="button" className="tut-btn tut-next" onClick={onNext}>
-          {step === TUTORIAL_STEPS.length - 1 ? 'Fechar' : 'Próximo ▶'}
-        </button>
+        <button type="button" className="tut-btn tut-skip" onClick={onDismiss}>Dispensar dicas</button>
       </div>
     </div>
   );

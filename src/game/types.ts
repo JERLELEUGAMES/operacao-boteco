@@ -1,5 +1,5 @@
 import type { EnemyType } from '../config/enemiesConfig';
-import type { HelperType } from '../config/helpersConfig';
+import type { CopoSpecialization, HelperType } from '../config/helpersConfig';
 import type { CoolerSnapshot } from './CoolerSystem';
 
 export type GamePhase =
@@ -32,6 +32,7 @@ export interface HelperEntity {
   col: number;
   x: number;
   level: 1 | 2 | 3;
+  specialization?: CopoSpecialization;
   hp: number;
   maxHp: number;
   totalInvested: number;
@@ -141,6 +142,7 @@ export type GameEventType =
   | 'enemy_defeat'
   | 'helper_hit'
   | 'helper_defeat'
+  | 'checkpoint_changed'
   | 'wave_start'
   | 'wave_clear'
   | 'caravana_alert'
@@ -181,7 +183,13 @@ export interface HudSnapshot {
   waveState: WaveState;
   waveTitle: string;
   waveSubtitle: string;
-  prepTimer: number;
+  turnIndex: number;
+  turnWave: number;
+  turnReward: string;
+  freeLoadout: boolean;
+  waveIncome: number | null;
+  routes: { spawned: number; leaked: number }[];
+  incomingTypes: Partial<Record<EnemyType, number>> | null;
   cooler: CoolerSnapshot | null;
   waveProgress: number;
   enemiesRemainingInWave: number;
@@ -191,6 +199,7 @@ export interface HudSnapshot {
   cardCooldowns: Record<HelperType, number>;
   availableHelpers: readonly HelperType[];
   incomingRows: readonly number[];
+  incomingBossRow: number | null;
   totalDefeated: number;
   totalGorjetasCollected: number;
   helpersPlacedCount: number;

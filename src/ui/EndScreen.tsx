@@ -1,18 +1,22 @@
 import React from 'react';
+import { CAMPAIGN } from '../config/campaignConfig';
 import type { HudSnapshot } from '../game/types';
 
 interface EndScreenProps {
   hud: HudSnapshot;
   onPlayAgain: () => void;
   onBackToMenu: () => void;
+  onNextTurn?: () => void;
 }
 
 export const EndScreen: React.FC<EndScreenProps> = ({
   hud,
   onPlayAgain,
   onBackToMenu,
+  onNextTurn,
 }) => {
   const isVictory = hud.phase === 'victory';
+  const isFinalTurn = hud.turnIndex === CAMPAIGN.length - 1;
 
   return (
     <div className="end-backdrop" role="dialog" aria-modal="true">
@@ -20,22 +24,22 @@ export const EndScreen: React.FC<EndScreenProps> = ({
         <div className="end-emoji">{isVictory ? '🏆🍻🎉' : '🚪🔒👜'}</div>
         <h2 className="end-title">
           {isVictory
-            ? 'O BOTECO ESTÁ SALVO!'
+            ? (isFinalTurn ? 'O BOTECO ESTÁ SALVO!' : `Turno ${hud.turnIndex + 1} concluído!`)
             : 'A PATROA TOMOU CONTA DO BOTECO!'}
         </h2>
         <p className="end-desc">
           {isVictory
-            ? 'Operação Boteco concluída! Seu amigo continuou bebendo tranquilo no balcão e os bebuns estão comemorando!'
+            ? `Recompensa deste turno: ${hud.turnReward}.`
             : 'Seu Zé baixou as portas do boteco às pressas e seu amigo teve que pular o muro dos fundos!'}
         </p>
 
         <div className="end-stats-grid">
           <div className="end-stat">
             <div className="end-stat-val">
-              {isVictory ? `${hud.totalWaves}/${hud.totalWaves}` : `${hud.currentWave}/${hud.totalWaves}`}
+              {hud.currentWave}/{hud.totalWaves}
             </div>
             <div className="end-stat-label">
-              {isVictory ? 'Ondas Sobrevividas' : 'Onda Alcançada'}
+              Onda alcançada
             </div>
           </div>
           <div className="end-stat">
@@ -48,9 +52,30 @@ export const EndScreen: React.FC<EndScreenProps> = ({
           </div>
         </div>
 
+        <section className="end-routes" aria-label="Rotas das inimigas no turno">
+          <h3>Rotas do turno</h3>
+          <table>
+            <thead>
+              <tr><th scope="col">Corredor</th><th scope="col">Entraram</th><th scope="col">Chegaram ao balcão</th></tr>
+            </thead>
+            <tbody>
+              {hud.routes.map(({ spawned, leaked }, row) => (
+                <tr key={row} className={leaked > 0 ? 'route-leaked' : undefined}>
+                  <th scope="row">{row + 1}</th><td>{spawned}</td><td>{leaked}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+
         <div className="end-actions">
-          <button type="button" className="btn btn-primary btn-lg" onClick={onPlayAgain}>
-            {isVictory ? '🍺 JOGAR NOVAMENTE' : '🔄 TENTAR NOVAMENTE'}
+          {onNextTurn && (
+            <button type="button" className="btn btn-primary btn-lg" onClick={onNextTurn}>
+              Próximo turno
+            </button>
+          )}
+          <button type="button" className={`btn ${onNextTurn ? 'btn-secondary' : 'btn-primary btn-lg'}`} onClick={onPlayAgain}>
+            {isVictory ? 'Rejogar turno' : 'Tentar turno novamente'}
           </button>
           <button type="button" className="btn btn-secondary" onClick={onBackToMenu}>
             🏠 VOLTAR AO MENU

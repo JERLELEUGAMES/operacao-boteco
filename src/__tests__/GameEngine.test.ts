@@ -2,9 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   INITIAL_GORJETAS,
   INITIAL_LIVES,
-  INTER_WAVE_DELAY,
-  PASSIVE_INCOME_AMOUNT,
-  PASSIVE_INCOME_INTERVAL,
   PICKUP_LIFETIME,
   PICKUP_VALUE,
 } from '../config/gameConfig';
@@ -47,13 +44,14 @@ describe('Operação Boteco — GameEngine, 30 Waves, Bosses, Tasks & Climas', (
     expect(WAVES_CONFIG[29].bossInfo?.isFinalBoss).toBe(true);
   });
 
-  it('handles passive fichas, pickup spawning, collection, and expiration', () => {
+  it('spawns and collects optional fichas during combat, with no passive income', () => {
     const engine = new GameEngine();
     engine.startNewGame();
-    engine.skipWavePrep();
+    engine.startWave();
 
-    stepEngine(engine, PASSIVE_INCOME_INTERVAL + 0.1);
-    expect(engine.gorjetas).toBe(INITIAL_GORJETAS + PASSIVE_INCOME_AMOUNT);
+    stepEngine(engine, 7.1);
+    expect(engine.gorjetas).toBe(INITIAL_GORJETAS);
+    expect(engine.pickups.length).toBeGreaterThan(0);
 
     const beforeCollect = engine.gorjetas;
     const pickup = engine.spawnPickup(3.5, 2);
@@ -77,18 +75,22 @@ describe('Operação Boteco — GameEngine, 30 Waves, Bosses, Tasks & Climas', (
     expect(h1).not.toBeNull();
     expect(engine.gorjetas).toBe(200 - HELPERS_CONFIG.garrafa.cost);
 
-    // Same tile rejected
-    expect(engine.placeHelper(2, 1, 'cadeira')).toBeNull();
-    // Cooldown rejected
-    expect(engine.placeHelper(1, 1, 'garrafa')).toBeNull();
+    // Same tile rejected even when there are enough fichas.
+    expect(engine.placeHelper(2, 1, 'garrafa')).toBeNull();
     // Insufficient fichas rejected (remaining 100, cadeira costs 125)
     expect(engine.placeHelper(0, 0, 'cadeira')).toBeNull();
+    expect(engine.placeHelper(1, 1, 'garrafa')).not.toBeNull();
+    engine.startWave();
+    engine.gorjetas = 500;
+    expect(engine.placeHelper(0, 0, 'cadeira')).not.toBeNull();
+    expect(engine.placeHelper(0, 1, 'cadeira')).toBeNull();
   });
 
   it('isolates attacks strictly to the same lane', () => {
     const engine = new GameEngine();
     engine.startNewGame();
-    engine.waveSystem.prepTimer = 999;
+    engine.waveSystem.waveState = 'spawning';
+    engine.waveSystem.spawnTimer = 999;
 
     const shooter = engine.placeHelper(0, 0, 'garrafa');
     expect(shooter).not.toBeNull();
@@ -105,10 +107,11 @@ describe('Operação Boteco — GameEngine, 30 Waves, Bosses, Tasks & Climas', (
 
   it('exercises all 6 Bebuns: Garrafa, Pedrada, Trabuco, Rei da Latinha burst, Grandão da Cadeira, Véio do Copo puddle', () => {
     const engine = new GameEngine();
-    engine.startNewGame();
-    engine.waveSystem.prepareWaveConfig(5);
+    engine.completedTurns = 6;
+    engine.startNewGame(1, true);
     engine.gorjetas = 3000;
-    engine.waveSystem.prepTimer = 999;
+    engine.waveSystem.waveState = 'spawning';
+    engine.waveSystem.spawnTimer = 999;
 
     // 1. Tio da Pedrada (70 dmg)
     engine.placeHelper(0, 0, 'pedrada');
@@ -161,9 +164,10 @@ describe('Operação Boteco — GameEngine, 30 Waves, Bosses, Tasks & Climas', (
 
   it('lets each can hit the first three enemies in its lane once', () => {
     const engine = new GameEngine();
-    engine.startNewGame();
-    engine.waveSystem.prepareWaveConfig(5);
-    engine.waveSystem.prepTimer = 999;
+    engine.completedTurns = 6;
+    engine.startNewGame(1, true);
+    engine.waveSystem.waveState = 'spawning';
+    engine.waveSystem.spawnTimer = 999;
     engine.placeHelper(0, 0, 'latinha');
     stepEngine(engine, 0.5);
 
@@ -198,9 +202,10 @@ describe('Operação Boteco — GameEngine, 30 Waves, Bosses, Tasks & Climas', (
 
   it.each(['garrafa', 'pedrada', 'trabuco'] as const)('stops %s shots at the first enemy', (type) => {
     const engine = new GameEngine();
-    engine.startNewGame();
-    engine.waveSystem.prepareWaveConfig(5);
-    engine.waveSystem.prepTimer = 999;
+    engine.completedTurns = 6;
+    engine.startNewGame(1, true);
+    engine.waveSystem.waveState = 'spawning';
+    engine.waveSystem.spawnTimer = 999;
     engine.placeHelper(0, 0, type);
     stepEngine(engine, 0.5);
 
@@ -241,12 +246,12 @@ describe('Operação Boteco — GameEngine, 30 Waves, Bosses, Tasks & Climas', (
     expect(engine.getHelperAt(2, 2)).toBeUndefined();
   });
 
-  it('triggers Boss scream stun, milestone boss bonus, and Victory on Wave 30 Final Boss defeat', () => {
+  it('stuns during boss combat and ends a turn only after its entire last wave clears', () => {
     const engine = new GameEngine();
     engine.startNewGame();
     engine.gorjetas = 2000;
 
-    // Milestone Boss (Wave 5) awards +150 fichas and does not end the campaign
+    // A boss kill alone does not complete the turn while an escort remains.
     engine.waveSystem.prepareWaveConfig(4);
     engine.waveSystem.waveState = 'clearing';
     const shooter = engine.placeHelper(2, 0, 'garrafa')!;
@@ -257,29 +262,38 @@ describe('Operação Boteco — GameEngine, 30 Waves, Bosses, Tasks & Climas', (
     stepEngine(engine, 1.9);
     expect(shooter.stunTimer).toBeGreaterThan(1.0);
 
-    const beforeMidKill = engine.gorjetas;
+    const escort = engine.spawnEnemy('esposa', 0);
+    escort.speed = 0;
     midBoss.hp = 10;
     shooter.stunTimer = 0;
     shooter.attackCooldown = 0;
     stepEngine(engine, 2.5);
-    expect(engine.gorjetas).toBeGreaterThanOrEqual(beforeMidKill + 150);
+    expect(midBoss.hp).toBe(0);
     expect(engine.phase).toBe('playing');
 
-    // Final Boss (Wave 30) triggers Victory
+    escort.x = 0.01;
+    escort.speed = 1;
+    stepEngine(engine, 3);
+    expect(engine.phase).toBe('victory');
+    expect(engine.completedTurns).toBe(1);
+
+    // The same rule applies to the final boss.
+    engine.completedTurns = 5;
+    engine.startNewGame(5);
     engine.waveSystem.prepareWaveConfig(29);
     engine.waveSystem.waveState = 'clearing';
+    const finalShooter = engine.placeHelper(2, 0, 'garrafa')!;
     const finalBoss = engine.spawnEnemy('chefe', 2);
     expect(finalBoss.isFinalBoss).toBe(true);
     finalBoss.hp = 10;
-    shooter.stunTimer = 0;
-    shooter.attackCooldown = 0;
+    finalShooter.attackCooldown = 0;
     stepEngine(engine, 2.5);
     expect(engine.phase === 'victory_anim' || engine.phase === 'victory').toBe(true);
     stepEngine(engine, 3.0);
     expect(engine.phase).toBe('victory');
   });
 
-  it('offers optional minigames between waves and preserves the normal countdown when ignored', () => {
+  it('offers optional minigames and keeps planning open until the player starts', () => {
     const engine = new GameEngine();
     engine.startNewGame();
     expect(engine.getSnapshot().activeTask).toBeNull();
@@ -288,12 +302,11 @@ describe('Operação Boteco — GameEngine, 30 Waves, Bosses, Tasks & Climas', (
       engine.update(0.04);
       const before = engine.getSnapshot();
       expect(before.activeTask).toMatchObject({ type, isOpen: false });
-      expect(before.prepTimer).toBe(INTER_WAVE_DELAY);
       expect(engine.finishTask(before.activeTask!.id, true)).toBe(false);
 
-      stepEngine(engine, INTER_WAVE_DELAY - 0.1);
+      stepEngine(engine, 30);
       expect(engine.getSnapshot().waveState).toBe('prep');
-      stepEngine(engine, 0.2);
+      expect(engine.startWave()).toBe(true);
       expect(engine.getSnapshot().waveState).toBe('spawning');
       expect(engine.getSnapshot().activeTask).toBeNull();
       expect(engine.openTask()).toBe(false);
@@ -311,9 +324,9 @@ describe('Operação Boteco — GameEngine, 30 Waves, Bosses, Tasks & Climas', (
     const before = engine.getSnapshot();
     const task = before.activeTask!;
     expect(engine.openTask()).toBe(true);
-    expect(engine.skipWavePrep()).toBe(false);
-    stepEngine(engine, PASSIVE_INCOME_INTERVAL + 1);
-    expect(engine.getSnapshot().prepTimer).toBe(before.prepTimer);
+    expect(engine.startWave()).toBe(false);
+    stepEngine(engine, 8);
+    expect(engine.getSnapshot().waveState).toBe('prep');
     expect(engine.gorjetas).toBe(before.gorjetas);
 
     if (outcome === 'timeout') {
@@ -323,13 +336,13 @@ describe('Operação Boteco — GameEngine, 30 Waves, Bosses, Tasks & Climas', (
     }
     const after = engine.getSnapshot();
     expect(after.activeTask).toBeNull();
-    expect(after.prepTimer).toBeCloseTo(before.prepTimer, 1);
+    expect(after.waveState).toBe('prep');
     expect(after.lives).toBe(before.lives);
     expect(after.gorjetas - before.gorjetas).toBe(outcome === 'victory' ? 25 : 0);
     expect(after.totalGorjetasCollected - before.totalGorjetasCollected).toBe(outcome === 'victory' ? 25 : 0);
     expect(engine.finishTask(task.id, true)).toBe(false);
     expect(engine.openTask()).toBe(false);
-    expect(engine.skipWavePrep()).toBe(true);
+    expect(engine.startWave()).toBe(true);
     expect(engine.getSnapshot().activeTask).toBeNull();
   });
 
@@ -340,7 +353,7 @@ describe('Operação Boteco — GameEngine, 30 Waves, Bosses, Tasks & Climas', (
     engine.update(0.04);
     const before = engine.getSnapshot();
     expect(before.activeTask?.type).toBe('sinuca');
-    expect(engine.skipWavePrep()).toBe(true);
+    expect(engine.startWave()).toBe(true);
     expect(engine.getSnapshot().activeTask).toBeNull();
     expect(engine.openTask()).toBe(false);
     expect(engine.lives).toBe(before.lives);
@@ -359,7 +372,8 @@ describe('Operação Boteco — GameEngine, 30 Waves, Bosses, Tasks & Climas', (
   it('loses lives when enemies reach the boteco, triggers defeat at 0, pauses cleanly, and resets on restart', () => {
     const engine = new GameEngine();
     engine.startNewGame();
-    engine.waveSystem.prepTimer = 999;
+    engine.waveSystem.waveState = 'spawning';
+    engine.waveSystem.spawnTimer = 999;
 
     const runner = engine.spawnEnemy('amante', 0);
     runner.x = 1.0;
@@ -402,7 +416,7 @@ describe('Caixa térmica', () => {
     expect(engine.getSnapshot().cooler?.gates.map((gate) => gate.enemies)).toEqual([0, 2, 0]);
     expect(engine.openCoolerGate(1)).toBeNull();
 
-    expect(engine.skipWavePrep()).toBe(true);
+    expect(engine.startWave()).toBe(true);
     expect(engine.openCoolerGate(0)).toBeNull();
     stepEngine(engine, 0.5);
     expect(engine.getSnapshot().cooler).toBeNull();
@@ -420,7 +434,7 @@ describe('Caixa térmica', () => {
 
     engine.gorjetas = 1000;
     engine.placeHelper(2, 0, 'garrafa');
-    engine.skipWavePrep();
+    engine.startWave();
     for (let frame = 0; frame < 640 && engine.waveSystem.currentWaveNumber === 1; frame++) {
       engine.update(0.05);
     }
@@ -440,7 +454,7 @@ describe('Caixa térmica', () => {
     const engine = new GameEngine();
     engine.startNewGame();
     engine.openCoolerGate(2);
-    engine.skipWavePrep();
+    engine.startWave();
     stepEngine(engine, 0.5);
 
     const blocked = engine.enemies[0];

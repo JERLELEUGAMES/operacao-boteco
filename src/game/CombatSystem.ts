@@ -64,7 +64,7 @@ export class CombatSystem {
         continue;
       }
 
-      const stats = getHelperLevelStats(helper.type, helper.level);
+      const stats = getHelperLevelStats(helper.type, helper.level, helper.specialization);
 
       // Continue Rei da Latinha's active burst.
       if (helper.type === 'latinha' && helper.burstRemaining > 0) {
@@ -289,11 +289,16 @@ export class CombatSystem {
       for (const enemy of ctx.enemies) {
         if (enemy.state === 'dying' || enemy.row !== puddle.row) continue;
         if (Math.abs(enemy.x - puddle.x) <= puddle.radius) {
-          enemy.slowTimer = Math.max(enemy.slowTimer, puddle.slowDuration);
-          enemy.slowPercent = Math.max(enemy.slowPercent, puddle.slowPercent);
+          this.applySlow(enemy, puddle.slowPercent, puddle.slowDuration);
         }
       }
     }
+  }
+
+  private applySlow(enemy: EnemyEntity, percent: number, duration: number): void {
+    if (percent < enemy.slowPercent) return;
+    enemy.slowTimer = percent === enemy.slowPercent ? Math.max(enemy.slowTimer, duration) : duration;
+    enemy.slowPercent = percent;
   }
 
   private updateEnemies(dt: number, ctx: CombatContext): void {
@@ -371,8 +376,7 @@ export class CombatSystem {
           && !cooler.icedEnemies.has(enemy.id)) {
           cooler.ice--;
           cooler.icedEnemies.add(enemy.id);
-          enemy.slowTimer = Math.max(enemy.slowTimer, COOLER_SLOW_DURATION);
-          enemy.slowPercent = Math.max(enemy.slowPercent, COOLER_SLOW_PERCENT);
+          this.applySlow(enemy, COOLER_SLOW_PERCENT, COOLER_SLOW_DURATION);
           ctx.addBubble('Escorregou!', enemy.x, enemy.row, 'warning', 1.05);
         }
         if (cooler.crateHp > 0 && Math.abs(enemy.x - COOLER_BARRICADE_X) <= 0.28) {

@@ -1,0 +1,58 @@
+import React, { useState } from 'react';
+import { CAMPAIGN, getTurnHelpers, getTurnStart } from '../config/campaignConfig';
+import { HELPERS_CONFIG } from '../config/helpersConfig';
+
+interface CampaignModalProps {
+  completedTurns: number;
+  onStart: (turnIndex: number, freeLoadout: boolean) => void;
+  onClose: () => void;
+}
+
+export const CampaignModal: React.FC<CampaignModalProps> = ({ completedTurns, onStart, onClose }) => {
+  const [selected, setSelected] = useState(Math.min(completedTurns, CAMPAIGN.length - 1));
+  const [freeLoadout, setFreeLoadout] = useState(false);
+  const turn = CAMPAIGN[selected];
+  const locked = selected > completedTurns;
+
+  return (
+    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="campaign-heading">
+      <div className="modal-panel">
+        <div className="modal-header">
+          <h2 id="campaign-heading">Turnos da campanha</h2>
+          <button type="button" className="icon-btn" onClick={onClose} aria-label="Fechar">✕</button>
+        </div>
+        <div className="modal-body campaign-body">
+          <label className="campaign-picker">
+            Selecione um turno
+            <select value={selected} onChange={(event) => setSelected(Number(event.target.value))}>
+              {CAMPAIGN.map(({ name }, index) => (
+                <option key={name} value={index}>
+                  {index + 1}. {name}{index > completedTurns ? ' (bloqueado)' : index < completedTurns ? ' (concluído)' : ''}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="campaign-brief">
+            <h3>Ondas {getTurnStart(selected) + 1} a {getTurnStart(selected + 1)}</h3>
+            <p>{turn.tactic}</p>
+            <p><strong>{turn.budget} fichas iniciais</strong> · {getTurnHelpers(selected, freeLoadout)
+              .map((type) => HELPERS_CONFIG[type].shortName).join(', ')}</p>
+            <p><strong>Recompensa:</strong> {turn.reward}. Conclua as cinco ondas do turno.</p>
+            {locked && <p>Vença o turno {selected} para jogar este.</p>}
+          </div>
+          {completedTurns === CAMPAIGN.length && (
+            <label className="setting-row">
+              <span>Usar arsenal livre nesta partida</span>
+              <input type="checkbox" checked={freeLoadout} onChange={(event) => setFreeLoadout(event.target.checked)} />
+            </label>
+          )}
+        </div>
+        <div className="modal-footer">
+          <button type="button" className="btn btn-primary" disabled={locked} onClick={() => onStart(selected, freeLoadout)}>
+            {selected < completedTurns ? 'Rejogar turno' : 'Iniciar turno'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};

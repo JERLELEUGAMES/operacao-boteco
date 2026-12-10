@@ -1,10 +1,13 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { SoundManager, type AudioSettings } from './audio/SoundManager';
-import type { HelperType } from './config/helpersConfig';
+import { readCampaign, readPreferences, writeCampaign, writePreferences } from './browserStorage';
+import { CAMPAIGN } from './config/campaignConfig';
+import type { CopoSpecialization, HelperType } from './config/helpersConfig';
 import { GameEngine } from './game/GameEngine';
 import type { HudSnapshot } from './game/types';
 import { BotecoScene } from './three/BotecoScene';
 import { BossOverlay } from './ui/BossOverlay';
+import { CampaignModal } from './ui/CampaignModal';
 import { CoolerPanel } from './ui/CoolerPanel';
 import { EndScreen } from './ui/EndScreen';
 import { HelperBar } from './ui/HelperBar';
@@ -18,6 +21,7 @@ import { TutorialOverlay } from './ui/TutorialOverlay';
 import { UpgradePopover } from './ui/UpgradePopover';
 
 export const App: React.FC = () => {
+  const [campaign, setCampaign] = useState(readCampaign);
   const canvasHostRef = useRef<HTMLDivElement | null>(null);
   const engineRef = useRef<GameEngine | null>(null);
   const sceneRef = useRef<BotecoScene | null>(null);
@@ -25,6 +29,7 @@ export const App: React.FC = () => {
 
   if (!engineRef.current) {
     engineRef.current = new GameEngine();
+    engineRef.current.completedTurns = campaign.completedTurns;
   }
   if (!soundRef.current) {
     soundRef.current = new SoundManager();
@@ -35,16 +40,24 @@ export const App: React.FC = () => {
   const [popoverCoords, setPopoverCoords] = useState<{ x: number; y: number } | null>(
     null
   );
+  const [showCampaign, setShowCampaign] = useState(false);
   const [showHowToPlay, setShowHowToPlay] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [showCooler, setShowCooler] = useState(false);
   const [webglError, setWebglError] = useState<string | null>(null);
-  const [tutorialEnabled, setTutorialEnabled] = useState(true);
-  const [tutorialStep, setTutorialStep] = useState(0);
+  const [preferences] = useState(() => readPreferences(soundRef.current!.getSettings()));
+  const [tutorialEnabled, setTutorialEnabled] = useState(preferences.tutorialEnabled);
+  const [tutorialDismissed, setTutorialDismissed] = useState(false);
   const [autoOrbit, setAutoOrbit] = useState(false);
-  const [audioSettings, setAudioSettings] = useState<AudioSettings>(() =>
-    soundRef.current!.getSettings()
-  );
+  const [audioSettings, setAudioSettings] = useState(preferences.audio);
+
+  useEffect(() => {
+    soundRef.current?.updateSettings(preferences.audio);
+  }, [preferences]);
+
+  useEffect(() => {
+    writePreferences(audioSettings, tutorialEnabled);
+  }, [audioSettings, tutorialEnabled]);
 
   // Sync game events to Audio & 3D Effects
   useEffect(() => {
@@ -57,11 +70,13 @@ export const App: React.FC = () => {
 
       if (event.type === 'wave_start') setShowCooler(false);
 
-      // Contextual tutorial auto-advancement (only when tutorial is active, i.e. >= 0)
-      if (event.type === 'place_helper') {
-        setTutorialStep((prev) => (prev >= 0 && prev <= 2 ? 3 : prev));
-      } else if (event.type === 'tip_collect') {
-        setTutorialStep((prev) => (prev === 0 ? 1 : prev));
+      if (event.type === 'checkpoint_changed' || event.type === 'victory' || event.type === 'defeat') {
+        const checkpoint = engine.getCheckpoint();
+        if (checkpoint || event.type !== 'checkpoint_changed') {
+          const saved = writeCampaign({ checkpoint, completedTurns: engine.completedTurns });
+          engine.completedTurns = saved.completedTurns;
+          setCampaign(saved);
+        }
       }
     });
 
@@ -163,7 +178,8 @@ export const App: React.FC = () => {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const engine = engineRef.current!;
-      if (showCooler || engine.taskSystem.activeTask?.isOpen) return;
+      if (showCooler || showSettings || engine.taskSystem.activeTask?.isOpen || e.repeat
+        || (e.target instanceof HTMLElement && /INPUT|SELECT|TEXTAREA/.test(e.target.tagName))) return;
       if (engine.phase !== 'playing' && engine.phase !== 'paused') return;
 
       if (e.key >= '1' && e.key <= '6') {
@@ -175,7 +191,9 @@ export const App: React.FC = () => {
           setHud(engine.getSnapshot());
         }
       } else if (e.key === 'Escape') {
-        if (engine.selectedCard) {
+        if (engine.phase === 'paused') {
+          engine.setPaused(false);
+        } else if (engine.selectedCard) {
           engine.selectCard(null);
         } else if (engine.selectedHelperId) {
           engine.selectPlacedHelper(null);
@@ -197,7 +215,19 @@ export const App: React.FC = () => {
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [showCooler]);
+  }, [showCooler, showSettings]);
+
+  useEffect(() => {
+    const onHidden = () => {
+      const engine = engineRef.current!;
+      if (document.hidden && engine.phase === 'playing' && !engine.taskSystem.activeTask?.isOpen) {
+        engine.setPaused(true);
+        setHud(engine.getSnapshot());
+      }
+    };
+    document.addEventListener('visibilitychange', onHidden);
+    return () => document.removeEventListener('visibilitychange', onHidden);
+  }, []);
 
   const syncHudNow = () => {
     setHud(engineRef.current!.getSnapshot());
@@ -208,14 +238,23 @@ export const App: React.FC = () => {
     if (engine.finishTask(id, won)) setHud(engine.getSnapshot());
   }, []);
 
-  const handleStartGame = () => {
+  const enterMatch = () => {
     soundRef.current?.unlock();
     soundRef.current?.playClick();
     soundRef.current?.startMusic();
     sceneRef.current?.clearTransientEffects();
-    engineRef.current!.startNewGame();
-    setTutorialStep(tutorialEnabled ? 0 : -1);
+    setShowCampaign(false);
+    setShowCooler(false);
+    setTutorialDismissed(false);
     syncHudNow();
+  };
+
+  const handleStartGame = (turnIndex: number, freeLoadout = false) => {
+    if (engineRef.current!.startNewGame(turnIndex, freeLoadout)) enterMatch();
+  };
+
+  const handleResume = () => {
+    if (engineRef.current!.restoreCheckpoint(campaign.checkpoint)) enterMatch();
   };
 
   const handleBackToMenu = () => {
@@ -223,6 +262,7 @@ export const App: React.FC = () => {
     soundRef.current?.playMenuMusic();
     sceneRef.current?.clearTransientEffects();
     engineRef.current!.returnToMenu();
+    setShowCooler(false);
     syncHudNow();
   };
 
@@ -233,24 +273,19 @@ export const App: React.FC = () => {
   };
 
   const handleRestart = () => {
-    soundRef.current?.playClick();
-    soundRef.current?.startMusic();
-    sceneRef.current?.clearTransientEffects();
-    engineRef.current!.startNewGame();
-    setTutorialStep(tutorialEnabled ? 0 : -1);
-    syncHudNow();
+    if (hud.phase === 'paused' && !window.confirm('Reiniciar este turno e substituir o ponto salvo?')) return;
+    handleStartGame(hud.turnIndex, hud.freeLoadout);
   };
 
   const handleSelectCard = (type: HelperType) => {
     soundRef.current?.unlock();
     soundRef.current?.playClick();
     engineRef.current!.selectCard(type);
-    setTutorialStep((prev) => (prev === 1 ? 2 : prev));
     syncHudNow();
   };
 
-  const handleUpgradeHelper = (helperId: string) => {
-    engineRef.current!.upgradeHelper(helperId);
+  const handleUpgradeHelper = (helperId: string, specialization?: CopoSpecialization) => {
+    engineRef.current!.upgradeHelper(helperId, specialization);
     syncHudNow();
   };
 
@@ -307,7 +342,9 @@ export const App: React.FC = () => {
 
       {!webglError && hud.phase === 'menu' && (
         <MainMenu
-          onPlay={handleStartGame}
+          resumeWave={campaign.checkpoint ? campaign.checkpoint.waveIndex + 1 : null}
+          onResume={handleResume}
+          onPlay={() => setShowCampaign(true)}
           onHowToPlay={() => {
             soundRef.current?.unlock();
             soundRef.current?.playClick();
@@ -328,15 +365,16 @@ export const App: React.FC = () => {
             muted={audioSettings.muted}
             autoOrbit={autoOrbit}
             onTogglePause={handleTogglePause}
-            onRestart={handleRestart}
             onToggleMute={handleToggleMute}
             onOpenSettings={() => {
               soundRef.current?.playClick();
+              engineRef.current!.setPaused(true);
+              syncHudNow();
               setShowSettings(true);
             }}
-            onSkipPrep={() => {
+            onStartWave={() => {
               soundRef.current?.playClick();
-              engineRef.current!.skipWavePrep();
+              engineRef.current!.startWave();
               syncHudNow();
             }}
             onOpenTask={() => {
@@ -382,18 +420,8 @@ export const App: React.FC = () => {
 
           {hud.phase === 'playing' && (
             <HelperBar hud={hud} onSelectCard={handleSelectCard}>
-              {tutorialEnabled && tutorialStep >= 0 && (
-                <TutorialOverlay
-                  step={tutorialStep}
-                  onNext={() => {
-                    soundRef.current?.playClick();
-                    setTutorialStep((s) => (s >= 5 ? -1 : s + 1));
-                  }}
-                  onSkip={() => {
-                    soundRef.current?.playClick();
-                    setTutorialStep(-1);
-                  }}
-                />
+              {tutorialEnabled && !tutorialDismissed && (
+                <TutorialOverlay hud={hud} onDismiss={() => setTutorialDismissed(true)} />
               )}
             </HelperBar>
           )}
@@ -415,11 +443,11 @@ export const App: React.FC = () => {
               />
             )}
 
-          {hud.phase === 'paused' && (
+          {hud.phase === 'paused' && !showSettings && (
             <div className="pause-overlay" role="dialog" aria-modal="true">
               <div className="pause-box">
                 <h2>⏸ JOGO PAUSADO</h2>
-                <p>Os garçons deram uma segurada no turno.</p>
+                <p>O menu permite voltar à preparação da última onda salva.</p>
                 <div className="pause-actions">
                   <button
                     type="button"
@@ -434,6 +462,9 @@ export const App: React.FC = () => {
                     onClick={handleRestart}
                   >
                     ↻ REINICIAR PARTIDA
+                  </button>
+                  <button type="button" className="btn btn-ghost" onClick={() => setShowSettings(true)}>
+                    ⚙️ CONFIGURAÇÕES
                   </button>
                   <button
                     type="button"
@@ -451,10 +482,24 @@ export const App: React.FC = () => {
             <EndScreen
               hud={hud}
               onPlayAgain={handleRestart}
+              onNextTurn={hud.phase === 'victory' && hud.turnIndex + 1 < CAMPAIGN.length
+                ? () => handleStartGame(hud.turnIndex + 1)
+                : undefined}
               onBackToMenu={handleBackToMenu}
             />
           )}
         </>
+      )}
+
+      {showCampaign && (
+        <CampaignModal
+          completedTurns={campaign.completedTurns}
+          onStart={(turnIndex, freeLoadout) => {
+            if (campaign.checkpoint && !window.confirm('Iniciar outro turno e substituir o ponto salvo?')) return;
+            handleStartGame(turnIndex, freeLoadout);
+          }}
+          onClose={() => setShowCampaign(false)}
+        />
       )}
 
       {showHowToPlay && (
@@ -471,10 +516,7 @@ export const App: React.FC = () => {
           settings={audioSettings}
           tutorialEnabled={tutorialEnabled}
           onChangeAudio={handleChangeAudio}
-          onToggleTutorial={(enabled) => {
-            setTutorialEnabled(enabled);
-            if (!enabled) setTutorialStep(-1);
-          }}
+          onToggleTutorial={setTutorialEnabled}
           onClose={() => {
             soundRef.current?.playClick();
             setShowSettings(false);

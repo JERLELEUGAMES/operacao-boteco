@@ -737,8 +737,10 @@ body,
 /* ================= UPGRADE POPOVER ================= */
 .upgrade-popover {
   position: absolute;
-  transform: translate(-50%, -100%);
-  width: 268px;
+  transform: translateX(-50%);
+  width: min(332px, calc(100vw - 16px));
+  max-height: min(540px, 75dvh);
+  overflow-y: auto;
   background: rgba(15, 23, 42, 0.96);
   border: 2px solid var(--gold);
   border-radius: 16px;
@@ -804,6 +806,24 @@ body,
 .upgrade-stat-line {
   display: flex;
   justify-content: space-between;
+  gap: 8px;
+}
+
+.upgrade-stat-line dd {
+  margin: 0;
+  text-align: right;
+}
+
+.upgrade-description {
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  margin: 0 0 8px;
+}
+
+.upgrade-option small {
+  display: block;
+  font-weight: 600;
+  margin-top: 3px;
 }
 
 .stat-gain {
@@ -1054,11 +1074,6 @@ body,
   color: #cbd5e1;
 }
 
-.tut-next {
-  background: var(--cyan-neon);
-  color: #0f172a;
-}
-
 .pause-overlay {
   position: absolute;
   inset: 0;
@@ -1077,6 +1092,8 @@ body,
   padding: 26px 32px;
   text-align: center;
   width: min(340px, 90vw);
+  max-height: calc(100dvh - 16px);
+  overflow-y: auto;
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
 }
 
@@ -1112,6 +1129,8 @@ body,
 
 .end-card {
   width: min(500px, 95vw);
+  max-height: calc(100dvh - 36px);
+  overflow-y: auto;
   background: #111827;
   border-radius: 22px;
   padding: 30px 26px;
@@ -1244,6 +1263,7 @@ body,
   }
 
   .hud-btn {
+    min-height: 40px;
     padding: 6px 8px;
     font-size: 0.72rem;
     border-radius: 8px;
@@ -1270,6 +1290,12 @@ body,
   .camera-hint {
     font-size: 0.64rem;
     text-align: center;
+  }
+
+  .upgrade-popover {
+    left: 50% !important;
+    top: auto !important;
+    bottom: 8px;
   }
 
   .tutorial-pill {
@@ -1414,6 +1440,10 @@ body,
   }
 
   .stat-wave > :is(.wave-head, .wave-progress-track, .wave-forecast, .wave-reward, .btn-skip-prep) {
+    grid-column: 1 / -1;
+  }
+
+  .stat-wave > .wave-intel {
     grid-column: 1 / -1;
   }
 
@@ -1747,4 +1777,101 @@ body,
   .football-field.is-shooting .football-ball {
     transition: none;
   }
+}
+
+
+.canvas-host canvas {
+  touch-action: none;
+}
+
+.campaign-picker {
+  display: grid;
+  gap: 8px;
+  color: var(--text-muted);
+}
+
+.campaign-picker select {
+  width: 100%;
+  color: var(--text-main);
+  background: #1e293b;
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  padding: 9px 10px;
+  min-height: 44px;
+  font: inherit;
+}
+
+.campaign-brief {
+  margin: 18px 0 6px;
+  border-left: 3px solid var(--amber);
+  padding-left: 14px;
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+.campaign-brief h3 {
+  margin: 0;
+  color: var(--gold);
+  font-size: 1rem;
+}
+
+.campaign-brief p {
+  margin: 8px 0;
+}
+
+.wave-intel {
+  position: relative;
+  pointer-events: auto;
+  font-size: 0.72rem;
+}
+
+.wave-intel summary {
+  cursor: pointer;
+}
+
+.wave-intel ul {
+  position: absolute;
+  left: 0;
+  top: 100%;
+  z-index: 1;
+  min-width: max-content;
+  margin: 4px 0 0;
+  padding: 6px 10px;
+  list-style: none;
+  background: #1e293b;
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  line-height: 1.6;
+}
+
+.end-routes {
+  margin: 0 0 16px;
+}
+
+.end-routes h3 {
+  color: var(--text-main);
+  margin: 0 0 5px;
+  font-size: 0.92rem;
+}
+
+.end-routes table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+}
+
+.end-routes th,
+.end-routes td {
+  padding: 4px;
+  border-bottom: 1px solid var(--panel-border);
+}
+
+.end-routes .route-leaked {
+  color: #fca5a5;
+  background: #7f1d1d40;
+}
+
+.game-shell :is(button, select, summary):focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
 }

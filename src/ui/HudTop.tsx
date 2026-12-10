@@ -1,6 +1,6 @@
 import React from 'react';
 import { TASK_REWARD_FICHAS } from '../config/gameConfig';
-import { FIRST_TURN_WAVES } from '../config/wavesConfig';
+import { ENEMIES_CONFIG, type EnemyType } from '../config/enemiesConfig';
 import type { HudSnapshot, WeatherType } from '../game/types';
 import { BossHealth, WaveBanner } from './BossOverlay';
 
@@ -9,10 +9,9 @@ interface HudTopProps {
   muted: boolean;
   autoOrbit: boolean;
   onTogglePause: () => void;
-  onRestart: () => void;
   onToggleMute: () => void;
   onOpenSettings: () => void;
-  onSkipPrep: () => void;
+  onStartWave: () => void;
   onOpenCooler: () => void;
   onOpenTask: () => void;
   onToggleAutoOrbit: () => void;
@@ -31,19 +30,16 @@ export const HudTop: React.FC<HudTopProps> = ({
   muted,
   autoOrbit,
   onTogglePause,
-  onRestart,
   onToggleMute,
   onOpenSettings,
-  onSkipPrep,
+  onStartWave,
   onOpenCooler,
   onOpenTask,
   onToggleAutoOrbit,
   onResetCamera,
 }) => {
   const isPaused = hud.phase === 'paused';
-  const waveLabel = hud.currentWave === 1 && hud.cooler
-    ? 'Preparação'
-    : `Inicia em ${Math.ceil(hud.prepTimer)}s`;
+
 
   return (
     <header
@@ -85,11 +81,11 @@ export const HudTop: React.FC<HudTopProps> = ({
         <div className="stat-pill stat-wave">
           <div className="wave-head">
             <span className="stat-label">
-              ONDA {hud.currentWave}/{hud.totalWaves}
+              TURNO {hud.turnIndex + 1} · ONDA {hud.turnWave}/5
             </span>
             <span className="wave-state-label">
               {hud.waveState === 'prep'
-                ? waveLabel
+                ? 'Preparação'
                 : `${hud.enemiesRemainingInWave} restantes`}
             </span>
           </div>
@@ -104,9 +100,20 @@ export const HudTop: React.FC<HudTopProps> = ({
               <span className="wave-forecast">
                 {hud.incomingRows.length === 1 ? 'Corredor' : 'Corredores'} em alerta ·{' '}
                 {hud.incomingRows.map((row) => row + 1).join(', ')}
+                {hud.incomingBossRow !== null && ` · Chefe no ${hud.incomingBossRow + 1}`}
               </span>
-              {hud.currentWave === FIRST_TURN_WAVES && (
-                <span className="wave-reward">Recompensa do turno: Copo</span>
+              <span className="wave-reward">
+                {hud.waveIncome !== null ? `Ao concluir: +${hud.waveIncome} fichas` : `Recompensa: ${hud.turnReward}`}
+              </span>
+              {hud.incomingTypes && (
+                <details className="wave-intel">
+                  <summary>Inimigas previstas</summary>
+                  <ul>
+                    {Object.entries(hud.incomingTypes).map(([type, count]) => (
+                      <li key={type}>{count} × {ENEMIES_CONFIG[type as EnemyType].name}</li>
+                    ))}
+                  </ul>
+                </details>
               )}
               {hud.cooler && (
                 <button type="button" className="cooler-open-btn" aria-haspopup="dialog" onClick={onOpenCooler}>
@@ -116,7 +123,7 @@ export const HudTop: React.FC<HudTopProps> = ({
               <button
                 type="button"
                 className={hud.cooler ? 'btn-skip-prep cooler-start-btn' : 'btn-skip-prep'}
-                onClick={onSkipPrep}
+                onClick={onStartWave}
               >
                 Iniciar onda
               </button>
@@ -158,9 +165,6 @@ export const HudTop: React.FC<HudTopProps> = ({
           onClick={onTogglePause}
         >
           {isPaused ? '▶ RETOMAR' : '⏸ PAUSAR'}
-        </button>
-        <button type="button" className="hud-btn" onClick={onRestart}>
-          ↻ REINICIAR
         </button>
         <button
           type="button"

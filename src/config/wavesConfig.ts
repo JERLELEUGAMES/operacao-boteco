@@ -14,6 +14,8 @@ interface WaveDetails {
   title: string;
   subtitle: string;
   spawnInterval: number;
+  lanes?: readonly number[];
+  compactCaravana?: boolean;
   coolerAvailable?: boolean;
   isBossWave?: boolean;
   bossInfo?: BossWaveInfo;
@@ -24,7 +26,7 @@ export type WaveConfig = WaveDetails & (
   | { lineup?: never; enemies: Partial<Record<EnemyType, number>>; caravanaCount?: number }
 );
 
-export const FIRST_TURN_WAVES = 5;
+export const WAVES_PER_TURN = 5;
 
 export const WAVES_CONFIG: WaveConfig[] = [
   {
@@ -100,9 +102,9 @@ export const WAVES_CONFIG: WaveConfig[] = [
   },
   {
     waveNumber: 6,
-    title: 'Chegou a Sogra!',
-    subtitle: 'Bolsa pesada e paciência zero. Use o Grandão da Cadeira!',
-    enemies: { esposa: 6, sogra: 2, vizinha: 2, filho: 2 },
+    title: 'Corrida ao balcão',
+    subtitle: 'Filhos e amantes aceleram. Um Copo dá tempo para as Garrafas.',
+    enemies: { esposa: 2, amante: 3, vizinha: 2, filho: 5 },
     spawnInterval: 2.6,
   },
   {
@@ -182,7 +184,7 @@ export const WAVES_CONFIG: WaveConfig[] = [
     isBossWave: true,
     bossInfo: {
       name: 'A Sogra Suprema',
-      hp: 2250,
+      hp: 2075,
       speed: 0.17,
       tintHex: 0x0d9488,
       arrivalBanner: 'A SOGRA SUPREMA CHEGOU! SEGURA AS CADEIRAS!',
@@ -190,15 +192,18 @@ export const WAVES_CONFIG: WaveConfig[] = [
   },
   {
     waveNumber: 16,
-    title: 'Segundo Tempo Quente',
-    subtitle: 'Mais garçons não voltam, só os bêbados seguram!',
+    compactCaravana: true,
+    title: 'Caravana abre caminho',
+    subtitle: 'As esposas marcham juntas. Posicione uma Latinha no corredor da caravana.',
     enemies: { esposa: 12, amante: 8, sogra: 6, vizinha: 5, filho: 5 },
     spawnInterval: 1.75,
+    caravanaCount: 5,
   },
   {
     waveNumber: 17,
+    compactCaravana: true,
     title: 'Blitz do Bairro',
-    subtitle: 'Caravana acelerada pelos cinco corredores!',
+    subtitle: 'Um pelotão compacto de Esposas se junta ao ataque pelos corredores!',
     enemies: { esposa: 13, amante: 8, sogra: 6, vizinha: 6, filho: 6 },
     spawnInterval: 1.7,
     caravanaCount: 5,
@@ -212,6 +217,7 @@ export const WAVES_CONFIG: WaveConfig[] = [
   },
   {
     waveNumber: 19,
+    compactCaravana: true,
     title: 'Véspera de Pensão',
     subtitle: 'Uma multidão furiosa na porta da Aquela Breja!',
     enemies: { esposa: 15, amante: 9, sogra: 7, vizinha: 6, filho: 7 },
@@ -227,29 +233,33 @@ export const WAVES_CONFIG: WaveConfig[] = [
     isBossWave: true,
     bossInfo: {
       name: 'A Ex-Mulher Furiosa',
-      hp: 2900,
-      speed: 0.22,
+      hp: 2650,
+      speed: 0.20,
       tintHex: 0xbe123c,
       arrivalBanner: 'A EX-MULHER APARECEU! CORRAM PRO BALCÃO!',
     },
   },
   {
     waveNumber: 21,
+    lanes: [3, 4],
     title: 'Reta Final da Madrugada',
-    subtitle: 'Ninguém dorme enquanto houver chope!',
-    enemies: { esposa: 15, amante: 9, sogra: 8, vizinha: 7, filho: 7 },
-    spawnInterval: 1.55,
+    subtitle: 'Dois corredores em alerta. Guarde fichas para reforçar o outro lado na próxima onda.',
+    enemies: { esposa: 10, amante: 5, sogra: 5, vizinha: 5, filho: 5 },
+    spawnInterval: 1.65,
   },
   {
     waveNumber: 22,
+    lanes: [0, 1],
+    compactCaravana: true,
     title: 'Arrastão das Vizinhas',
-    subtitle: 'Fofoca correndo rápido em todas as faixas!',
-    enemies: { esposa: 16, amante: 10, sogra: 8, vizinha: 8, filho: 7 },
-    spawnInterval: 1.5,
+    subtitle: 'A invasão mudou de lado. Use as fichas guardadas para cobrir os novos corredores.',
+    enemies: { esposa: 12, amante: 6, sogra: 5, vizinha: 6, filho: 5 },
+    spawnInterval: 1.65,
     caravanaCount: 6,
   },
   {
     waveNumber: 23,
+    lanes: [3, 4],
     title: 'Sogras Blindadas',
     subtitle: 'Melhore seus bêbados para o Nível 3!',
     enemies: { esposa: 16, amante: 10, sogra: 9, vizinha: 8, filho: 8 },
@@ -257,10 +267,12 @@ export const WAVES_CONFIG: WaveConfig[] = [
   },
   {
     waveNumber: 24,
+    lanes: [0, 1],
+    compactCaravana: true,
     title: 'Caravana da Virada',
     subtitle: 'Quase na reta dos últimos chefões!',
-    enemies: { esposa: 18, amante: 11, sogra: 9, vizinha: 8, filho: 8 },
-    spawnInterval: 1.4,
+    enemies: { esposa: 13, amante: 8, sogra: 6, vizinha: 6, filho: 6 },
+    spawnInterval: 1.60,
     caravanaCount: 6,
   },
   {
@@ -272,7 +284,7 @@ export const WAVES_CONFIG: WaveConfig[] = [
     isBossWave: true,
     bossInfo: {
       name: 'A Presidente do Clube',
-      hp: 3600,
+      hp: 3300,
       speed: 0.19,
       tintHex: 0xb45309,
       arrivalBanner: 'A PRESIDENTE DO CLUBE DAS ESPOSAS INVADIU!',
@@ -317,8 +329,8 @@ export const WAVES_CONFIG: WaveConfig[] = [
     isBossWave: true,
     bossInfo: {
       name: 'A Mulher do Dono',
-      hp: 4600,
-      speed: 0.18,
+      hp: 4100,
+      speed: 0.17,
       tintHex: 0xb91c1c,
       arrivalBanner: 'A MULHER DO DONO CHEGOU! TODO MUNDO PRA DENTRO!',
       isFinalBoss: true,

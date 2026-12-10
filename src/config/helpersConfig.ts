@@ -108,7 +108,7 @@ export const HELPERS_CONFIG: Record<HelperType, HelperConfig> = {
     name: 'Grandão da Cadeira',
     shortName: 'Cadeira',
     role: 'Escudo & Porrada',
-    description: 'Bloqueia com 500 PV e bate com a cadeira de plástico amarela.',
+    description: 'Bloqueia a passagem e bate com a cadeira de plástico amarela.',
     cost: 125,
     cardCooldown: 7.5,
     accentColor: '#facc15',
@@ -122,8 +122,8 @@ export const HELPERS_CONFIG: Record<HelperType, HelperConfig> = {
     type: 'copo',
     name: 'Véio do Copo',
     shortName: 'Véio Copo',
-    role: 'Poça (-40% Vel.)',
-    description: 'Cria poças de cerveja no corredor que reduzem em 40% a velocidade.',
+    role: 'Controle por poças',
+    description: 'Cria poças de cerveja que desaceleram as inimigas no corredor.',
     cost: 150,
     cardCooldown: 7.0,
     accentColor: '#06b6d4',
@@ -152,16 +152,28 @@ export const HELPERS_CONFIG: Record<HelperType, HelperConfig> = {
         attackInterval: 3.5,
         maxHp: 165,
         range: 7.5,
-        slowPercent: 55,
-        slowDuration: 5.5,
-        puddleDuration: 10.0,
         upgradeCost: 170,
       },
     ],
   },
 };
 
-export function getHelperLevelStats(type: HelperType, level: 1 | 2 | 3): HelperLevelStats {
+export const COPO_SPECIALIZATIONS = {
+  forte: { label: 'Poça forte', slowPercent: 72, slowDuration: 2.4, puddleDuration: 3 },
+  duradoura: { label: 'Poça duradoura', slowPercent: 45, slowDuration: 4.8, puddleDuration: 12 },
+} as const;
+
+export type CopoSpecialization = keyof typeof COPO_SPECIALIZATIONS;
+
+export function getHelperLevelStats(
+  type: HelperType,
+  level: 1 | 2 | 3,
+  specialization?: CopoSpecialization,
+): HelperLevelStats {
+  if (type === 'copo' && level === 3 && specialization) {
+    const { slowPercent, slowDuration, puddleDuration } = COPO_SPECIALIZATIONS[specialization];
+    return { ...HELPERS_CONFIG.copo.levels[2], slowPercent, slowDuration, puddleDuration };
+  }
   return HELPERS_CONFIG[type].levels[level - 1];
 }
 

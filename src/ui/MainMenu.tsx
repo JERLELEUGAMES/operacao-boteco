@@ -2,12 +2,16 @@ import React from 'react';
 import { MenuLogo3D } from './MenuLogo3D';
 
 interface MainMenuProps {
+  resumeWave: number | null;
+  onResume: () => void;
   onPlay: () => void;
   onHowToPlay: () => void;
   onOpenSettings: () => void;
 }
 
 export const MainMenu: React.FC<MainMenuProps> = ({
+  resumeWave,
+  onResume,
   onPlay,
   onHowToPlay,
   onOpenSettings,
@@ -23,13 +27,17 @@ export const MainMenu: React.FC<MainMenuProps> = ({
 
         <div className="menu-actions-col">
           <p className="menu-tagline">
-            Defenda o boteco com Garrafa e Cadeira. Vença o primeiro turno de
-            cinco ondas para liberar o Copo e continuar a campanha.
+            Defenda o boteco em seis turnos. Passe pelas cinco ondas de cada turno para liberar novas ferramentas.
           </p>
 
           <div className="menu-actions">
-            <button type="button" className="btn btn-primary btn-lg" onClick={onPlay}>
-              🍺 JOGAR
+            {resumeWave !== null && (
+              <button type="button" className="btn btn-primary btn-lg" onClick={onResume}>
+                Retomar onda {resumeWave}
+              </button>
+            )}
+            <button type="button" className={`btn ${resumeWave === null ? 'btn-primary btn-lg' : 'btn-secondary'}`} onClick={onPlay}>
+              Escolher turno
             </button>
             <button type="button" className="btn btn-secondary" onClick={onHowToPlay}>
               📖 COMO JOGAR
@@ -39,9 +47,6 @@ export const MainMenu: React.FC<MainMenuProps> = ({
             </button>
           </div>
 
-          <div className="menu-footer-hint">
-            30 Ondas • Chefão a cada 5 Ondas • Minigames opcionais • Climas & Câmera 360°
-          </div>
         </div>
       </div>
     </div>
