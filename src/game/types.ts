@@ -14,7 +14,7 @@ export type WaveState = 'prep' | 'spawning' | 'clearing' | 'complete';
 
 export type WeatherType = 'sol' | 'noite' | 'chuva' | 'tempestade';
 
-export type BotecoTaskType = 'sinuca' | 'equilibrio' | 'tv_futebol' | 'celular';
+export type BotecoTaskType = 'sinuca';
 
 export interface ActiveBotecoTask {
   id: string;
@@ -22,8 +22,6 @@ export interface ActiveBotecoTask {
   title: string;
   subtitle: string;
   timeRemaining: number;
-  maxTime: number;
-  target: number;
   isOpen: boolean;
 }
 
@@ -149,9 +147,7 @@ export type GameEventType =
   | 'boss_arrival'
   | 'boss_scream_warn'
   | 'boss_scream'
-  | 'task_alert'
   | 'task_complete'
-  | 'task_fail'
   | 'lose_life'
   | 'victory'
   | 'defeat';

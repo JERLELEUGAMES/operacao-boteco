@@ -24,8 +24,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
         <div className="menu-actions-col">
           <p className="menu-tagline">
             Defenda o boteco e seu amigo no balcão por 30 ondas! Posicione os 6
-            bêbados, enfrente chefões a cada 5 ondas e cumpra tarefas do bar sem
-            deixar as patroas invadirem!
+            bêbados e enfrente chefões a cada 5 ondas.
           </p>
 
           <div className="menu-actions">
@@ -41,7 +40,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
           </div>
 
           <div className="menu-footer-hint">
-            30 Ondas • Chefão a cada 5 Ondas • Tarefas • Climas & Câmera 360°
+            30 Ondas • Chefão a cada 5 Ondas • Minigames opcionais • Climas & Câmera 360°
           </div>
         </div>
       </div>
