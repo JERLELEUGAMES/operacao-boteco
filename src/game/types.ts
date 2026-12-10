@@ -1,5 +1,6 @@
 import type { EnemyType } from '../config/enemiesConfig';
 import type { HelperType } from '../config/helpersConfig';
+import type { CoolerSnapshot } from './CoolerSystem';
 
 export type GamePhase =
   | 'menu'
@@ -99,6 +100,13 @@ export interface BeerPuddleEntity {
   lifetime: number;
 }
 
+export interface CoolerDefense {
+  row: number;
+  ice: number;
+  crateHp: number;
+  icedEnemies: Set<string>;
+}
+
 export interface GorjetaPickup {
   id: string;
   x: number;
@@ -177,6 +185,7 @@ export interface HudSnapshot {
   waveTitle: string;
   waveSubtitle: string;
   prepTimer: number;
+  cooler: CoolerSnapshot | null;
   waveProgress: number;
   enemiesRemainingInWave: number;
   totalEnemiesInWave: number;

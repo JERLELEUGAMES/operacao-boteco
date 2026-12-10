@@ -5,6 +5,7 @@ import { GameEngine } from './game/GameEngine';
 import type { HudSnapshot } from './game/types';
 import { BotecoScene } from './three/BotecoScene';
 import { BossOverlay } from './ui/BossOverlay';
+import { CoolerPanel } from './ui/CoolerPanel';
 import { EndScreen } from './ui/EndScreen';
 import { HelperBar } from './ui/HelperBar';
 import { HowToPlayModal } from './ui/HowToPlayModal';
@@ -36,6 +37,7 @@ export const App: React.FC = () => {
   );
   const [showHowToPlay, setShowHowToPlay] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [showCooler, setShowCooler] = useState(false);
   const [tutorialEnabled, setTutorialEnabled] = useState(true);
   const [tutorialStep, setTutorialStep] = useState(0);
   const [autoOrbit, setAutoOrbit] = useState(false);
@@ -144,6 +146,7 @@ export const App: React.FC = () => {
   // Keyboard shortcuts (1-5 cards, Esc deselect/pause, Space pause)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (showCooler) return;
       const engine = engineRef.current!;
       if (engine.phase !== 'playing' && engine.phase !== 'paused') return;
 
@@ -178,7 +181,7 @@ export const App: React.FC = () => {
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [showCooler]);
 
   const syncHudNow = () => {
     setHud(engineRef.current!.getSnapshot());
@@ -291,6 +294,10 @@ export const App: React.FC = () => {
               engineRef.current!.skipWavePrep();
               syncHudNow();
             }}
+            onOpenCooler={() => {
+              soundRef.current?.playClick();
+              setShowCooler(true);
+            }}
             onToggleAutoOrbit={() => {
               soundRef.current?.playClick();
               if (sceneRef.current) {
@@ -303,6 +310,18 @@ export const App: React.FC = () => {
               setAutoOrbit(false);
             }}
           />
+
+          {showCooler && hud.cooler && hud.phase === 'playing' && (
+            <CoolerPanel
+              cooler={hud.cooler}
+              onOpenGate={(row) => {
+                const load = engineRef.current!.openCoolerGate(row);
+                if (load) soundRef.current?.playCoolerRelease(load.ice, load.crates);
+                syncHudNow();
+              }}
+              onClose={() => setShowCooler(false)}
+            />
+          )}
 
           <BossOverlay hud={hud} />
           <SpeechBubbles bubbles={projectedBubbles} />

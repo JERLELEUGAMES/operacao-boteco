@@ -7,6 +7,7 @@ import {
   PICKUP_LIFETIME,
   PICKUP_VALUE,
 } from '../config/gameConfig';
+import { COOLER_BARRICADE_X, COOLER_CRATE_HP, COOLER_ICE_X, COOLER_SLOW_PERCENT } from '../config/coolerConfig';
 import { HELPERS_CONFIG } from '../config/helpersConfig';
 import { TOTAL_WAVES, WAVES_CONFIG } from '../config/wavesConfig';
 import { GameEngine } from '../game/GameEngine';
@@ -52,6 +53,7 @@ describe('Operação Boteco — GameEngine, 30 Waves, Bosses, Tasks & Climas', (
   it('handles passive fichas, pickup spawning, collection, and expiration', () => {
     const engine = new GameEngine();
     engine.startNewGame();
+    engine.skipWavePrep();
 
     stepEngine(engine, PASSIVE_INCOME_INTERVAL + 0.1);
     expect(engine.gorjetas).toBe(INITIAL_GORJETAS + PASSIVE_INCOME_AMOUNT);
@@ -227,6 +229,7 @@ describe('Operação Boteco — GameEngine, 30 Waves, Bosses, Tasks & Climas', (
   it('supports mandatory boteco tasks (open/minimize/complete +75 fichas and timeout penalty) and weather states', () => {
     const engine = new GameEngine();
     engine.startNewGame();
+    engine.waveSystem.prepareWaveConfig(2);
     engine.waveSystem.prepTimer = 999;
     const initialFichas = engine.gorjetas;
 
@@ -290,5 +293,88 @@ describe('Operação Boteco — GameEngine, 30 Waves, Bosses, Tasks & Climas', (
     expect(engine.helpers.length).toBe(0);
     expect(engine.puddles.length).toBe(0);
     expect(engine.waveSystem.currentWaveNumber).toBe(1);
+  });
+});
+
+describe('Caixa térmica', () => {
+  it('waits for the player to begin the wave and supports starting without a delivery', () => {
+    const engine = new GameEngine();
+    expect(engine.openCoolerGate(0)).toBeNull();
+    engine.startNewGame();
+    stepEngine(engine, 20);
+
+    expect(engine.getSnapshot().waveState).toBe('prep');
+    expect(engine.gorjetas).toBe(INITIAL_GORJETAS);
+    expect(engine.taskSystem.activeTask).toBeNull();
+    expect(engine.getSnapshot().cooler?.gates.map((gate) => gate.enemies)).toEqual([2, 1, 1]);
+    expect(engine.openCoolerGate(1)).toBeNull();
+
+    expect(engine.skipWavePrep()).toBe(true);
+    expect(engine.openCoolerGate(0)).toBeNull();
+    stepEngine(engine, 0.5);
+    expect(engine.getSnapshot().cooler).toBeNull();
+    expect(engine.enemies[0].row).toBe(0);
+    expect(engine.coolerDefense).toBeNull();
+  });
+
+  it('shares pieces between gates, keeps the pile across waves, and resets it on restart', () => {
+    const engine = new GameEngine();
+    engine.startNewGame();
+    expect(engine.getSnapshot().cooler?.gates[1]).toEqual({ row: 2, ice: 2, crates: 1, enemies: 1 });
+    expect(engine.openCoolerGate(0)).toEqual({ row: 0, ice: 2, crates: 1 });
+    expect(engine.openCoolerGate(2)).toBeNull();
+    expect(engine.getSnapshot().cooler?.drawn).toEqual([1, 1, 1, 0, 0, 0, 0]);
+
+    engine.gorjetas = 1000;
+    engine.placeHelper(0, 0, 'garrafa');
+    engine.placeHelper(2, 0, 'trabuco');
+    engine.placeHelper(4, 0, 'pedrada');
+    engine.skipWavePrep();
+    stepEngine(engine, 32);
+
+    expect(engine.getSnapshot().currentWave).toBe(2);
+    expect(engine.coolerDefense).toBeNull();
+    expect(engine.getSnapshot().cooler?.gates[1]).toEqual({ row: 2, ice: 1, crates: 2, enemies: 3 });
+    expect(engine.openCoolerGate(2)).toEqual({ row: 2, ice: 1, crates: 2 });
+
+    engine.startNewGame();
+    expect(engine.getSnapshot().cooler?.drawn).toEqual([0, 0, 0, 0, 0, 0, 0]);
+    expect(engine.getSnapshot().cooler?.delivery).toBeNull();
+    expect(engine.coolerDefense).toBeNull();
+  });
+
+  it('blocks and slows enemies only in the selected corridor and uses one cube per enemy', () => {
+    const engine = new GameEngine();
+    engine.startNewGame();
+    engine.openCoolerGate(0);
+    engine.skipWavePrep();
+    stepEngine(engine, 0.5);
+
+    const blocked = engine.enemies[0];
+    blocked.x = COOLER_BARRICADE_X;
+    const unaffected = engine.spawnEnemy('esposa', 2);
+    unaffected.x = COOLER_BARRICADE_X;
+    stepEngine(engine, 0.3);
+    expect(blocked.x).toBe(COOLER_BARRICADE_X);
+    expect(unaffected.x).toBeLessThan(COOLER_BARRICADE_X);
+    expect(engine.coolerDefense?.crateHp).toBe(COOLER_CRATE_HP - blocked.damage);
+
+    const firstSlip = engine.spawnEnemy('esposa', 0);
+    firstSlip.x = COOLER_ICE_X;
+    unaffected.x = COOLER_ICE_X;
+    stepEngine(engine, 0.2);
+    expect(firstSlip.slowPercent).toBe(COOLER_SLOW_PERCENT);
+    expect(unaffected.slowPercent).toBe(0);
+    expect(engine.coolerDefense?.ice).toBe(1);
+
+    const secondSlip = engine.spawnEnemy('esposa', 0);
+    secondSlip.x = COOLER_ICE_X;
+    stepEngine(engine, 0.2);
+    expect(secondSlip.slowPercent).toBe(COOLER_SLOW_PERCENT);
+    expect(engine.coolerDefense?.ice).toBe(0);
+
+    stepEngine(engine, 1.2);
+    expect(engine.coolerDefense?.crateHp).toBe(0);
+    expect(blocked.x).toBeLessThan(COOLER_BARRICADE_X);
   });
 });

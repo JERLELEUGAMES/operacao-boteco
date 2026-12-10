@@ -1,4 +1,5 @@
 import { ENEMIES_CONFIG, type EnemyType } from '../config/enemiesConfig';
+import { COOLER_CRATE_HP } from '../config/coolerConfig';
 import {
   colToLogicalX,
   GRID_COLS,
@@ -24,11 +25,13 @@ import {
 } from '../config/helpersConfig';
 import { TOTAL_WAVES, type BossWaveInfo } from '../config/wavesConfig';
 import { CombatSystem, type CombatContext } from './CombatSystem';
+import { CoolerSystem, type CoolerLoad } from './CoolerSystem';
 import { TASK_REWARD_FICHAS, TaskSystem } from './TaskSystem';
 import type {
   BannerMessage,
   BeerPuddleEntity,
   BotecoTaskType,
+  CoolerDefense,
   EnemyEntity,
   GameEventPayload,
   GamePhase,
@@ -57,6 +60,7 @@ export class GameEngine {
   public enemies: EnemyEntity[] = [];
   public projectiles: ProjectileEntity[] = [];
   public puddles: BeerPuddleEntity[] = [];
+  public coolerDefense: CoolerDefense | null = null;
   public pickups: GorjetaPickup[] = [];
   public bubbles: SpeechBubbleEvent[] = [];
   public banner: BannerMessage | null = null;
@@ -78,6 +82,7 @@ export class GameEngine {
   public readonly waveSystem = new WaveSystem();
   public readonly taskSystem = new TaskSystem();
   private readonly combatSystem = new CombatSystem();
+  private readonly coolerSystem = new CoolerSystem();
   private listeners = new Set<GameEventListener>();
 
   private idSeq = 1;
@@ -123,6 +128,8 @@ export class GameEngine {
     this.enemies = [];
     this.projectiles = [];
     this.puddles = [];
+    this.coolerDefense = null;
+    this.coolerSystem.reset();
     this.pickups = [];
     this.bubbles = [];
     this.banner = null;
@@ -362,6 +369,25 @@ export class GameEngine {
     return this.waveSystem.skipPrep();
   }
 
+  public openCoolerGate(row: number): CoolerLoad | null {
+    const wave = this.waveSystem;
+    if (this.phase !== 'playing' || wave.waveState !== 'prep'
+      || !wave.currentWaveConfig.coolerRows || wave.prepTimer <= 0) {
+      return null;
+    }
+
+    const load = this.coolerSystem.openGate(row);
+    if (load) {
+      this.coolerDefense = {
+        row: load.row,
+        ice: load.ice,
+        crateHp: load.crates * COOLER_CRATE_HP,
+        icedEnemies: new Set(),
+      };
+    }
+    return load;
+  }
+
   public spawnPickup(x?: number, row?: number): GorjetaPickup {
     const pickup: GorjetaPickup = {
       id: this.nextId('tip'),
@@ -483,10 +509,13 @@ export class GameEngine {
     }
 
     this.updateTransientUI(dt);
-    this.updateEconomy(dt);
-    this.updateWeather(dt);
-    this.updateCardCooldowns(dt);
-    this.updateTasks(dt);
+    const planningWithCooler = this.waveSystem.waveState === 'prep' && this.waveSystem.currentWaveConfig.coolerRows;
+    if (!planningWithCooler) {
+      this.updateEconomy(dt);
+      this.updateWeather(dt);
+      this.updateCardCooldowns(dt);
+      this.updateTasks(dt);
+    }
     this.updateWaves(dt);
 
     const combatCtx: CombatContext = {
@@ -494,6 +523,7 @@ export class GameEngine {
       enemies: this.enemies,
       projectiles: this.projectiles,
       puddles: this.puddles,
+      coolerDefense: this.coolerDefense,
       nextId: this.nextId,
       emit: (e) => this.emit(e),
       addBubble: this.addBubble,
@@ -659,7 +689,7 @@ export class GameEngine {
     const cfg = ws.currentWaveConfig;
 
     if (ws.waveState === 'prep') {
-      ws.prepTimer -= dt;
+      if (!cfg.coolerRows) ws.prepTimer -= dt;
       if (ws.prepTimer <= 0) {
         ws.startSpawning();
         if (!cfg.isBossWave) {
@@ -700,6 +730,8 @@ export class GameEngine {
     if (ws.waveState === 'clearing') {
       const aliveEnemies = this.enemies.some((e) => e.state !== 'dying');
       if (!aliveEnemies) {
+        this.coolerDefense = null;
+        this.coolerSystem.delivery = null;
         if (ws.currentWaveNumber < TOTAL_WAVES) {
           this.gorjetas += WAVE_CLEAR_BONUS;
           this.totalGorjetasCollected += WAVE_CLEAR_BONUS;
@@ -774,6 +806,9 @@ export class GameEngine {
       waveTitle: cfg.title,
       waveSubtitle: cfg.subtitle,
       prepTimer: Math.max(0, ws.prepTimer),
+      cooler: cfg.coolerRows && ws.waveState === 'prep'
+        ? this.coolerSystem.getSnapshot(ws.queue)
+        : null,
       waveProgress: ws.totalInWave > 0 ? ws.defeatedInWave / ws.totalInWave : 0,
       enemiesRemainingInWave: Math.max(0, ws.totalInWave - ws.defeatedInWave),
       totalEnemiesInWave: ws.totalInWave,

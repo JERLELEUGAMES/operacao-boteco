@@ -41,6 +41,14 @@ As ideias abaixo incluem decisões a discutir e experimentos a validar. Seguimos
 - [ ] Decidir onde encaixar equilíbrio, futebol e ligações depois de testar a sinuca opcional.
 - [ ] Avaliar um controle opcional de velocidade 2× depois de validar o ritmo normal.
 
+### Experimentos de tabuleiro
+
+- [ ] Prototipar a caixa térmica nas duas primeiras ondas. Uma comporta por onda libera gelo e engradados no corredor escolhido. As comportas dividem colunas da pilha, então o que cai agora muda as opções da próxima onda.
+- [ ] Fazer um playtest da caixa térmica. Observar se é fácil prever a queda e se as pessoas mudam a escolha conforme a próxima onda. Experimentar pilhas em forma de caneca ou violão se o primeiro teste funcionar.
+- [ ] Discutir a sinuca de calçada. Uma tacada por onda ricocheteia nos bancos e aciona barricadas, com prévia da trajetória.
+- [ ] Discutir as portas de enrolar em contrapeso. Abrir um corredor fecha outro e muda o caminho da caravana.
+- [ ] Discutir o mosaico da calçada. Azulejos quebrados revelam canaletas que levam a poça do Copo a outro corredor.
+
 ## Balanceamento, desempenho e testes
 
 - [ ] Usar simulações do motor para comparar renda, custos, composição das ondas e duas estratégias sob a mesma sequência de inimigos.

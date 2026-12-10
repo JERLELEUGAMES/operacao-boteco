@@ -15,6 +15,7 @@ export interface WaveConfig {
   subtitle: string;
   enemies: Partial<Record<EnemyType, number>>;
   spawnInterval: number;
+  coolerRows?: readonly number[];
   caravanaCount?: number;
   isBossWave?: boolean;
   bossInfo?: BossWaveInfo;
@@ -27,6 +28,7 @@ export const WAVES_CONFIG: WaveConfig[] = [
     subtitle: 'As primeiras esposas chegaram na calçada.',
     enemies: { esposa: 4 },
     spawnInterval: 3.6,
+    coolerRows: [0, 2, 4, 0],
   },
   {
     waveNumber: 2,
@@ -34,6 +36,7 @@ export const WAVES_CONFIG: WaveConfig[] = [
     subtitle: 'Mais esposas procurando os maridos no balcão.',
     enemies: { esposa: 6 },
     spawnInterval: 3.3,
+    coolerRows: [2, 0, 2, 4, 2, 4],
   },
   {
     waveNumber: 3,

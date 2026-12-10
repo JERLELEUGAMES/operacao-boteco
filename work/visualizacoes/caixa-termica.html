@@ -1,0 +1,184 @@
+<section id="boteco-caixa-termica" aria-label="Caixa térmica com três comportas">
+  <h2>Caixa térmica</h2>
+  <div class="caixa-pilha" role="img" aria-label="Pilha de gelo e engradados vista de frente">
+    <div class="caixa-fundo" aria-hidden="true"></div>
+  </div>
+  <div class="viz-row caixa-legenda" aria-label="Legenda">
+    <span><i class="caixa-amostra caixa-g" aria-hidden="true"></i> Gelo</span>
+    <span><i class="caixa-amostra caixa-c" aria-hidden="true"></i> Engradado</span>
+  </div>
+  <div class="viz-row caixa-bicas" role="group" aria-label="Comportas para os corredores">
+    <button class="btn" type="button" data-bica="0">Esquerda</button>
+    <button class="btn" type="button" data-bica="1">Centro</button>
+    <button class="btn" type="button" data-bica="2">Direita</button>
+  </div>
+  <output class="caixa-status" aria-live="polite">Escolha um corredor.</output>
+</section>
+
+<style>
+  #boteco-caixa-termica {
+    --caixa-gelo: var(--viz-series-1, var(--blue, var(--primary)));
+    --caixa-engradado: var(--viz-series-2, var(--orange, var(--foreground)));
+    display: grid;
+    gap: calc(var(--font-size-base) * .6);
+    margin-inline: auto;
+    width: min(100%, 33rem);
+    text-align: center;
+  }
+  #boteco-caixa-termica .caixa-pilha {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    width: min(100%, 25rem);
+    aspect-ratio: 7 / 5;
+    justify-self: center;
+  }
+  #boteco-caixa-termica .caixa-fundo {
+    position: absolute;
+    inset: auto 0 0;
+    height: 1px;
+    background: var(--border);
+  }
+  #boteco-caixa-termica .caixa-peca,
+  #boteco-caixa-termica .caixa-amostra {
+    display: inline-block;
+    border-radius: 20%;
+  }
+  #boteco-caixa-termica .caixa-peca {
+    position: absolute;
+    left: calc(var(--coluna) + 3px);
+    bottom: calc(var(--altura) + 3px);
+    width: calc(100% / 7 - 6px);
+    height: calc(100% / 6 - 6px);
+    transition: bottom 360ms cubic-bezier(.3,.04,.72,1) var(--atraso, 0ms),
+                transform 360ms cubic-bezier(.3,.04,.72,1), opacity 280ms ease-in;
+  }
+  #boteco-caixa-termica .caixa-peca[data-saindo] {
+    opacity: 0;
+    transform: translate(var(--desvio, 0px), 135%) rotate(9deg) scale(.78);
+  }
+  #boteco-caixa-termica .caixa-g {
+    background:
+      linear-gradient(142deg, transparent 24%, color-mix(in srgb, var(--caixa-gelo), var(--background) 79%) 25% 34%, transparent 35%),
+      linear-gradient(160deg, color-mix(in srgb, var(--caixa-gelo), var(--background) 40%), var(--caixa-gelo));
+  }
+  #boteco-caixa-termica .caixa-c {
+    background:
+      repeating-linear-gradient(0deg, var(--caixa-engradado) 0 20%, color-mix(in srgb, var(--caixa-engradado), var(--background) 59%) 20% 34%);
+  }
+  #boteco-caixa-termica .caixa-legenda,
+  #boteco-caixa-termica .caixa-bicas {
+    justify-content: center;
+  }
+  #boteco-caixa-termica .caixa-legenda span {
+    display: inline-flex;
+    align-items: center;
+    gap: .35em;
+  }
+  #boteco-caixa-termica .caixa-amostra {
+    width: .95em;
+    height: .95em;
+  }
+  #boteco-caixa-termica .caixa-status {
+    min-height: 2lh;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #boteco-caixa-termica .caixa-peca { transition: none; }
+  }
+</style>
+
+<script>
+(() => {
+  const root = document.getElementById('boteco-caixa-termica');
+  const board = root.querySelector('.caixa-pilha');
+  const status = root.querySelector('.caixa-status');
+  const buttons = Array.from(root.querySelectorAll('[data-bica]'));
+  const outlets = [
+    { label: 'Esquerda', columns: [0, 1, 2] },
+    { label: 'Centro', columns: [2, 3, 4] },
+    { label: 'Direita', columns: [4, 5, 6] },
+  ];
+  const initialStacks = ['ggc', 'cggcg', 'gcggcg', 'gggcgg', 'cgggcg', 'cggcg', 'gcg'];
+  const moves = [];
+  let stacks;
+
+  function collect(outlet) {
+    return outlet.columns.map(column => stacks[column].shift()).filter(Boolean);
+  }
+
+  function describe(pieces, short = false) {
+    const ice = pieces.filter(piece => piece.kind === 'g').length;
+    const crates = pieces.length - ice;
+    return [
+      ice && (short ? `${ice} gelo` : `${ice} ${ice === 1 ? 'cubo' : 'cubos'} de gelo`),
+      crates && `${crates} ${crates === 1 ? 'engradado' : 'engradados'}`,
+    ].filter(Boolean).join(short ? ' + ' : ' e ');
+  }
+
+  function render() {
+    stacks.forEach(stack => stack.forEach((piece, height) => {
+      piece.element.style.setProperty('--altura', `${height * 100 / 6}%`);
+      piece.element.style.setProperty('--atraso', `${height * 20}ms`);
+    }));
+    buttons.forEach((button, index) => {
+      const outlet = outlets[index];
+      const pieces = outlet.columns.map(column => stacks[column][0]).filter(Boolean);
+      button.textContent = pieces.length ? `${outlet.label} · ${describe(pieces, true)}` : outlet.label;
+      button.disabled = pieces.length === 0;
+    });
+  }
+
+  function restore(requestedMoves) {
+    moves.length = 0;
+    board.querySelectorAll('.caixa-peca').forEach(element => element.remove());
+    stacks = initialStacks.map((stack, column) => Array.from(stack, kind => ({ kind, column })));
+    let lastDelivery = '';
+    if (Array.isArray(requestedMoves)) {
+      for (const index of requestedMoves.slice(0, 36)) {
+        if (!Number.isInteger(index) || index < 0 || index >= outlets.length) continue;
+        const outlet = outlets[index];
+        const pieces = collect(outlet);
+        if (!pieces.length) continue;
+        moves.push(index);
+        lastDelivery = `${outlet.label} recebeu ${describe(pieces)}.`;
+      }
+    }
+    stacks.forEach(stack => stack.forEach(piece => {
+      const element = document.createElement('span');
+      element.className = `caixa-peca caixa-${piece.kind}`;
+      element.setAttribute('aria-hidden', 'true');
+      element.style.setProperty('--coluna', `${piece.column * 100 / 7}%`);
+      piece.element = element;
+      board.append(element);
+    }));
+    render();
+    status.textContent = stacks.every(stack => !stack.length) ? 'Caixa vazia.' : lastDelivery || 'Escolha um corredor.';
+  }
+
+  restore(window.openai?.widgetState?.modelContent?.moves);
+  window.addEventListener('openai:set_globals', event => {
+    const nextMoves = event.detail?.globals?.widgetState?.modelContent?.moves;
+    if (Array.isArray(nextMoves) && JSON.stringify(nextMoves) !== JSON.stringify(moves)) restore(nextMoves);
+  });
+
+  buttons.forEach((button, index) => {
+    button.addEventListener('click', () => {
+      const outlet = outlets[index];
+      const pieces = collect(outlet);
+      if (!pieces.length) return;
+      moves.push(index);
+      const columnWidth = board.clientWidth / 7;
+      pieces.forEach(({ element, column }) => {
+        const target = outlet.columns[1];
+        element.style.setProperty('--desvio', `${(target - column) * columnWidth * .6}px`);
+        element.dataset.saindo = '';
+        window.setTimeout(() => element.remove(), 380);
+      });
+      render();
+      const empty = stacks.every(stack => !stack.length);
+      status.textContent = `${outlet.label} recebeu ${describe(pieces)}.${empty ? ' Caixa vazia.' : ''}`;
+      window.openai?.setWidgetState?.({ modelContent: { moves: [...moves] } })?.catch(() => {});
+    });
+  });
+})();
+</script>

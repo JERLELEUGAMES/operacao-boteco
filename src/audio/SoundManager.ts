@@ -255,6 +255,22 @@ export class SoundManager {
     this.playTone(620, 'sine', now, 0.05, 0.14, this.sfxGain, 820);
   }
 
+  public playCoolerRelease(ice: number, crates: number): void {
+    const ctx = this.ensureContext();
+    const gain = this.sfxGain;
+    if (!ctx || !gain) return;
+
+    const now = ctx.currentTime;
+    for (let i = 0; i < ice; i++) {
+      const time = now + i * 0.065;
+      this.playNoise(time, 0.095, 2500, 'bandpass', 0.11, gain);
+      this.playTone(1540 - i * 190, 'triangle', time, 0.09, 0.11, gain);
+    }
+    for (let i = 0; i < crates; i++) {
+      this.playTone(180 - i * 22, 'triangle', now + (ice + i) * 0.065, 0.14, 0.17, gain, 65);
+    }
+  }
+
   private playTaskAlert(): void {
     const ctx = this.ensureContext();
     if (!ctx || !this.sfxGain) return;

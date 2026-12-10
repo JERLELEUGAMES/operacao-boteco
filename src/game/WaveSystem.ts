@@ -182,7 +182,7 @@ export class WaveSystem {
 
       spawns.push({
         type,
-        row: this.pickLane(true),
+        row: cfg.coolerRows?.[idx] ?? this.pickLane(true),
         delay: idx === 0 ? 0.6 : cfg.spawnInterval * (0.85 + Math.random() * 0.3),
         isCaravana: false,
       });

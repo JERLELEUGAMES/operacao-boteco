@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { COOLER_BARRICADE_X, COOLER_CRATE_HP, COOLER_ICE_X } from '../config/coolerConfig';
 import {
   logicalToWorldX,
   rowToWorldZ,
@@ -20,6 +21,7 @@ import {
   createProjectileModel,
   type CharacterRig,
 } from './CharacterModels';
+import { buildCoolerProps } from './CoolerProps';
 import { EffectsManager } from './EffectsManager';
 import { buildBotecoMap, type BotecoMapHandles } from './MapBuilder';
 import { WeatherSystem } from './WeatherSystem';
@@ -39,6 +41,7 @@ export class BotecoScene {
   private mapHandles: BotecoMapHandles;
   private effects = new EffectsManager();
   private weatherSystem = new WeatherSystem();
+  private coolerProps = buildCoolerProps();
   private hemiLight!: THREE.HemisphereLight;
   private dirLight!: THREE.DirectionalLight;
   private onThunder?: () => void;
@@ -108,6 +111,7 @@ export class BotecoScene {
     this.scene.add(this.mapHandles.root);
     this.scene.add(this.effects.root);
     this.scene.add(this.weatherSystem.root);
+    this.scene.add(this.coolerProps.root);
 
     this.buildMenuShowcase();
     this.scene.add(this.menuShowcaseGroup);
@@ -503,8 +507,28 @@ export class BotecoScene {
     }
 
     this.syncEntities(phase === 'paused' ? 0 : dt);
+    this.syncCoolerProps();
     this.updateHighlights();
     this.renderer.render(this.scene, this.camera);
+  }
+
+  private syncCoolerProps(): void {
+    const props = this.coolerProps;
+    const wave = this.engine.waveSystem;
+    props.labels.visible = this.engine.phase === 'playing' && wave.waveState === 'prep'
+      && Boolean(wave.currentWaveConfig.coolerRows);
+
+    const defense = this.engine.coolerDefense;
+    props.ice.visible = Boolean(defense && defense.ice > 0);
+    props.barricade.visible = Boolean(defense && defense.crateHp > 0);
+    if (!defense) return;
+
+    const z = rowToWorldZ(defense.row);
+    props.ice.position.set(logicalToWorldX(COOLER_ICE_X), 0, z);
+    props.barricade.position.set(logicalToWorldX(COOLER_BARRICADE_X), 0, z);
+    props.cubes.forEach((cube, index) => { cube.visible = index < defense.ice; });
+    const remainingCrates = Math.ceil(defense.crateHp / COOLER_CRATE_HP);
+    props.crates.forEach((crate, index) => { crate.visible = index < remainingCrates; });
   }
 
   private updateHighlights(): void {
@@ -734,6 +758,10 @@ export class BotecoScene {
     window.removeEventListener('resize', this.onResize);
     this.weatherSystem.dispose();
     this.effects.clear();
+    for (const sprite of this.coolerProps.labelSprites) {
+      sprite.material.map?.dispose();
+      sprite.material.dispose();
+    }
     this.disposeObject(this.scene);
     this.renderer.dispose();
     if (dom.parentElement === this.container) {

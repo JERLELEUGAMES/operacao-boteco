@@ -10,6 +10,7 @@ interface HudTopProps {
   onToggleMute: () => void;
   onOpenSettings: () => void;
   onSkipPrep: () => void;
+  onOpenCooler: () => void;
   onToggleAutoOrbit: () => void;
   onResetCamera: () => void;
 }
@@ -30,10 +31,12 @@ export const HudTop: React.FC<HudTopProps> = ({
   onToggleMute,
   onOpenSettings,
   onSkipPrep,
+  onOpenCooler,
   onToggleAutoOrbit,
   onResetCamera,
 }) => {
   const isPaused = hud.phase === 'paused';
+  const waveLabel = hud.cooler ? 'Preparação' : `Inicia em ${Math.ceil(hud.prepTimer)}s`;
 
   return (
     <header className="hud-top">
@@ -74,7 +77,7 @@ export const HudTop: React.FC<HudTopProps> = ({
             </span>
             <span className="wave-state-label">
               {hud.waveState === 'prep'
-                ? `Inicia em ${Math.ceil(hud.prepTimer)}s`
+                ? waveLabel
                 : `${hud.enemiesRemainingInWave} restantes`}
             </span>
           </div>
@@ -85,9 +88,16 @@ export const HudTop: React.FC<HudTopProps> = ({
             />
           </div>
           {hud.waveState === 'prep' && hud.phase === 'playing' && (
-            <button type="button" className="btn-skip-prep" onClick={onSkipPrep}>
-              CHAMAR ONDA AGORA ▶
-            </button>
+            <>
+              {hud.cooler && (
+                <button type="button" className="cooler-open-btn" aria-haspopup="dialog" onClick={onOpenCooler}>
+                  Caixa térmica{hud.cooler.delivery ? ` · corredor ${hud.cooler.delivery.row + 1}` : ''}
+                </button>
+              )}
+              <button type="button" className="btn-skip-prep" onClick={onSkipPrep}>
+                {hud.cooler ? 'Iniciar onda' : 'CHAMAR ONDA AGORA ▶'}
+              </button>
+            </>
           )}
         </div>
       </div>

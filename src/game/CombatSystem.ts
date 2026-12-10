@@ -1,8 +1,16 @@
 import { ENEMIES_CONFIG } from '../config/enemiesConfig';
+import {
+  COOLER_BARRICADE_X,
+  COOLER_ICE_RADIUS,
+  COOLER_ICE_X,
+  COOLER_SLOW_DURATION,
+  COOLER_SLOW_PERCENT,
+} from '../config/coolerConfig';
 import { BOTECO_LINE_X, ENEMY_SPAWN_X } from '../config/gameConfig';
 import { getHelperLevelStats } from '../config/helpersConfig';
 import type {
   BeerPuddleEntity,
+  CoolerDefense,
   EnemyEntity,
   GameEventPayload,
   HelperEntity,
@@ -15,6 +23,7 @@ export interface CombatContext {
   enemies: EnemyEntity[];
   projectiles: ProjectileEntity[];
   puddles: BeerPuddleEntity[];
+  coolerDefense: CoolerDefense | null;
   nextId: (prefix: string) => string;
   emit: (event: GameEventPayload) => void;
   addBubble: (
@@ -337,6 +346,32 @@ export class CombatSystem {
             });
             continue;
           }
+        }
+      }
+
+      const cooler = ctx.coolerDefense;
+      if (cooler?.row === enemy.row) {
+        if (cooler.ice > 0 && Math.abs(enemy.x - COOLER_ICE_X) <= COOLER_ICE_RADIUS
+          && !cooler.icedEnemies.has(enemy.id)) {
+          cooler.ice--;
+          cooler.icedEnemies.add(enemy.id);
+          enemy.slowTimer = Math.max(enemy.slowTimer, COOLER_SLOW_DURATION);
+          enemy.slowPercent = Math.max(enemy.slowPercent, COOLER_SLOW_PERCENT);
+          ctx.addBubble('Escorregou!', enemy.x, enemy.row, 'warning', 1.05);
+        }
+        if (cooler.crateHp > 0 && Math.abs(enemy.x - COOLER_BARRICADE_X) <= 0.28) {
+          enemy.state = 'attacking';
+          enemy.blockedByHelperId = null;
+          enemy.attackCooldown -= dt;
+          if (enemy.attackCooldown <= 0) {
+            enemy.attackCooldown = enemy.attackInterval;
+            enemy.attackAnimTimer = 0.35;
+            cooler.crateHp = Math.max(0, cooler.crateHp - enemy.damage);
+            if (cooler.crateHp === 0) {
+              ctx.addBubble('Engradado quebrou!', COOLER_BARRICADE_X, enemy.row, 'warning', 1.05);
+            }
+          }
+          continue;
         }
       }
 
