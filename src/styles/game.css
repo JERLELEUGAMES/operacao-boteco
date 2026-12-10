@@ -1225,13 +1225,6 @@ body,
     border-radius: 8px;
   }
 
-  .task-alert-pill {
-    top: 118px;
-    left: 8px;
-    right: 8px;
-    width: auto;
-  }
-
   .helper-bar-wrap {
     bottom: 6px;
     gap: 4px;
@@ -1372,132 +1365,97 @@ body,
   pointer-events: none;
 }
 
-/* ================= TAREFAS OBRIGATORIAS ================= */
-.task-alert-pill {
-  position: absolute;
-  top: 78px;
-  right: 16px;
-  z-index: 36;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 14px;
-  border-radius: 14px;
-  border: 2px solid #facc15;
-  background: linear-gradient(135deg, rgba(127, 29, 29, 0.96), rgba(69, 10, 10, 0.96));
-  color: #fff;
+/* Minigames do intervalo */
+.hud-top[data-task-offer] {
+  z-index: 25;
+}
+
+@media (max-width: 540px) {
+  .hud-top[data-task-offer] ~ .wave-banner {
+    top: 218px;
+  }
+}
+
+.task-offer {
+  grid-column: 1 / -1;
+  min-height: 36px;
+  padding: 4px 8px;
+  border: 1px solid rgba(250, 204, 21, 0.4);
+  border-radius: 6px;
+  background: rgba(250, 204, 21, 0.12);
+  color: #fef3c7;
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
   cursor: pointer;
-  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.6);
-  animation: pulseWarn 0.7s infinite alternate;
-  text-align: left;
 }
 
-.task-alert-dot {
-  font-size: 1.45rem;
+.task-offer span {
+  display: inline-block;
+  margin-inline-start: 3px;
+  color: #fde047;
 }
 
-.task-alert-info {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+.task-offer:hover {
+  background: rgba(250, 204, 21, 0.22);
 }
 
-.task-alert-title {
-  font-size: 0.82rem;
-  font-weight: 900;
-  color: #fef08a;
-}
-
-.task-alert-sub {
-  font-size: 0.74rem;
-  color: #fecaca;
-}
-
-.task-alert-cta {
-  padding: 5px 10px;
-  border-radius: 8px;
-  background: #facc15;
-  color: #451a03;
-  font-size: 0.74rem;
-  font-weight: 900;
-  white-space: nowrap;
-}
-
-.task-modal-backdrop {
-  position: absolute;
-  inset: 0;
-  background: rgba(6, 10, 22, 0.62);
-  backdrop-filter: blur(2px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 16px;
-  z-index: 44;
+.task-modal::backdrop {
+  background: rgba(6, 10, 22, 0.72);
 }
 
 .task-modal {
-  width: min(440px, 95vw);
-  background: rgba(15, 23, 42, 0.97);
+  width: min(440px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  margin: auto;
+  background: #0f172a;
+  color: var(--text-main);
   border: 2px solid var(--gold);
   border-radius: 18px;
-  padding: 16px 18px;
+  padding: clamp(10px, 4vw, 18px);
   box-shadow: 0 22px 54px rgba(0, 0, 0, 0.78);
 }
 
-.task-modal-header {
+.task-modal-header,
+.task-status {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 6px;
+  gap: 8px;
+  margin-bottom: 8px;
 }
 
 .task-modal-header h3 {
-  margin: 2px 0 0;
-  font-size: 1.08rem;
-  color: #f8fafc;
+  margin: 0;
+  font-size: 1.16rem;
 }
 
-.task-kicker {
-  font-size: 0.72rem;
-  font-weight: 900;
-  color: #facc15;
-  letter-spacing: 0.04em;
+.task-reward {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #fde047;
 }
 
-.task-header-right {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.task-timer {
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: rgba(30, 41, 59, 0.9);
-  border: 1px solid rgba(250, 204, 21, 0.5);
-  color: #fef08a;
-  font-weight: 900;
-  font-size: 0.8rem;
-}
-
-.task-timer.urgent {
-  background: #b91c1c;
-  border-color: #fef08a;
-  animation: pulseWarn 0.45s infinite alternate;
-}
-
+.task-status,
 .task-subtitle {
-  margin: 0 0 12px;
   font-size: 0.84rem;
   color: var(--text-muted);
 }
 
+.task-subtitle {
+  margin: 0 0 8px;
+}
+
 .task-stage {
-  background: rgba(17, 24, 39, 0.85);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 14px;
-  padding: 12px;
+  background: #182234;
+  border-radius: 12px;
+  padding: clamp(8px, 3vw, 12px);
+}
+
+.task-modal :focus-visible,
+.task-offer:focus-visible {
+  outline: 2px solid #fde047;
+  outline-offset: 2px;
 }
 
 .minigame-box {
@@ -1526,121 +1484,4 @@ body,
   border-radius: 10px;
   cursor: crosshair;
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
-}
-
-.balance-track {
-  position: relative;
-  width: 100%;
-  height: 68px;
-  background: rgba(30, 41, 59, 0.9);
-  border: 2px solid rgba(148, 163, 184, 0.35);
-  border-radius: 12px;
-  overflow: hidden;
-}
-
-.balance-safe-zone {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 32%;
-  width: 36%;
-  background: rgba(34, 197, 94, 0.2);
-  border-left: 2px dashed #4ade80;
-  border-right: 2px dashed #4ade80;
-}
-
-.balance-cup {
-  position: absolute;
-  top: 50%;
-  font-size: 2rem;
-  user-select: none;
-  transition: filter 0.15s ease;
-}
-
-.balance-cup.safe {
-  filter: drop-shadow(0 0 8px #4ade80);
-}
-
-.balance-cup.danger {
-  filter: drop-shadow(0 0 10px #ef4444);
-}
-
-.balance-controls {
-  display: flex;
-  gap: 10px;
-  width: 100%;
-  justify-content: center;
-}
-
-.tv-retro-frame {
-  padding: 8px;
-  border-radius: 12px;
-  background: #3f2a1d;
-  border: 3px solid #78350f;
-  box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.7);
-}
-
-.tv-retro-frame canvas {
-  display: block;
-  border-radius: 6px;
-}
-
-.watching-active {
-  background: linear-gradient(135deg, #16a34a, #15803d) !important;
-  color: #fff !important;
-}
-
-.phone-frame {
-  position: relative;
-  width: 240px;
-  height: 190px;
-  border-radius: 22px;
-  background: linear-gradient(180deg, #1e293b, #0f172a);
-  border: 3px solid #475569;
-  padding: 14px 12px;
-  text-align: center;
-  overflow: hidden;
-  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.6);
-}
-
-.phone-caller-ring {
-  font-size: 0.92rem;
-  font-weight: 900;
-  color: #fef08a;
-  animation: pulseWarn 0.55s infinite alternate;
-}
-
-.phone-sub {
-  margin-top: 4px;
-  font-size: 0.74rem;
-  color: #94a3b8;
-}
-
-.phone-btn-accept {
-  position: absolute;
-  left: 16px;
-  bottom: 14px;
-  border: none;
-  border-radius: 999px;
-  padding: 7px 12px;
-  background: #16a34a;
-  color: #fff;
-  font-size: 0.74rem;
-  font-weight: 800;
-  cursor: pointer;
-}
-
-.phone-btn-decline {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  border: 2px solid #fef08a;
-  border-radius: 999px;
-  padding: 8px 13px;
-  background: #dc2626;
-  color: #fff;
-  font-size: 0.78rem;
-  font-weight: 900;
-  cursor: pointer;
-  white-space: nowrap;
-  box-shadow: 0 6px 14px rgba(220, 38, 38, 0.5);
 }

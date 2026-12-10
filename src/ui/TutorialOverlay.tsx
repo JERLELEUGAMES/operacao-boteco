@@ -12,7 +12,7 @@ const TUTORIAL_STEPS = [
   '3/6 — Clique em um dos 45 ladrilhos iluminados dos corredores para posicionar o bêbado.',
   '4/6 — Os bêbados atacam automaticamente no próprio corredor! Clique neles para melhorar até o Nível 3.',
   '5/6 — Não deixe as patroas chegarem ao balcão onde seu amigo está escondido!',
-  '6/6 — Sobreviva às 30 ondas (com chefão a cada 5 ondas!) e cumpra as tarefas do bar. Saúde!',
+  '6/6 — Sobreviva às 30 ondas (com chefão a cada 5 ondas!) e experimente a sinuca opcional entre ondas. Saúde!',
 ];
 
 export const TutorialOverlay: React.FC<TutorialOverlayProps> = ({

@@ -25,7 +25,7 @@ export const HowToPlayModal: React.FC<HowToPlayModalProps> = ({ onClose }) => {
             <div className="howto-step">
               <span className="step-badge">1</span>
               <div>
-                <strong>Junte Fichas:</strong> Você começa com 200 fichas, ganha +25 automaticamente a cada 7s, pode clicar nas fichas no chão (+25) e ganha +75 extras ao cumprir Tarefas Obrigatórias!
+                <strong>Junte Fichas:</strong> Você começa com 200 fichas, ganha +25 automaticamente a cada 7s e pode clicar nas fichas no chão (+25).
               </div>
             </div>
             <div className="howto-step">
@@ -37,7 +37,7 @@ export const HowToPlayModal: React.FC<HowToPlayModalProps> = ({ onClose }) => {
             <div className="howto-step">
               <span className="step-badge">3</span>
               <div>
-                <strong>Tarefas Obrigatórias:</strong> Durante as ondas aparecem missões dinâmicas (sinuca, equilibrar copo, assistir futebol na TV e recusar ligações). Se o tempo acabar, você perde 1 vida!
+                <strong>Minigames opcionais:</strong> Entre ondas, jogue sinuca por +25 fichas em caso de vitória ou inicie a onda. A partida e a renda ficam em pausa durante o minigame.
               </div>
             </div>
             <div className="howto-step">

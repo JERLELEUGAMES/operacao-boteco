@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { SoundManager, type AudioSettings } from './audio/SoundManager';
 import type { HelperType } from './config/helpersConfig';
 import { GameEngine } from './game/GameEngine';
@@ -158,8 +158,8 @@ export const App: React.FC = () => {
   // Keyboard shortcuts (1-6 cards, Esc deselect/pause, Space pause)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (showCooler) return;
       const engine = engineRef.current!;
+      if (showCooler || engine.taskSystem.activeTask?.isOpen) return;
       if (engine.phase !== 'playing' && engine.phase !== 'paused') return;
 
       if (e.key >= '1' && e.key <= '6') {
@@ -198,6 +198,11 @@ export const App: React.FC = () => {
   const syncHudNow = () => {
     setHud(engineRef.current!.getSnapshot());
   };
+
+  const handleTaskFinish = useCallback((id: string, won: boolean) => {
+    const engine = engineRef.current!;
+    if (engine.finishTask(id, won)) setHud(engine.getSnapshot());
+  }, []);
 
   const handleStartGame = () => {
     soundRef.current?.unlock();
@@ -329,6 +334,11 @@ export const App: React.FC = () => {
               engineRef.current!.skipWavePrep();
               syncHudNow();
             }}
+            onOpenTask={() => {
+              soundRef.current?.playClick();
+              engineRef.current!.openTask();
+              syncHudNow();
+            }}
             onOpenCooler={() => {
               soundRef.current?.playClick();
               setShowCooler(true);
@@ -361,24 +371,8 @@ export const App: React.FC = () => {
           <BossOverlay hud={hud} />
           <SpeechBubbles bubbles={projectedBubbles} />
 
-          {hud.phase === 'playing' && hud.activeTask && (
-            <TaskModal
-              task={hud.activeTask}
-              onOpen={() => {
-                soundRef.current?.playClick();
-                engineRef.current!.openTask();
-                syncHudNow();
-              }}
-              onMinimize={() => {
-                soundRef.current?.playClick();
-                engineRef.current!.minimizeTask();
-                syncHudNow();
-              }}
-              onComplete={() => {
-                engineRef.current!.completeActiveTask();
-                syncHudNow();
-              }}
-            />
+          {hud.phase === 'playing' && hud.activeTask?.isOpen && (
+            <TaskModal key={hud.activeTask.id} task={hud.activeTask} onFinish={handleTaskFinish} />
           )}
 
           {hud.phase === 'playing' && (

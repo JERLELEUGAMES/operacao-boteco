@@ -40,7 +40,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
           </div>
 
           <div className="menu-footer-hint">
-            30 Ondas • Chefão a cada 5 Ondas • Tarefas • Climas & Câmera 360°
+            30 Ondas • Chefão a cada 5 Ondas • Minigames opcionais • Climas & Câmera 360°
           </div>
         </div>
       </div>

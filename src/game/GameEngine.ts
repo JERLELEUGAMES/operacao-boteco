@@ -13,6 +13,7 @@ import {
   PICKUP_SPAWN_INTERVAL,
   PICKUP_VALUE,
   SELL_REFUND_RATIO,
+  TASK_REWARD_FICHAS,
   VICTORY_ANIM_DURATION,
   WAVE_CLEAR_BONUS,
 } from '../config/gameConfig';
@@ -27,11 +28,10 @@ import {
 import { FIRST_TURN_WAVES, TOTAL_WAVES, type BossWaveInfo } from '../config/wavesConfig';
 import { CombatSystem, type CombatContext } from './CombatSystem';
 import { CoolerSystem, type CoolerLoad } from './CoolerSystem';
-import { TASK_REWARD_FICHAS, TaskSystem } from './TaskSystem';
+import { TaskSystem } from './TaskSystem';
 import type {
   BannerMessage,
   BeerPuddleEntity,
-  BotecoTaskType,
   CoolerDefense,
   EnemyEntity,
   GameEventPayload,
@@ -147,10 +147,10 @@ export class GameEngine {
       this.cardCooldowns[type] = 0;
     }
     this.waveSystem.reset();
-    this.taskSystem.reset();
+    this.taskSystem.clear();
     this.setBanner(
       'OPERAÇÃO BOTECO INICIADA!',
-      'Defenda 30 ondas e cumpra as tarefas do bar para sobreviver!',
+      'Defenda o boteco por 30 ondas!',
       'wave',
       3.8
     );
@@ -178,33 +178,28 @@ export class GameEngine {
     }
   }
 
-  public openTask(): void {
-    if (this.phase !== 'playing') return;
-    this.taskSystem.setOpen(true);
+  public openTask(): boolean {
+    if (this.phase !== 'playing' || this.waveSystem.waveState !== 'prep' || this.waveSystem.prepTimer <= 0) {
+      return false;
+    }
+    return this.taskSystem.open();
   }
 
-  public minimizeTask(): void {
-    this.taskSystem.setOpen(false);
-  }
+  public finishTask(taskId: string, won: boolean): boolean {
+    const task = this.taskSystem.activeTask;
+    if (this.phase !== 'playing' || !task?.isOpen || task.id !== taskId) return false;
+    this.taskSystem.clear();
 
-  public completeActiveTask(): boolean {
-    if (this.phase !== 'playing') return false;
-    const completed = this.taskSystem.completeActive();
-    if (!completed) return false;
-    this.gorjetas += TASK_REWARD_FICHAS;
-    this.totalGorjetasCollected += TASK_REWARD_FICHAS;
-    this.setBanner(
-      'TAREFA CONCLUÍDA!',
-      `${completed.title} feita! +${TASK_REWARD_FICHAS} fichas bônus!`,
-      'clear',
-      2.8
-    );
-    this.emit({ type: 'task_complete', value: TASK_REWARD_FICHAS });
+    if (won) {
+      this.gorjetas += TASK_REWARD_FICHAS;
+      this.totalGorjetasCollected += TASK_REWARD_FICHAS;
+      this.setBanner(task.title, `Você ganhou +${TASK_REWARD_FICHAS} fichas!`, 'clear', 2.8);
+      this.emit({ type: 'task_complete', value: TASK_REWARD_FICHAS });
+    } else {
+      this.setBanner(task.title, 'Atividade encerrada. Prepare a próxima onda.', 'wave', 2.8);
+    }
+
     return true;
-  }
-
-  public triggerTaskForTest(type?: BotecoTaskType): void {
-    this.taskSystem.triggerImmediate(type);
   }
 
   public setWeather(w: WeatherType): void {
@@ -372,8 +367,11 @@ export class GameEngine {
   }
 
   public skipWavePrep(): boolean {
-    if (this.phase !== 'playing') return false;
-    return this.waveSystem.skipPrep();
+    if (this.phase !== 'playing' || this.taskSystem.activeTask?.isOpen || !this.waveSystem.skipPrep()) {
+      return false;
+    }
+    this.taskSystem.clear();
+    return true;
   }
 
   public openCoolerGate(row: number): CoolerLoad | null {
@@ -516,12 +514,18 @@ export class GameEngine {
     }
 
     this.updateTransientUI(dt);
-    const planningWithCooler = this.waveSystem.waveState === 'prep' && this.waveSystem.currentWaveConfig.coolerAvailable;
+    const task = this.taskSystem.activeTask;
+    if (task?.isOpen) {
+      if (this.taskSystem.update(dt)) this.finishTask(task.id, false);
+      return;
+    }
+
+    const planningWithCooler = this.waveSystem.waveState === 'prep'
+      && this.waveSystem.currentWaveConfig.coolerAvailable;
     if (!planningWithCooler) {
       this.updateEconomy(dt);
       this.updateWeather(dt);
       this.updateCardCooldowns(dt);
-      this.updateTasks(dt);
     }
     this.updateWaves(dt);
 
@@ -604,36 +608,6 @@ export class GameEngine {
     }
   }
 
-  private updateTasks(dt: number): void {
-    this.taskSystem.update(
-      dt,
-      (task) => {
-        this.emit({ type: 'task_alert' });
-        this.setBanner(
-          `⚠️ TAREFA OBRIGATÓRIA: ${task.title.toUpperCase()}`,
-          `${task.subtitle} Clique em FAZER AGORA!`,
-          'warning',
-          3.4
-        );
-      },
-      () => {
-        this.lives = Math.max(0, this.lives - 1);
-        this.setBanner(
-          'TAREFA NÃO CUMPRIDA! (-1 VIDA)',
-          'Você vacilou na missão do boteco!',
-          'boss',
-          3.2
-        );
-        this.emit({ type: 'task_fail' });
-        this.emit({ type: 'lose_life' });
-        if (this.lives <= 0) {
-          this.phase = 'defeat';
-          this.emit({ type: 'defeat' });
-        }
-      }
-    );
-  }
-
   private updateTransientUI(dt: number): void {
     if (this.banner) {
       this.banner.ttl -= dt;
@@ -697,6 +671,7 @@ export class GameEngine {
     if (ws.waveState === 'prep') {
       if (ws.currentWaveNumber !== 1 || !cfg.coolerAvailable) ws.prepTimer -= dt;
       if (ws.prepTimer <= 0) {
+        this.taskSystem.clear();
         ws.startSpawning();
         if (!cfg.isBossWave) {
           this.setBanner(
@@ -758,6 +733,7 @@ export class GameEngine {
           }
           this.emit({ type: 'wave_clear', waveNumber: ws.currentWaveNumber });
           ws.prepareWaveConfig(ws.currentWaveIndex + 1);
+          this.taskSystem.offer();
         } else {
           ws.waveState = 'complete';
         }
