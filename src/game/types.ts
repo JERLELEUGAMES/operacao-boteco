@@ -14,14 +14,14 @@ export type WaveState = 'prep' | 'spawning' | 'clearing' | 'complete';
 
 export type WeatherType = 'sol' | 'noite' | 'chuva' | 'tempestade';
 
-export type BotecoTaskType = 'sinuca';
+export type BotecoTaskType = 'sinuca' | 'futebol' | 'chope';
 
 export interface ActiveBotecoTask {
   id: string;
   type: BotecoTaskType;
   title: string;
   subtitle: string;
-  timeRemaining: number;
+  timeRemaining: number | null;
   isOpen: boolean;
 }
 

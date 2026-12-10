@@ -716,8 +716,8 @@ export class GameEngine {
             3.2
           );
           this.emit({ type: 'wave_clear', waveNumber: ws.currentWaveNumber });
+          this.taskSystem.offer(ws.currentWaveNumber);
           ws.prepareWaveConfig(ws.currentWaveIndex + 1);
-          this.taskSystem.offer();
         } else {
           ws.waveState = 'complete';
         }

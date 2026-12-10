@@ -1473,3 +1473,200 @@ body,
   cursor: crosshair;
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
 }
+
+.football-field {
+  position: relative;
+  width: min(100%, 360px);
+  aspect-ratio: 8 / 5;
+  overflow: hidden;
+  background:
+    linear-gradient(90deg, transparent 49.6%, #92bd99 49.6% 50.4%, transparent 50.4%),
+    repeating-linear-gradient(90deg, #246a45 0 12.5%, #226341 12.5% 25%);
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 2px #92bd99;
+  user-select: none;
+}
+
+.football-goal,
+.football-keeper,
+.football-aim,
+.football-ball,
+.football-button {
+  position: absolute;
+}
+
+.football-goal {
+  transform: translateY(-50%);
+  border: 2px solid #e5eee1;
+  background:
+    repeating-linear-gradient(0deg, transparent 0 6px, #b8d3c269 6px 7px),
+    repeating-linear-gradient(90deg, #153b2b 0 6px, #b8d3c2 6px 7px);
+}
+
+.football-keeper,
+.football-ball,
+.football-button {
+  transform: translate(-50%, -50%);
+}
+
+.football-keeper {
+  width: 3%;
+  border: 1px solid #fecdd3;
+  border-radius: 5px;
+  background: #be123c;
+}
+
+.football-ball {
+  aspect-ratio: 1;
+  background: radial-gradient(circle at 42% 31%, #253448 0 20%, #f8fafc 23%);
+  border: 1px solid #182234;
+  border-radius: 50%;
+}
+
+.football-button {
+  display: grid;
+  place-items: center;
+  width: 15%;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: grab;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.football-button:active {
+  cursor: grabbing;
+}
+
+.football-button span {
+  aspect-ratio: 1;
+  border: 2px solid #fef3c7;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fbbf24 37%, #92400e 40% 52%, #f59e0b 55%);
+  box-shadow: 0 2px 4px #0f172a;
+  pointer-events: none;
+}
+
+.football-aim {
+  height: 8px;
+  transform-origin: left center;
+  background: #fef3c7;
+  clip-path: polygon(0 37%, calc(100% - 6px) 37%, calc(100% - 6px) 0, 100% 50%, calc(100% - 6px) 100%, calc(100% - 6px) 63%, 0 63%);
+  pointer-events: none;
+}
+
+.football-field.is-shooting .football-button {
+  transition: left 130ms ease-out, top 130ms ease-out;
+}
+
+.football-field.is-shooting .football-ball {
+  transition: left 420ms ease-out 110ms, top 420ms ease-out 110ms;
+}
+
+.football-power {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.78rem;
+  color: #fef3c7;
+}
+
+.football-power meter {
+  width: 86px;
+}
+
+.chope-station {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(14px, 6vw, 32px);
+}
+
+.chope-glass {
+  position: relative;
+  flex: 0 0 76px;
+  height: 126px;
+  overflow: hidden;
+  border: solid #bfd5df;
+  border-width: 2px 3px 5px;
+  border-radius: 4px 4px 16px 16px;
+  background: #253449;
+}
+
+.chope-liquid,
+.chope-foam,
+.chope-mark {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+}
+
+.chope-foam {
+  background: #fff2d6;
+}
+
+.chope-liquid {
+  background: linear-gradient(90deg, #c77810, #ffa922 58%, #db8616);
+}
+
+.chope-mark {
+  border-top: 2px dashed #fde047;
+  filter: drop-shadow(0 1px 0 #4c2b11);
+}
+
+.chope-controls {
+  display: grid;
+  gap: 5px;
+}
+
+.chope-level {
+  color: #e2e8f0;
+  font-size: 0.79rem;
+}
+
+.chope-level[data-near-rim="true"] {
+  color: #fda4af;
+}
+
+.chope-tap {
+  min-height: 44px;
+  margin-top: 5px;
+  padding: 6px 10px;
+  border: 1px solid #fbbf24;
+  border-radius: 9px;
+  background: #fbbf24;
+  color: #382008;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 800;
+  touch-action: none;
+  user-select: none;
+  cursor: pointer;
+}
+
+.chope-tap[aria-pressed="true"] {
+  background: #92400e;
+  color: #fff7ed;
+}
+
+.minigame-hint,
+.minigame-feedback {
+  margin: 0;
+}
+
+.minigame-feedback {
+  min-height: 1em;
+  color: #fef3c7;
+  font-size: 0.78rem;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .football-field.is-shooting .football-button,
+  .football-field.is-shooting .football-ball {
+    transition: none;
+  }
+}
