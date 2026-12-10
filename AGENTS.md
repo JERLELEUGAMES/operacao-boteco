@@ -1,6 +1,12 @@
 # Operação Boteco
 
-Tower defense 3D em React, TypeScript, Vite e Three.js. A versão web serve para jogar e testar. O objetivo de lançamento é publicar o jogo para Android no Google Play.
+Tower defense 3D em React, TypeScript, Vite e Three.js. O projeto é um exercício de criação de jogos do zero com apoio de IA. A versão web serve para jogar e testar.
+
+## Prioridades do jogo
+
+- Refine a campanha, os upgrades e os desbloqueáveis primeiro. Proponha mudanças pequenas, explicite a hipótese de design e valide com partidas e testes.
+- Use objetivos claros e desbloqueios previsíveis que o jogador conquista jogando. Mantenha o jogo livre de dark patterns, incluindo recompensas diárias, sequências por calendário, baús com prêmios aleatórios e chamadas de compra.
+- Deixe o empacotamento para distribuição e os preparativos de publicação no Google Play para a última etapa, depois de refinar e validar o jogo.
 
 ## Desenvolvimento
 
