@@ -44,7 +44,7 @@ PECAS = (
         F#51 E51 D52 A42 C#52 / E51 C#51 A42 E42 A42 /
         B41 D51 F#52 A52 F#52 / G#51 F#51 E52 D52 B42
         """,
-    ), ganho=1.25),
+    ), ganho=1.10),
     # Odeon, Ernesto Nazareth. A primeira seção, com o canto no baixo
     # transportado para o instrumento melódico. A digitação em ré menor
     # é transposta um semitom abaixo para o dó sustenido menor do original.
@@ -71,7 +71,7 @@ PECAS = (
         D51 Bb41 G42 D52 F52 / E51 F51 D52 A42 F42 /
         G41 Bb41 D52 E52 D52 / C#51 A41 G42 E42 C#42
         """,
-    ), transposicao=-1),
+    ), transposicao=-1, ganho=1.10),
     # Gaúcho, Chiquinha Gonzaga. Canto e batuque da edição Cá e Lá.
     Peca("maxixe", ("flauta", "piano"), (
         "Dm A7 Dm A7 Dm A7 Dm A7",
@@ -96,7 +96,7 @@ PECAS = (
         -1 F41 A41 D51 -2 A42 / -1 E41 G41 C#51 -2 A42 /
         -1 F41 A41 D51 -2 A42 / -1 E41 G41 C#51 -2 A42
         """,
-    )),
+    ), ganho=1.15),
     # Flor Amorosa, Joaquim Callado. Primeiro tema da edição de 1880.
     Peca("polca", ("flauta", "bandolim"), (
         "G7 C G7 C:C7 F:Fm C:A7 D7:G7 C",
@@ -121,5 +121,5 @@ PECAS = (
         F51 C51 A42 F52 E52 / E51 C51 G42 E52 C52 /
         F#51 E51 D52 A42 C52 / B41 D51 F52 D52 B42
         """,
-    )),
+    ), ganho=1.11),
 )
