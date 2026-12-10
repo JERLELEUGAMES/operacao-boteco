@@ -20,8 +20,8 @@ export class SoundManager {
   private musicGain: GainNode | null = null;
   private noiseBuffer: AudioBuffer | null = null;
 
-  private menuAudio: HTMLAudioElement | null = null;
-  private gameAudio: HTMLAudioElement | null = null;
+  private media: HTMLAudioElement | null = null;
+  private mediaTrack: MusicTrack | null = null;
   private activeTrack: MusicTrack | null = null;
   private musicPaused = false;
   private choroBuffer: AudioBuffer | null = null;
@@ -61,14 +61,20 @@ export class SoundManager {
   }
 
   private getMediaTrack(track: MusicTrack): HTMLAudioElement | null {
-    const existing = track === 'menu' ? this.menuAudio : this.gameAudio;
-    if (existing || typeof Audio === 'undefined') return existing;
-    const audio = new Audio(`${import.meta.env.BASE_URL}audio/${track}_music.mp3`);
-    audio.loop = true;
-    if (track === 'menu') this.menuAudio = audio;
-    else this.gameAudio = audio;
-    this.applyMusicVolume();
-    return audio;
+    if (typeof Audio === 'undefined') return null;
+    if (this.mediaTrack !== track) {
+      const src = `${import.meta.env.BASE_URL}audio/${track}_music.mp3`;
+      // Keep the element unlocked by the menu gesture for asynchronous fallback.
+      if (this.media) {
+        this.media.src = src;
+      } else {
+        this.media = new Audio(src);
+        this.media.loop = true;
+      }
+      this.mediaTrack = track;
+      this.applyMusicVolume();
+    }
+    return this.media;
   }
 
   private ensureContext(): AudioContext | null {
@@ -139,8 +145,10 @@ export class SoundManager {
     const vol = this.settings.muted
       ? 0
       : Math.min(1, Math.max(0, this.settings.masterVolume * this.settings.musicVolume));
-    if (this.menuAudio) this.menuAudio.volume = vol;
-    if (this.gameAudio) this.gameAudio.volume = vol;
+    if (this.media) {
+      this.media.volume = vol;
+      this.media.muted = this.settings.muted;
+    }
     if (this.ctx && this.musicGain) {
       this.musicGain.gain.setTargetAtTime(this.settings.musicVolume, this.ctx.currentTime, 0.02);
     }
@@ -236,7 +244,7 @@ export class SoundManager {
     this.musicPaused = paused;
     if (paused) {
       this.choro?.pause();
-      this.gameAudio?.pause();
+      this.media?.pause();
     } else {
       this.tryResumeCurrentTrack();
     }
@@ -247,11 +255,9 @@ export class SoundManager {
     this.musicPaused = false;
     this.choro?.pause();
     this.choro = null;
-    for (const audio of [this.menuAudio, this.gameAudio]) {
-      if (audio) {
-        audio.pause();
-        audio.currentTime = 0;
-      }
+    if (this.media) {
+      this.media.pause();
+      this.media.currentTime = 0;
     }
   }
 

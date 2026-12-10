@@ -7,17 +7,21 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-it('usa a faixa clássica quando o pedido de áudio fica pendente', async () => {
+it('toca a faixa clássica com o elemento já liberado quando o banco fica pendente', async () => {
   vi.useFakeTimers();
   const playedTracks: string[] = [];
+  let gesture = false;
 
   class FakeAudio {
     paused = true;
+    private unlocked = false;
     constructor(private readonly src: string) {}
     pause(): void {
       this.paused = true;
     }
     async play(): Promise<void> {
+      this.unlocked ||= gesture;
+      if (!this.unlocked) throw new Error('A reprodução requer um gesto neste elemento');
       this.paused = false;
       playedTracks.push(this.src);
     }
@@ -48,12 +52,19 @@ it('usa a faixa clássica quando o pedido de áudio fica pendente', async () => 
   vi.spyOn(console, 'warn').mockImplementationOnce(() => {});
 
   const sound = new SoundManager();
+  sound.playMenuMusic();
+  gesture = true;
+  sound.unlock();
   sound.startMusic();
+  gesture = false;
   expect(fetchBank).toHaveBeenCalledOnce();
-  expect(playedTracks).toEqual([]);
+  expect(playedTracks).toEqual([`${import.meta.env.BASE_URL}audio/menu_music.mp3`]);
 
   await vi.advanceTimersByTimeAsync(4_000);
 
   expect(fetchBank.mock.calls[0][1]?.signal?.aborted).toBe(true);
-  expect(playedTracks).toEqual([`${import.meta.env.BASE_URL}audio/game_music.mp3`]);
+  expect(playedTracks).toEqual([
+    `${import.meta.env.BASE_URL}audio/menu_music.mp3`,
+    `${import.meta.env.BASE_URL}audio/game_music.mp3`,
+  ]);
 });
