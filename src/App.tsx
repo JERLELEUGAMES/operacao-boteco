@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { SoundManager, type AudioSettings } from './audio/SoundManager';
-import { HELPER_ORDER, type HelperType } from './config/helpersConfig';
+import type { HelperType } from './config/helpersConfig';
 import { GameEngine } from './game/GameEngine';
 import type { HudSnapshot } from './game/types';
 import { BotecoScene } from './three/BotecoScene';
@@ -55,6 +55,8 @@ export const App: React.FC = () => {
       sound.handleGameEvent(event);
       sceneRef.current?.handleGameEvent(event);
 
+      if (event.type === 'wave_start') setShowCooler(false);
+
       // Contextual tutorial auto-advancement (only when tutorial is active, i.e. >= 0)
       if (event.type === 'place_helper') {
         setTutorialStep((prev) => (prev >= 0 && prev <= 2 ? 3 : prev));
@@ -103,7 +105,7 @@ export const App: React.FC = () => {
       lastTime = now;
 
       engine.update(dt);
-      botecoScene.update(dt);
+      if (!engine.taskSystem.activeTask?.isOpen) botecoScene.update(dt);
 
       uiSyncAccum += dt;
       if (uiSyncAccum >= 0.06) {
@@ -157,7 +159,7 @@ export const App: React.FC = () => {
     soundRef.current?.setMusicPaused(hud.phase === 'paused');
   }, [hud.phase]);
 
-  // Keyboard shortcuts (1-5 cards, Esc deselect/pause, Space pause)
+  // Keyboard shortcuts (1-6 cards, Esc deselect/pause, P pause)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const engine = engineRef.current!;
@@ -166,7 +168,7 @@ export const App: React.FC = () => {
 
       if (e.key >= '1' && e.key <= '6') {
         const idx = Number(e.key) - 1;
-        const card = HELPER_ORDER[idx];
+        const card = engine.availableHelpers[idx];
         if (card) {
           engine.selectCard(card);
           soundRef.current?.playClick();
@@ -379,7 +381,21 @@ export const App: React.FC = () => {
           )}
 
           {hud.phase === 'playing' && (
-            <HelperBar hud={hud} onSelectCard={handleSelectCard} />
+            <HelperBar hud={hud} onSelectCard={handleSelectCard}>
+              {tutorialEnabled && tutorialStep >= 0 && (
+                <TutorialOverlay
+                  step={tutorialStep}
+                  onNext={() => {
+                    soundRef.current?.playClick();
+                    setTutorialStep((s) => (s >= 5 ? -1 : s + 1));
+                  }}
+                  onSkip={() => {
+                    soundRef.current?.playClick();
+                    setTutorialStep(-1);
+                  }}
+                />
+              )}
+            </HelperBar>
           )}
 
           {hud.phase === 'playing' &&
@@ -398,20 +414,6 @@ export const App: React.FC = () => {
                 }}
               />
             )}
-
-          {hud.phase === 'playing' && tutorialEnabled && tutorialStep >= 0 && (
-            <TutorialOverlay
-              step={tutorialStep}
-              onNext={() => {
-                soundRef.current?.playClick();
-                setTutorialStep((s) => (s >= 5 ? -1 : s + 1));
-              }}
-              onSkip={() => {
-                soundRef.current?.playClick();
-                setTutorialStep(-1);
-              }}
-            />
-          )}
 
           {hud.phase === 'paused' && (
             <div className="pause-overlay" role="dialog" aria-modal="true">

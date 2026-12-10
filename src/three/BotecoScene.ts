@@ -29,6 +29,7 @@ import {
 import { buildCoolerProps } from './CoolerProps';
 import { EffectsManager } from './EffectsManager';
 import { preloadEsposaModel } from './EsposaModel';
+import { buildLaneMarkers } from './LaneMarkers';
 import { buildBotecoMap, type BotecoMapHandles } from './MapBuilder';
 import { WeatherSystem } from './WeatherSystem';
 
@@ -49,6 +50,7 @@ export class BotecoScene {
   private effects = new EffectsManager();
   private weatherSystem = new WeatherSystem();
   private coolerProps = buildCoolerProps();
+  private laneMarkers = buildLaneMarkers();
   private hemiLight!: THREE.HemisphereLight;
   private dirLight!: THREE.DirectionalLight;
   private barWarmLight!: THREE.PointLight;
@@ -130,7 +132,7 @@ export class BotecoScene {
     this.scene.add(this.mapHandles.root);
     this.scene.add(this.effects.root);
     this.scene.add(this.weatherSystem.root);
-    this.scene.add(this.coolerProps.root);
+    this.scene.add(this.coolerProps.root, this.laneMarkers.root);
 
     this.buildMenuShowcase();
     this.scene.add(this.menuShowcaseGroup);
@@ -552,16 +554,13 @@ export class BotecoScene {
 
     this.syncEntities(phase === 'paused' ? 0 : dt);
     this.syncCoolerProps();
+    this.syncLaneMarkers();
     this.updateHighlights();
     this.composer.render();
   }
 
   private syncCoolerProps(): void {
     const props = this.coolerProps;
-    const wave = this.engine.waveSystem;
-    props.labels.visible = this.engine.phase === 'playing' && wave.waveState === 'prep'
-      && Boolean(wave.currentWaveConfig.coolerRows);
-
     const defense = this.engine.coolerDefense;
     props.ice.visible = Boolean(defense && defense.ice > 0);
     props.barricade.visible = Boolean(defense && defense.crateHp > 0);
@@ -573,6 +572,33 @@ export class BotecoScene {
     props.cubes.forEach((cube, index) => { cube.visible = index < defense.ice; });
     const remainingCrates = Math.ceil(defense.crateHp / COOLER_CRATE_HP);
     props.crates.forEach((crate, index) => { crate.visible = index < remainingCrates; });
+  }
+
+  private syncLaneMarkers(): void {
+    const { labels } = this.laneMarkers;
+    const playing = this.engine.phase === 'playing';
+    const incoming = playing ? this.engine.waveSystem.incomingRows : [];
+    const chargingBoss = playing
+      ? this.engine.enemies.find((enemy) => enemy.type === 'chefe' && enemy.state === 'scream_charge')
+      : undefined;
+
+    const labelX = logicalToWorldX(this.camera.aspect < 0.95 ? 5.5 : 9.9);
+    labels.forEach((label, row) => {
+      label.position.x = labelX;
+      const threatened = chargingBoss?.row === row;
+      const targeted = incoming.includes(row);
+      label.visible = incoming.length > 0 || threatened;
+      label.material.color.setHex(threatened ? 0xfda4af : targeted ? 0xfcd34d : 0xe2e8f0);
+      label.material.opacity = targeted || threatened ? 1 : 0.55;
+    });
+
+    const warning = this.mapHandles.laneDangerMesh;
+    warning.visible = Boolean(chargingBoss);
+    if (chargingBoss) {
+      warning.position.z = rowToWorldZ(chargingBoss.row);
+      (warning.material as THREE.MeshBasicMaterial).opacity =
+        0.25 + Math.abs(Math.sin(this.elapsed * 16)) * 0.3;
+    }
   }
 
   private updateHighlights(): void {
@@ -616,18 +642,6 @@ export class BotecoScene {
       this.mapHandles.selectedHighlight.visible = false;
     }
 
-    // Boss scream warning lane highlight
-    const bossCharging = this.engine.enemies.find(
-      (e) => e.type === 'chefe' && e.state === 'scream_charge'
-    );
-    if (bossCharging) {
-      this.mapHandles.laneDangerMesh.visible = true;
-      this.mapHandles.laneDangerMesh.position.set(0, 0.038, rowToWorldZ(bossCharging.row));
-      (this.mapHandles.laneDangerMesh.material as THREE.MeshBasicMaterial).opacity =
-        0.25 + Math.abs(Math.sin(this.elapsed * 16)) * 0.3;
-    } else {
-      this.mapHandles.laneDangerMesh.visible = false;
-    }
   }
 
   private ensureGhost(type: HelperType): void {
@@ -805,7 +819,7 @@ export class BotecoScene {
     this.weatherSystem.dispose();
     this.effects.clear();
     this.composer.dispose();
-    for (const sprite of this.coolerProps.labelSprites) {
+    for (const sprite of this.laneMarkers.labels) {
       sprite.material.map?.dispose();
       sprite.material.dispose();
     }

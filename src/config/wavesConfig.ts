@@ -9,61 +9,91 @@ export interface BossWaveInfo {
   isFinalBoss?: boolean;
 }
 
-export interface WaveConfig {
+interface WaveDetails {
   waveNumber: number;
   title: string;
   subtitle: string;
-  enemies: Partial<Record<EnemyType, number>>;
   spawnInterval: number;
-  coolerRows?: readonly number[];
-  caravanaCount?: number;
+  coolerAvailable?: boolean;
   isBossWave?: boolean;
   bossInfo?: BossWaveInfo;
 }
 
+export type WaveConfig = WaveDetails & (
+  | { lineup: ReadonlyArray<{ type: EnemyType; row: number }>; enemies?: never; caravanaCount?: never }
+  | { lineup?: never; enemies: Partial<Record<EnemyType, number>>; caravanaCount?: number }
+);
+
+export const FIRST_TURN_WAVES = 5;
+
 export const WAVES_CONFIG: WaveConfig[] = [
   {
     waveNumber: 1,
-    title: 'Abertura da Operação!',
-    subtitle: 'As primeiras esposas chegaram na calçada.',
-    enemies: { esposa: 4 },
-    spawnInterval: 3.6,
-    coolerRows: [0, 2, 4, 0],
+    title: 'Abertura do boteco',
+    subtitle: 'A Esposa vem pelo meio. Posicione uma defesa no corredor 3.',
+    lineup: [
+      { type: 'esposa', row: 2 },
+      { type: 'esposa', row: 2 },
+    ],
+    spawnInterval: 2.4,
+    coolerAvailable: true,
   },
   {
     waveNumber: 2,
-    title: 'Olha o Chinelo!',
-    subtitle: 'Mais esposas procurando os maridos no balcão.',
-    enemies: { esposa: 6 },
-    spawnInterval: 3.3,
-    coolerRows: [2, 0, 2, 4, 2, 4],
+    title: 'Dois corredores',
+    subtitle: 'Reforce o meio ou cubra o corredor 1. O grupo maior vem pelo meio.',
+    lineup: [
+      { type: 'esposa', row: 2 },
+      { type: 'esposa', row: 2 },
+      { type: 'esposa', row: 0 },
+      { type: 'esposa', row: 2 },
+      { type: 'esposa', row: 2 },
+    ],
+    spawnInterval: 1.2,
+    coolerAvailable: true,
   },
   {
     waveNumber: 3,
-    title: 'Caravana das Esposas!',
-    subtitle: 'Elas combinaram no grupo do condomínio!',
-    enemies: { esposa: 8 },
-    spawnInterval: 2.9,
-    caravanaCount: 3,
+    title: 'Salto alto',
+    subtitle: 'A Amante é mais rápida que a Esposa.',
+    lineup: [
+      { type: 'amante', row: 0 },
+      { type: 'esposa', row: 2 },
+      { type: 'amante', row: 2 },
+      { type: 'esposa', row: 0 },
+      { type: 'esposa', row: 2 },
+    ],
+    spawnInterval: 1.8,
   },
   {
     waveNumber: 4,
-    title: 'Salto Alto & Recém-Habilitado',
-    subtitle: 'A Amante e o Filho de 18 anos vieram buscar o pai!',
-    enemies: { esposa: 5, amante: 2, filho: 2 },
-    spawnInterval: 2.8,
+    title: 'Bolsa pesada',
+    subtitle: 'A Sogra aguenta mais pancadas. Prepare uma defesa para o corredor 5.',
+    lineup: [
+      { type: 'sogra', row: 4 },
+      { type: 'esposa', row: 0 },
+      { type: 'amante', row: 2 },
+      { type: 'esposa', row: 2 },
+    ],
+    spawnInterval: 2.1,
   },
   {
     waveNumber: 5,
-    title: 'CHEFE: A TIA DO ZAP!',
-    subtitle: 'Ela mandou áudio no grupo da família inteira!',
-    enemies: { chefe: 1, esposa: 4, vizinha: 2, filho: 1 },
-    spawnInterval: 2.6,
+    title: 'A Tia do Zap',
+    subtitle: 'A chefe paralisa as torres do seu corredor. Vença o turno para liberar o Copo.',
+    lineup: [
+      { type: 'esposa', row: 0 },
+      { type: 'amante', row: 4 },
+      { type: 'chefe', row: 2 },
+      { type: 'esposa', row: 4 },
+      { type: 'esposa', row: 2 },
+    ],
+    spawnInterval: 1.8,
     isBossWave: true,
     bossInfo: {
       name: 'A Tia do Zap',
-      hp: 1100,
-      speed: 0.21,
+      hp: 720,
+      speed: 0.27,
       tintHex: 0x9333ea,
       arrivalBanner: 'A TIA DO ZAP CHEGOU! TODO MUNDO DISFARÇA!',
     },

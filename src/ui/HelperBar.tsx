@@ -1,18 +1,20 @@
 import React from 'react';
-import { HELPER_ORDER, HELPERS_CONFIG, type HelperType } from '../config/helpersConfig';
+import { HELPERS_CONFIG, type HelperType } from '../config/helpersConfig';
 import type { HudSnapshot } from '../game/types';
 import { HelperPortrait } from './CharacterIcons';
 
 interface HelperBarProps {
   hud: HudSnapshot;
   onSelectCard: (type: HelperType) => void;
+  children?: React.ReactNode;
 }
 
-export const HelperBar: React.FC<HelperBarProps> = ({ hud, onSelectCard }) => {
+export const HelperBar: React.FC<HelperBarProps> = ({ hud, onSelectCard, children }) => {
   return (
     <div className="helper-bar-wrap">
+      {children}
       <div className="helper-bar" role="toolbar" aria-label="Bêbados disponíveis">
-        {HELPER_ORDER.map((type, idx) => {
+        {hud.availableHelpers.map((type, idx) => {
           const cfg = HELPERS_CONFIG[type];
           const cooldown = hud.cardCooldowns[type] ?? 0;
           const canAfford = hud.gorjetas >= cfg.cost;

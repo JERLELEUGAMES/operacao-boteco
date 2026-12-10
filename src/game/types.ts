@@ -189,6 +189,8 @@ export interface HudSnapshot {
   selectedCard: HelperType | null;
   selectedHelperId: string | null;
   cardCooldowns: Record<HelperType, number>;
+  availableHelpers: readonly HelperType[];
+  incomingRows: readonly number[];
   totalDefeated: number;
   totalGorjetasCollected: number;
   helpersPlacedCount: number;

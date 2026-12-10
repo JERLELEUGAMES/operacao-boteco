@@ -39,6 +39,11 @@ export class WaveSystem {
     return WAVES_CONFIG[Math.min(this.currentWaveIndex, TOTAL_WAVES - 1)];
   }
 
+  public get incomingRows(): number[] {
+    if (this.waveState !== 'prep') return [];
+    return [...new Set(this.queue.map(({ row }) => row))].sort((a, b) => a - b);
+  }
+
   public get currentWaveNumber(): number {
     return this.currentWaveIndex + 1;
   }
@@ -80,6 +85,14 @@ export class WaveSystem {
   }
 
   private buildQueue(cfg: WaveConfig): ScheduledSpawn[] {
+    if (cfg.lineup) {
+      return cfg.lineup.map((spawn) => ({
+        ...spawn,
+        delay: cfg.spawnInterval,
+        isCaravana: false,
+      }));
+    }
+
     const spawns: ScheduledSpawn[] = [];
     const counts = { ...cfg.enemies };
     const caravanaCount = Math.min(cfg.caravanaCount ?? 0, counts.esposa ?? 0);
@@ -182,7 +195,7 @@ export class WaveSystem {
 
       spawns.push({
         type,
-        row: cfg.coolerRows?.[idx] ?? this.pickLane(true),
+        row: this.pickLane(true),
         delay: idx === 0 ? 0.6 : cfg.spawnInterval * (0.85 + Math.random() * 0.3),
         isCaravana: false,
       });

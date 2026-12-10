@@ -500,6 +500,18 @@ body,
   font-weight: 700;
 }
 
+.wave-forecast,
+.wave-reward {
+  color: #fde68a;
+  font-size: 0.72rem;
+  line-height: 1.2;
+  font-weight: 700;
+}
+
+.wave-reward {
+  color: var(--cyan-neon);
+}
+
 .wave-progress-track {
   height: 7px;
   background: rgba(255, 255, 255, 0.12);
@@ -819,7 +831,7 @@ body,
 /* ================= BANNERS, BOSS & BUBBLES ================= */
 .boss-bar-wrap {
   position: absolute;
-  top: 74px;
+  top: calc(100% + 8px);
   left: 50%;
   transform: translateX(-50%);
   width: min(520px, 88vw);
@@ -829,6 +841,10 @@ body,
   padding: 8px 12px;
   z-index: 22;
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.6);
+}
+
+.hud-top > .boss-bar-wrap {
+  pointer-events: none;
 }
 
 .boss-bar-label {
@@ -888,6 +904,7 @@ body,
   font-weight: 900;
   font-size: 0.88rem;
   z-index: 23;
+  pointer-events: none;
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
 }
 
@@ -1000,6 +1017,14 @@ body,
   padding: 11px 14px;
   z-index: 25;
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+}
+
+.helper-bar-wrap > .tutorial-pill {
+  pointer-events: none;
+}
+
+.tutorial-actions button {
+  pointer-events: auto;
 }
 
 .tutorial-text {
@@ -1160,6 +1185,17 @@ body,
   .hud-brand {
     display: none;
   }
+
+  .hud-top > .hud-stats,
+  .hud-top > .hud-controls {
+    pointer-events: none;
+  }
+
+  .hud-stats button,
+  .hud-controls button {
+    pointer-events: auto;
+  }
+
   .helper-card {
     min-width: 120px;
     padding: 6px 8px;
@@ -1237,11 +1273,13 @@ body,
   }
 
   .tutorial-pill {
-    bottom: 146px;
-    left: 50%;
-    right: auto;
-    transform: translateX(-50%);
+    position: static;
     width: min(350px, 94vw);
+    padding: 7px 10px;
+  }
+
+  .tutorial-text {
+    margin-bottom: 4px;
   }
 }
 
@@ -1354,8 +1392,35 @@ body,
 }
 
 /* Minigames do intervalo */
-.hud-top[data-task-offer] {
+.hud-top[data-task-offer],
+.hud-top[data-boss-active] {
   z-index: 25;
+}
+
+@media (max-width: 540px) {
+  .hud-stats {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+  }
+
+  .stat-lives {
+    justify-self: start;
+  }
+
+  .stat-wave {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .stat-wave > :is(.wave-head, .wave-progress-track, .wave-forecast, .wave-reward, .btn-skip-prep) {
+    grid-column: 1 / -1;
+  }
+
+  .stat-wave > .cooler-start-btn {
+    grid-column: auto;
+  }
+
 }
 
 .hud-top .wave-banner {
