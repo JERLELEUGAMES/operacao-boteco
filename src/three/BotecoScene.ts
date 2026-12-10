@@ -510,8 +510,8 @@ export class BotecoScene {
     const w = this.container.clientWidth;
     const h = this.container.clientHeight;
     return {
-      x: (v.x * 0.5 + 0.5) * w,
-      y: (-v.y * 0.5 + 0.5) * h,
+      x: this.container.offsetLeft + (v.x * 0.5 + 0.5) * w,
+      y: this.container.offsetTop + (-v.y * 0.5 + 0.5) * h,
       visible: v.z >= -1 && v.z <= 1,
     };
   }
