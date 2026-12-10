@@ -87,7 +87,7 @@ export const App: React.FC = () => {
     sceneRef.current = botecoScene;
 
     // Start menu music and unlock on first user interaction
-    soundRef.current?.playTrack('menu');
+    soundRef.current?.playMenuMusic();
     const unlockOnce = () => {
       soundRef.current?.unlock();
     };
@@ -153,6 +153,10 @@ export const App: React.FC = () => {
     };
   }, []);
 
+  useEffect(() => {
+    soundRef.current?.setMusicPaused(hud.phase === 'paused');
+  }, [hud.phase]);
+
   // Keyboard shortcuts (1-5 cards, Esc deselect/pause, Space pause)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -200,7 +204,7 @@ export const App: React.FC = () => {
   const handleStartGame = () => {
     soundRef.current?.unlock();
     soundRef.current?.playClick();
-    soundRef.current?.playTrack('game');
+    soundRef.current?.startMusic();
     sceneRef.current?.clearTransientEffects();
     engineRef.current!.startNewGame();
     setTutorialStep(tutorialEnabled ? 0 : -1);
@@ -209,7 +213,7 @@ export const App: React.FC = () => {
 
   const handleBackToMenu = () => {
     soundRef.current?.playClick();
-    soundRef.current?.playTrack('menu');
+    soundRef.current?.playMenuMusic();
     sceneRef.current?.clearTransientEffects();
     engineRef.current!.returnToMenu();
     syncHudNow();
@@ -223,6 +227,7 @@ export const App: React.FC = () => {
 
   const handleRestart = () => {
     soundRef.current?.playClick();
+    soundRef.current?.startMusic();
     sceneRef.current?.clearTransientEffects();
     engineRef.current!.startNewGame();
     setTutorialStep(tutorialEnabled ? 0 : -1);
