@@ -68,12 +68,12 @@ export const HelperBar: React.FC<HelperBarProps> = ({ hud, onSelectCard, childre
 
       {hud.selectedCard ? (
         <div className="placement-hint">
-          Clique em um espaço vazio do boteco para posicionar{' '}
-          <strong>{HELPERS_CONFIG[hud.selectedCard].name}</strong> (ESC para cancelar)
+          Toque ou clique em um ladrilho vazio para posicionar{' '}
+          <strong>{HELPERS_CONFIG[hud.selectedCard].name}</strong> · toque no cartão de novo para cancelar
         </div>
       ) : (
         <div className="camera-hint">
-          Arraste (botão direito) ou Q/E para girar 360° • Scroll para zoom • R reseta câmera
+          Arraste para girar · Pinça ou roda do mouse para zoom
         </div>
       )}
     </div>
