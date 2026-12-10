@@ -1,10 +1,37 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   CHORO_CLIP_SECONDS,
+  CHORO_BANK_SECONDS,
   ChoroSequence,
   chooseChoroSeed,
 } from '../audio/choroSequence';
-import { ChoroPlayer } from '../audio/ChoroPlayer';
+import { ChoroPlayer, readChoroBank } from '../audio/ChoroPlayer';
+
+describe('banco de áudio', () => {
+  it.each([0, 1_523])('alinha os trechos com %i amostras de atraso na decodificação', (delay) => {
+    const sampleRate = 44_100;
+    const samples = new Float32Array(sampleRate * 0.2);
+    samples[sampleRate * 0.1 + delay] = 0.7;
+    const bankOffset = 0.25 + delay / sampleRate;
+    const buffer = {
+      duration: bankOffset + CHORO_BANK_SECONDS,
+      sampleRate,
+      getChannelData: () => samples,
+    } as unknown as AudioBuffer;
+
+    expect(readChoroBank(buffer).offset).toBeCloseTo(bankOffset, 5);
+  });
+
+  it('rejeita um áudio sem a marca de sincronismo', () => {
+    const buffer = {
+      duration: CHORO_BANK_SECONDS + 0.25,
+      sampleRate: 32_000,
+      getChannelData: () => new Float32Array(8_000),
+    } as unknown as AudioBuffer;
+
+    expect(() => readChoroBank(buffer)).toThrow('Banco de choro desalinhado');
+  });
+});
 
 describe('sequência da trilha', () => {
   it('reproduz a forma A–B₁–B₂–A–C a partir da semente', () => {
@@ -80,7 +107,7 @@ const createPlayback = () => {
   const player = new ChoroPlayer(
     context as unknown as AudioContext,
     {} as GainNode,
-    {} as AudioBuffer,
+    { buffer: {} as AudioBuffer, offset: 0.285 },
     23,
   );
   return { sources, context, player };
@@ -93,9 +120,10 @@ describe('reprodução da trilha', () => {
     player.resume();
     expect(sources).toHaveLength(4);
 
-    const [start, , duration] = sources[0].start.mock.calls[0];
+    const [start, offset, duration] = sources[0].start.mock.calls[0];
     const [nextStart] = sources[2].start.mock.calls[0];
     expect(duration).toBe(CHORO_CLIP_SECONDS);
+    expect(offset).toBeCloseTo(CHORO_CLIP_SECONDS + 0.285, 5);
     expect(sources[1].start.mock.calls[0][0]).toBe(start);
     expect(nextStart).toBe(start + duration);
     expect(sources[3].start.mock.calls[0][0]).toBe(nextStart);

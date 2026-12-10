@@ -1,6 +1,6 @@
 import type { GameEventPayload } from '../game/types';
-import { ChoroPlayer } from './ChoroPlayer';
-import { CHORO_BANK_SECONDS, chooseChoroSeed } from './choroSequence';
+import { ChoroPlayer, readChoroBank, type ChoroBank } from './ChoroPlayer';
+import { chooseChoroSeed } from './choroSequence';
 
 export interface AudioSettings {
   masterVolume: number;
@@ -24,7 +24,7 @@ export class SoundManager {
   private mediaTrack: MusicTrack | null = null;
   private activeTrack: MusicTrack | null = null;
   private musicPaused = false;
-  private choroBuffer: AudioBuffer | null = null;
+  private choroBank: ChoroBank | null = null;
   private choro: ChoroPlayer | null = null;
   private choroLoading = false;
   private choroUnavailable = false;
@@ -176,9 +176,9 @@ export class SoundManager {
     }
     const context = this.ensureContext();
     if (!context || !this.musicGain) return false;
-    if (this.choroBuffer) {
+    if (this.choroBank) {
       const seed = this.seed;
-      this.choro = new ChoroPlayer(context, this.musicGain, this.choroBuffer, seed, (cycle) => {
+      this.choro = new ChoroPlayer(context, this.musicGain, this.choroBank, seed, (cycle) => {
         if (this.traceMusic) {
           console.info('[Trilha de choro]', {
             semente: seed,
@@ -209,10 +209,7 @@ export class SoundManager {
       });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const buffer = await context.decodeAudioData(await response.arrayBuffer());
-      if (Math.abs(buffer.duration - CHORO_BANK_SECONDS) > 0.05) {
-        throw new Error('Duração inesperada do banco de choro');
-      }
-      this.choroBuffer = buffer;
+      this.choroBank = readChoroBank(buffer);
     } catch (error) {
       this.choroUnavailable = true;
       if (this.traceMusic) console.warn('[Trilha de choro] Usando a faixa clássica.', error);

@@ -1,4 +1,27 @@
-import { CHORO_CLIP_SECONDS, ChoroSequence, type ChoroSegment } from './choroSequence';
+import { CHORO_BANK_SECONDS, CHORO_CLIP_SECONDS, ChoroSequence, type ChoroSegment } from './choroSequence';
+
+export interface ChoroBank {
+  buffer: AudioBuffer;
+  offset: number;
+}
+
+export function readChoroBank(buffer: AudioBuffer): ChoroBank {
+  // The render puts a pulse at 100 ms and starts the clips at 250 ms.
+  // Some MP3 decoders keep encoder priming, so locate the pulse after decoding.
+  const samples = buffer.getChannelData(0);
+  const end = Math.min(samples.length, Math.floor(buffer.sampleRate * 0.2));
+  let pulse = Math.floor(buffer.sampleRate * 0.05);
+  for (let i = pulse + 1; i < end; i++) {
+    if (samples[i] > samples[pulse]) pulse = i;
+  }
+
+  const offset = pulse / buffer.sampleRate + 0.15;
+  const padding = buffer.duration - offset - CHORO_BANK_SECONDS;
+  if (pulse >= end || samples[pulse] < 0.35 || padding < -0.002 || padding > 0.05) {
+    throw new Error('Banco de choro desalinhado');
+  }
+  return { buffer, offset };
+}
 
 interface PlaybackPosition {
   segment: ChoroSegment;
@@ -24,7 +47,7 @@ export class ChoroPlayer {
   constructor(
     private readonly context: AudioContext,
     private readonly output: AudioNode,
-    private readonly buffer: AudioBuffer,
+    private readonly bank: ChoroBank,
     seed: number,
     private readonly traceCycle?: (cycle: readonly ChoroSegment[]) => void,
   ) {
@@ -66,9 +89,10 @@ export class ChoroPlayer {
 
   private startClip(index: number, start: number, offset: number): AudioBufferSourceNode {
     const source = this.context.createBufferSource();
-    source.buffer = this.buffer;
+    source.buffer = this.bank.buffer;
     source.connect(this.output);
-    source.start(start, index * CHORO_CLIP_SECONDS + offset, CHORO_CLIP_SECONDS - offset);
+    const bankPosition = this.bank.offset + index * CHORO_CLIP_SECONDS + offset;
+    source.start(start, bankPosition, CHORO_CLIP_SECONDS - offset);
     return source;
   }
 

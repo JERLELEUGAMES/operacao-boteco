@@ -223,8 +223,11 @@ def backing(harmony, variation):
 def main():
     melodies = [melody(name, score) for name, score in MELODIES]
     accompaniments = [backing(harmony, variation) for variation in range(2) for harmony in HARMONY]
+    # Marcador fora dos trechos para compensar o atraso preservado por alguns decodificadores.
+    header_time = np.arange(RATE // 4) / RATE
+    header = 0.7 * np.exp(-0.5 * ((header_time - 0.1) / 0.0018) ** 2)
     # Uniform gain preserves the balance of the two layers across all arrangements.
-    signal = np.concatenate(melodies + accompaniments) * 1.08
+    signal = np.concatenate([header, *melodies, *accompaniments]) * 1.08
     destination = Path(__file__).resolve().parents[1] / "public/audio/choro.mp3"
     subprocess.run(
         [
