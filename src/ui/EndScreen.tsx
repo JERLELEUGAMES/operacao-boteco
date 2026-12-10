@@ -48,7 +48,7 @@ export const EndScreen: React.FC<EndScreenProps> = ({
           </div>
           <div className="end-stat">
             <div className="end-stat-val">{hud.totalGorjetasCollected}</div>
-            <div className="end-stat-label">Fichas Coletadas</div>
+            <div className="end-stat-label">Fichas ganhas</div>
           </div>
         </div>
 

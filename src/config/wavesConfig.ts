@@ -170,7 +170,7 @@ export const WAVES_CONFIG: WaveConfig[] = [
   {
     waveNumber: 14,
     title: 'Pressão Máxima!',
-    subtitle: 'Prepare as poças de cerveja e os trabucos!',
+    subtitle: 'Combine poças de cerveja com o dano da Pedrada.',
     enemies: { esposa: 12, amante: 7, sogra: 6, vizinha: 5, filho: 5 },
     spawnInterval: 1.8,
     caravanaCount: 5,
@@ -262,8 +262,8 @@ export const WAVES_CONFIG: WaveConfig[] = [
     lanes: [3, 4],
     title: 'Sogras Blindadas',
     subtitle: 'Melhore seus bêbados para o Nível 3!',
-    enemies: { esposa: 16, amante: 10, sogra: 9, vizinha: 8, filho: 8 },
-    spawnInterval: 1.45,
+    enemies: { esposa: 13, amante: 8, sogra: 7, vizinha: 6, filho: 7 },
+    spawnInterval: 1.65,
   },
   {
     waveNumber: 24,

@@ -37,12 +37,10 @@ function prepareFirstTurn(game: GameEngine, wave: number): void {
 function prepareLaterTurn(game: GameEngine, turn: number, wave: number): void {
   const attack = attackByTurn[turn];
   const support = supportByTurn[turn];
-  const queue = game.waveSystem.queue;
-  const pressure = Array.from({ length: GRID_ROWS }, (_, row) =>
-    queue.filter((enemy) => enemy.row === row).reduce((total, enemy) => {
-      return total + (enemy.type === 'chefe' ? 80 : enemy.type === 'sogra' ? 2 : 1);
-    }, 0),
-  );
+  const forecast = game.getSnapshot();
+  const pressure = Array<number>(GRID_ROWS).fill(0);
+  for (const { row, enemies } of forecast.laneForecast) pressure[row] = enemies;
+  if (forecast.incomingBossRow !== null) pressure[forecast.incomingBossRow] += 79;
   const rows = pressure.map((_, row) => row).filter((row) => pressure[row] > 0);
   rows.sort((a, b) => pressure[b] - pressure[a]);
 

@@ -391,6 +391,13 @@ describe('Operação Boteco — GameEngine, 30 Waves, Bosses, Tasks & Climas', (
     stepEngine(engine, 3.0);
     expect(engine.lives).toBe(0);
     expect(engine.phase).toBe('defeat');
+    expect(engine.getSnapshot().routes).toEqual([
+      { spawned: 1, leaked: 1 },
+      { spawned: 1, leaked: 1 },
+      { spawned: 1, leaked: 1 },
+      { spawned: 0, leaked: 0 },
+      { spawned: 0, leaked: 0 },
+    ]);
 
     engine.startNewGame();
     expect(engine.phase).toBe('playing');

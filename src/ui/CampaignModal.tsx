@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { CAMPAIGN, getTurnHelpers, getTurnStart } from '../config/campaignConfig';
 import { HELPERS_CONFIG } from '../config/helpersConfig';
 
@@ -9,13 +9,16 @@ interface CampaignModalProps {
 }
 
 export const CampaignModal: React.FC<CampaignModalProps> = ({ completedTurns, onStart, onClose }) => {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  useEffect(() => dialogRef.current?.showModal(), []);
+
   const [selected, setSelected] = useState(Math.min(completedTurns, CAMPAIGN.length - 1));
   const [freeLoadout, setFreeLoadout] = useState(false);
   const turn = CAMPAIGN[selected];
   const locked = selected > completedTurns;
 
   return (
-    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="campaign-heading">
+    <dialog ref={dialogRef} className="campaign-dialog" aria-labelledby="campaign-heading" onCancel={onClose}>
       <div className="modal-panel">
         <div className="modal-header">
           <h2 id="campaign-heading">Turnos da campanha</h2>
@@ -24,7 +27,7 @@ export const CampaignModal: React.FC<CampaignModalProps> = ({ completedTurns, on
         <div className="modal-body campaign-body">
           <label className="campaign-picker">
             Selecione um turno
-            <select value={selected} onChange={(event) => setSelected(Number(event.target.value))}>
+            <select autoFocus value={selected} onChange={(event) => setSelected(Number(event.target.value))}>
               {CAMPAIGN.map(({ name }, index) => (
                 <option key={name} value={index}>
                   {index + 1}. {name}{index > completedTurns ? ' (bloqueado)' : index < completedTurns ? ' (concluído)' : ''}
@@ -53,6 +56,6 @@ export const CampaignModal: React.FC<CampaignModalProps> = ({ completedTurns, on
           </button>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 };

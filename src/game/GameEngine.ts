@@ -161,12 +161,6 @@ export class GameEngine {
     }
     this.waveSystem.prepareWaveConfig(getTurnStart(turnIndex));
     this.taskSystem.clear();
-    this.setBanner(
-      CAMPAIGN[turnIndex].name,
-      CAMPAIGN[turnIndex].tactic,
-      'wave',
-      3.8
-    );
   }
 
   public returnToMenu(): void {
@@ -607,7 +601,12 @@ export class GameEngine {
       return;
     }
 
-    if (this.waveSystem.waveState === 'prep') return;
+    if (this.waveSystem.waveState === 'prep') {
+      for (const helper of this.helpers) {
+        helper.upgradeAnimTimer = Math.max(0, helper.upgradeAnimTimer - dt);
+      }
+      return;
+    }
 
     this.updateEconomy(dt);
     this.updateWeather(dt);
@@ -767,6 +766,10 @@ export class GameEngine {
     this.totalGorjetasCollected += income;
     this.enemies = [];
     this.helpers = this.helpers.filter((helper) => !helper.dead);
+    for (const helper of this.helpers) {
+      helper.attackAnimTimer = 0;
+      helper.hitFlashTimer = 0;
+    }
     for (const type of HELPER_ORDER) this.cardCooldowns[type] = 0;
     this.setBanner(`ONDA ${clearedWave} CONCLUÍDA!`, `+${income} fichas para preparar a próxima onda.`, 'clear', 3.2);
     this.taskSystem.offer(clearedWave);
@@ -814,6 +817,7 @@ export class GameEngine {
   public getSnapshot(): HudSnapshot {
     const ws = this.waveSystem;
     const cfg = ws.currentWaveConfig;
+    const laneForecast = ws.laneForecast;
     const boss = this.enemies.find((e) => e.type === 'chefe' && e.state !== 'dying');
     const selectedHelper =
       this.selectedHelperId
@@ -847,7 +851,8 @@ export class GameEngine {
       selectedHelperId: selectedHelper?.id ?? null,
       cardCooldowns: { ...this.cardCooldowns },
       availableHelpers: this.availableHelpers,
-      incomingRows: ws.incomingRows,
+      incomingRows: laneForecast.map((lane) => lane.row),
+      laneForecast,
       incomingBossRow: ws.waveState === 'prep' ? ws.queue.find((spawn) => spawn.type === 'chefe')?.row ?? null : null,
       totalDefeated: this.totalDefeated,
       totalGorjetasCollected: this.totalGorjetasCollected,

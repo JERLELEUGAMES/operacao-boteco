@@ -18,7 +18,7 @@ export const TutorialOverlay: React.FC<TutorialOverlayProps> = ({ hud, onDismiss
   } else if (hud.turnWave === 2) {
     tip = `Use fichas para colocar ou melhorar torres. A próxima vitória rende mais ${hud.waveIncome}. Cada ficha no chão vale +${PICKUP_VALUE}.`;
   } else if (hud.turnWave === 3) {
-    tip = 'Toque ou clique numa torre para comparar alcance, dano e custo antes de melhorar.';
+    tip = 'Selecione uma torre para comparar alcance, dano e custo do upgrade.';
   } else {
     tip = 'Use a Cadeira para bloquear uma inimiga resistente e deixe a Garrafa atirar de trás.';
   }
@@ -27,7 +27,7 @@ export const TutorialOverlay: React.FC<TutorialOverlayProps> = ({ hud, onDismiss
     <div className="tutorial-pill" role="region" aria-label="Dica do turno">
       <div className="tutorial-text">{tip}</div>
       <div className="tutorial-actions">
-        <button type="button" className="tut-btn tut-skip" onClick={onDismiss}>Dispensar dicas</button>
+        <button type="button" className="tut-btn tut-skip" aria-label="Dispensar dicas" onClick={onDismiss}><span aria-hidden="true">✕</span></button>
       </div>
     </div>
   );

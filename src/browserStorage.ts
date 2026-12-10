@@ -2,10 +2,16 @@ import type { AudioSettings } from './audio/SoundManager';
 import { CAMPAIGN } from './config/campaignConfig';
 import { isCheckpoint, type Checkpoint } from './game/Checkpoint';
 
-const CAMPAIGN_KEY = 'operacao-boteco:campanha:v1';
+export const CAMPAIGN_KEY = 'operacao-boteco:campanha:v1';
 const PREFERENCES_KEY = 'operacao-boteco:preferencias:v1';
 
+export function createRunId(): string {
+  return Array.from(globalThis.crypto.getRandomValues(new Uint32Array(4)),
+    (part) => part.toString(16).padStart(8, '0')).join('');
+}
+
 interface CampaignSave {
+  runId: string | null;
   completedTurns: number;
   checkpoint: Checkpoint | null;
 }
@@ -35,17 +41,21 @@ export function readCampaign(): CampaignSave {
   const count = stored.completedTurns;
   const completedTurns = typeof count === 'number' && Number.isInteger(count)
     && count >= 0 && count <= CAMPAIGN.length ? count : 0;
+  const checkpoint = isCheckpoint(stored.checkpoint, completedTurns) ? stored.checkpoint : null;
   return {
+    runId: typeof stored.runId === 'string' && stored.runId ? stored.runId : checkpoint ? 'legacy' : null,
     completedTurns,
-    checkpoint: isCheckpoint(stored.checkpoint, completedTurns) ? stored.checkpoint : null,
+    checkpoint,
   };
 }
 
-export function writeCampaign(save: CampaignSave): CampaignSave {
-  const completedTurns = Math.max(save.completedTurns, readCampaign().completedTurns);
-  const previous = { ...save, completedTurns };
-  write(CAMPAIGN_KEY, previous);
-  return previous;
+export function writeCampaign(save: CampaignSave, replaceRun = false): CampaignSave {
+  const current = readCampaign();
+  const completedTurns = Math.max(save.completedTurns, current.completedTurns);
+  const belongsToAnotherRun = current.runId !== null && current.runId !== save.runId;
+  const next = { ...(!replaceRun && belongsToAnotherRun ? current : save), completedTurns };
+  write(CAMPAIGN_KEY, next);
+  return next;
 }
 
 export function readPreferences(defaultAudio: AudioSettings) {

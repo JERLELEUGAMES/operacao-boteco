@@ -1028,15 +1028,15 @@ body,
 /* ================= TUTORIAL & PAUSE ================= */
 .tutorial-pill {
   position: absolute;
-  bottom: 136px;
-  right: 14px;
-  width: min(350px, 90vw);
+  bottom: 0;
+  right: 10px;
+  width: clamp(136px, 21vw, 260px);
   background: rgba(15, 23, 42, 0.94);
   border: 2px solid var(--cyan-neon);
   border-radius: 14px;
-  padding: 11px 14px;
+  padding: 8px 10px;
+  order: 2;
   z-index: 25;
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
 }
 
 .helper-bar-wrap > .tutorial-pill {
@@ -1298,14 +1298,26 @@ body,
     bottom: 8px;
   }
 
+}
+
+@media (orientation: portrait), (max-width: 560px) {
   .tutorial-pill {
     position: static;
     width: min(350px, 94vw);
-    padding: 7px 10px;
+    padding: 6px 8px;
+    display: flex;
+    gap: 6px;
+    align-items: center;
   }
 
   .tutorial-text {
-    margin-bottom: 4px;
+    margin: 0;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 450px) {
+  .tutorial-text {
+    font-size: 0.76rem;
   }
 }
 
@@ -1782,6 +1794,18 @@ body,
 
 .canvas-host canvas {
   touch-action: none;
+}
+
+.campaign-dialog {
+  max-width: calc(100vw - 16px);
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--text-main);
+}
+
+.campaign-dialog::backdrop {
+  background: rgba(6, 10, 22, 0.72);
 }
 
 .campaign-picker {

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { SoundManager, type AudioSettings } from './audio/SoundManager';
-import { readCampaign, readPreferences, writeCampaign, writePreferences } from './browserStorage';
+import { CAMPAIGN_KEY, createRunId, readCampaign, readPreferences, writeCampaign, writePreferences } from './browserStorage';
 import { CAMPAIGN } from './config/campaignConfig';
 import type { CopoSpecialization, HelperType } from './config/helpersConfig';
 import { GameEngine } from './game/GameEngine';
@@ -22,6 +22,7 @@ import { UpgradePopover } from './ui/UpgradePopover';
 
 export const App: React.FC = () => {
   const [campaign, setCampaign] = useState(readCampaign);
+  const activeRun = useRef<{ id: string; replace: boolean } | null>(null);
   const canvasHostRef = useRef<HTMLDivElement | null>(null);
   const engineRef = useRef<GameEngine | null>(null);
   const sceneRef = useRef<BotecoScene | null>(null);
@@ -72,8 +73,10 @@ export const App: React.FC = () => {
 
       if (event.type === 'checkpoint_changed' || event.type === 'victory' || event.type === 'defeat') {
         const checkpoint = engine.getCheckpoint();
-        if (checkpoint || event.type !== 'checkpoint_changed') {
-          const saved = writeCampaign({ checkpoint, completedTurns: engine.completedTurns });
+        const run = activeRun.current;
+        if (run && (checkpoint || event.type !== 'checkpoint_changed')) {
+          const saved = writeCampaign({ runId: run.id, checkpoint, completedTurns: engine.completedTurns }, run.replace);
+          run.replace = false;
           engine.completedTurns = saved.completedTurns;
           setCampaign(saved);
         }
@@ -81,6 +84,18 @@ export const App: React.FC = () => {
     });
 
     return unsub;
+  }, []);
+
+  useEffect(() => {
+    const syncCampaign = (event: StorageEvent) => {
+      if (event.key !== CAMPAIGN_KEY) return;
+      const saved = readCampaign();
+      const engine = engineRef.current!;
+      engine.completedTurns = Math.max(engine.completedTurns, saved.completedTurns);
+      setCampaign({ ...saved, completedTurns: engine.completedTurns });
+    };
+    window.addEventListener('storage', syncCampaign);
+    return () => window.removeEventListener('storage', syncCampaign);
   }, []);
 
   // Main Three.js + Game Loop
@@ -249,12 +264,33 @@ export const App: React.FC = () => {
     syncHudNow();
   };
 
+  const getLatestCampaign = () => {
+    const latest = readCampaign();
+    return latest.runId === null ? campaign : latest;
+  };
+
   const handleStartGame = (turnIndex: number, freeLoadout = false) => {
-    if (engineRef.current!.startNewGame(turnIndex, freeLoadout)) enterMatch();
+    const engine = engineRef.current!;
+    const latest = getLatestCampaign();
+    engine.completedTurns = Math.max(engine.completedTurns, latest.completedTurns);
+    const previousRun = activeRun.current;
+    activeRun.current = { id: createRunId(), replace: true };
+    if (engine.startNewGame(turnIndex, freeLoadout)) enterMatch();
+    else activeRun.current = previousRun;
   };
 
   const handleResume = () => {
-    if (engineRef.current!.restoreCheckpoint(campaign.checkpoint)) enterMatch();
+    const engine = engineRef.current!;
+    const latest = getLatestCampaign();
+    engine.completedTurns = Math.max(engine.completedTurns, latest.completedTurns);
+    if (!engine.restoreCheckpoint(latest.checkpoint)) {
+      setCampaign(latest);
+      return;
+    }
+    const id = createRunId();
+    activeRun.current = { id, replace: false };
+    setCampaign(writeCampaign({ ...latest, runId: id }, true));
+    enterMatch();
   };
 
   const handleBackToMenu = () => {
@@ -495,7 +531,7 @@ export const App: React.FC = () => {
         <CampaignModal
           completedTurns={campaign.completedTurns}
           onStart={(turnIndex, freeLoadout) => {
-            if (campaign.checkpoint && !window.confirm('Iniciar outro turno e substituir o ponto salvo?')) return;
+            if (getLatestCampaign().checkpoint && !window.confirm('Iniciar outro turno e substituir o ponto salvo?')) return;
             handleStartGame(turnIndex, freeLoadout);
           }}
           onClose={() => setShowCampaign(false)}

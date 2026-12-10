@@ -306,7 +306,8 @@ export class BotecoScene {
   };
 
   private setZoomDistance(distance: number): void {
-    this.targetDistance = Math.min(Math.max(38, this.defaultDistance), Math.max(15, distance));
+    const maxDistance = this.camera.aspect < 1 ? this.defaultDistance * 1.6 : 38;
+    this.targetDistance = Math.min(maxDistance, Math.max(15, distance));
   }
 
   private getPinchDistance(): number {

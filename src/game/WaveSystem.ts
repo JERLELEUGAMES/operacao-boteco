@@ -37,9 +37,18 @@ export class WaveSystem {
     return WAVES_CONFIG[Math.min(this.currentWaveIndex, TOTAL_WAVES - 1)];
   }
 
-  public get incomingRows(): number[] {
+  public get laneForecast() {
     if (this.waveState !== 'prep') return [];
-    return [...new Set(this.queue.map(({ row }) => row))].sort((a, b) => a - b);
+    const lanes = Array.from({ length: GRID_ROWS }, (_, row) => ({ row, enemies: 0, caravana: 0 }));
+    for (const spawn of this.queue) {
+      lanes[spawn.row].enemies++;
+      if (spawn.isCaravana) lanes[spawn.row].caravana++;
+    }
+    return lanes.filter((lane) => lane.enemies > 0);
+  }
+
+  public get incomingRows(): number[] {
+    return this.laneForecast.map((lane) => lane.row);
   }
 
   public get currentWaveNumber(): number {
