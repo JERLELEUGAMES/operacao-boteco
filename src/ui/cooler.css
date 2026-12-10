@@ -263,6 +263,7 @@
   }
 
   .hud-top[data-cooler-prep] .wave-head,
+  .hud-top[data-cooler-prep] .wave-forecast,
   .hud-top[data-cooler-prep] .wave-progress-track {
     grid-column: 1 / -1;
   }

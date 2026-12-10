@@ -155,7 +155,7 @@ export const App: React.FC = () => {
     };
   }, []);
 
-  // Keyboard shortcuts (1-6 cards, Esc deselect/pause, Space pause)
+  // Keyboard shortcuts (1-6 cards, Esc deselect/pause, P pause)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const engine = engineRef.current!;

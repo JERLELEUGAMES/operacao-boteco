@@ -72,7 +72,12 @@ describe('Primeiro turno', () => {
     expect(engine.getSnapshot().bossScreamWarning).toBe(false);
   });
 
-  it.each(['cover', 'upgrade'])('wins all five waves with passive income and the %s choice', (plan) => {
+  it.each([
+    { plan: 'cover', sinuca: 'skip' },
+    { plan: 'cover', sinuca: 'timeout' },
+    { plan: 'cover', sinuca: 'win' },
+    { plan: 'upgrade', sinuca: 'skip' },
+  ])('wins all five waves with the $plan choice and sinuca outcome $sinuca', ({ plan, sinuca }) => {
     const engine = new GameEngine();
     const cleared: number[] = [];
     engine.subscribe((event) => {
@@ -83,6 +88,19 @@ describe('Primeiro turno', () => {
     expect(first).toBeTruthy();
 
     function playWave(wave: number): void {
+      const { activeTask, gorjetas, lives, prepTimer } = engine.getSnapshot();
+      if (wave > 1) expect(activeTask?.type).toBe('sinuca');
+      if (activeTask && sinuca !== 'skip') {
+        expect(engine.openTask()).toBe(true);
+        if (sinuca === 'timeout') {
+          advanceUntil(engine, () => engine.getSnapshot().activeTask === null, activeTask.timeRemaining + 1);
+        } else {
+          expect(engine.finishTask(activeTask.id, true)).toBe(true);
+        }
+        expect(engine.getSnapshot().prepTimer).toBe(prepTimer);
+      }
+      expect(engine.lives).toBe(lives);
+      expect(engine.gorjetas - gorjetas).toBe(activeTask && sinuca === 'win' ? 25 : 0);
       expect(engine.skipWavePrep()).toBe(true);
       advanceUntil(engine, () => engine.waveSystem.currentWaveNumber > wave);
     }
