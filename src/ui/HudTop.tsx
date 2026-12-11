@@ -9,6 +9,7 @@ interface HudTopProps {
   muted: boolean;
   autoOrbit: boolean;
   onTogglePause: () => void;
+  onToggleWaveSpeed: () => void;
   onToggleMute: () => void;
   onOpenJukebox: () => void;
   onOpenSettings: () => void;
@@ -31,6 +32,7 @@ export const HudTop: React.FC<HudTopProps> = ({
   muted,
   autoOrbit,
   onTogglePause,
+  onToggleWaveSpeed,
   onToggleMute,
   onOpenJukebox,
   onOpenSettings,
@@ -149,6 +151,18 @@ export const HudTop: React.FC<HudTopProps> = ({
       </div>
 
       <div className="hud-controls">
+        {hud.phase === 'playing' && (
+          <button
+            type="button"
+            className={`hud-btn ${hud.waveSpeed === 2 ? 'hud-btn-accent' : ''}`}
+            onClick={onToggleWaveSpeed}
+            title="Alternar velocidade da onda entre 1× e 2×"
+            aria-label="Velocidade 2×"
+            aria-pressed={hud.waveSpeed === 2}
+          >
+            {hud.waveSpeed}×
+          </button>
+        )}
         <button
           type="button"
           className={`hud-btn ${autoOrbit ? 'hud-btn-accent' : ''}`}

@@ -91,6 +91,7 @@ export class GameEngine {
   private freeLoadout = false;
   public completedTurns = 0;
   private trincaEarned = false;
+  private waveSpeed: 1 | 2 = 1;
   private routes = Array.from({ length: GRID_ROWS }, () => ({ spawned: 0, leaked: 0 }));
   private pickupSpawnTimer = 3;
   private pickupsSpawnedThisWave = 0;
@@ -158,6 +159,7 @@ export class GameEngine {
     this.totalGorjetasCollected = 0;
     this.helpersPlacedCount = 0;
     this.trincaEarned = false;
+    this.waveSpeed = 1;
     for (const type of HELPER_ORDER) {
       this.cardCooldowns[type] = 0;
     }
@@ -386,6 +388,12 @@ export class GameEngine {
     return true;
   }
 
+  public toggleWaveSpeed(): void {
+    if (this.phase === 'playing' && !this.taskSystem.activeTask?.isOpen) {
+      this.waveSpeed = this.waveSpeed === 1 ? 2 : 1;
+    }
+  }
+
   public startWave(): boolean {
     const ws = this.waveSystem;
     if (this.phase !== 'playing' || this.taskSystem.activeTask?.isOpen || ws.waveState !== 'prep') return false;
@@ -612,10 +620,16 @@ export class GameEngine {
       return;
     }
 
+    for (let step = 0; step < this.waveSpeed; step++) {
+      if (!this.updateActiveWave(dt)) break;
+    }
+  }
+
+  private updateActiveWave(dt: number): boolean {
     this.updateEconomy(dt);
     this.updateWeather(dt);
     this.updateCardCooldowns(dt);
-    if (this.updateWaves(dt)) return;
+    if (this.updateWaves(dt)) return false;
 
     const combatCtx: CombatContext = {
       helpers: this.helpers,
@@ -659,6 +673,7 @@ export class GameEngine {
         this.helpers.splice(i, 1);
       }
     }
+    return this.phase === 'playing';
   }
 
   private updateWeather(dt: number): void {
@@ -837,6 +852,7 @@ export class GameEngine {
       currentWave: ws.currentWaveNumber,
       totalWaves: TOTAL_WAVES,
       waveState: ws.waveState,
+      waveSpeed: this.waveSpeed,
       waveTitle: cfg.title,
       waveSubtitle: cfg.subtitle,
       turnIndex: this.turnIndex,

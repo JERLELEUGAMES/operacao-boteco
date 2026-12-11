@@ -424,6 +424,11 @@ export const App: React.FC = () => {
             muted={audioSettings.muted}
             autoOrbit={autoOrbit}
             onTogglePause={handleTogglePause}
+            onToggleWaveSpeed={() => {
+              engineRef.current!.toggleWaveSpeed();
+              soundRef.current?.playClick();
+              syncHudNow();
+            }}
             onToggleMute={handleToggleMute}
             onOpenJukebox={handleOpenJukebox}
             onOpenSettings={() => {

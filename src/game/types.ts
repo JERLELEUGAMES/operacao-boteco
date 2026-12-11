@@ -182,6 +182,7 @@ export interface HudSnapshot {
   currentWave: number;
   totalWaves: number;
   waveState: WaveState;
+  waveSpeed: 1 | 2;
   waveTitle: string;
   waveSubtitle: string;
   turnIndex: number;

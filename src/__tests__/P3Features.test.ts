@@ -33,3 +33,37 @@ describe('Desafio Trinca do Boteco', () => {
     expect(game.getSnapshot().trincaEarned).toBe(!extra);
   });
 });
+
+describe('Velocidade da onda', () => {
+  it('equivale a dois passos normais sem acelerar pausas ou a preparação', () => {
+    const normal = new GameEngine();
+    const fast = new GameEngine();
+    for (const game of [normal, fast]) {
+      game.startNewGame();
+      game.placeHelper(2, 0, 'garrafa');
+    }
+
+    fast.toggleWaveSpeed();
+    expect(fast.getSnapshot().waveSpeed).toBe(2);
+    fast.update(0.05);
+    expect(fast.enemies).toHaveLength(0);
+    for (const game of [normal, fast]) game.startWave();
+
+    fast.setPaused(true);
+    fast.update(0.05);
+    expect(fast.waveSystem.spawnTimer).toBe(0.25);
+    fast.setPaused(false);
+
+    for (let i = 0; i < 10; i++) {
+      normal.update(0.05);
+      normal.update(0.05);
+      fast.update(0.05);
+    }
+    expect(fast.enemies).toEqual(normal.enemies);
+    expect(fast.enemies.length).toBeGreaterThan(0);
+    expect(fast.waveSystem.spawnTimer).toBe(normal.waveSystem.spawnTimer);
+
+    fast.startNewGame();
+    expect(fast.getSnapshot().waveSpeed).toBe(1);
+  });
+});
