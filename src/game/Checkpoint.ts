@@ -5,6 +5,7 @@ import { GRID_COLS, GRID_ROWS, INITIAL_LIVES, colToLogicalX } from '../config/ga
 import { COPO_SPECIALIZATIONS, HELPERS_CONFIG, getHelperLevelStats } from '../config/helpersConfig';
 import { WAVES_CONFIG } from '../config/wavesConfig';
 import type { CoolerLoad } from './CoolerSystem';
+import { isSidewalkKind, isSidewalkRow, type SidewalkSetup } from './Sidewalk';
 import type { ScheduledSpawn } from './WaveSystem';
 import type { HelperEntity, HudSnapshot, WeatherType } from './types';
 
@@ -12,6 +13,7 @@ export interface Checkpoint {
   version: 1;
   turnIndex: number;
   freeLoadout: boolean;
+  sidewalk?: SidewalkSetup;
   waveIndex: number;
   gorjetas: number;
   lives: number;
@@ -72,7 +74,10 @@ export function isCheckpoint(value: unknown, completedTurns: number): value is C
   const allowed = getTurnHelpers(value.turnIndex, value.freeLoadout);
   const delivery = value.coolerDelivery;
 
-  return isCount(value.lives, 1, INITIAL_LIVES)
+  const sidewalk = value.sidewalk;
+  return (sidewalk === undefined || (isRecord(sidewalk) && isSidewalkKind(sidewalk.kind, value.turnIndex)
+    && isSidewalkRow(sidewalk.kind, sidewalk.row)))
+    && isCount(value.lives, 1, INITIAL_LIVES)
     && ['gorjetas', 'totalDefeated', 'totalGorjetasCollected', 'helpersPlacedCount'].every((key) => isCount(value[key]))
     && typeof value.taskAvailable === 'boolean'
     && (!value.taskAvailable || value.waveIndex > getTurnStart(value.turnIndex))

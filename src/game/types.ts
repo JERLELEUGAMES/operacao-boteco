@@ -1,6 +1,7 @@
 import type { EnemyType } from '../config/enemiesConfig';
 import type { CopoSpecialization, HelperType } from '../config/helpersConfig';
 import type { CoolerSnapshot } from './CoolerSystem';
+import type { SidewalkSetup } from './Sidewalk';
 
 export type GamePhase =
   | 'menu'
@@ -101,6 +102,12 @@ export interface BeerPuddleEntity {
   lifetime: number;
 }
 
+export interface SidewalkBarricade {
+  row: number;
+  x: number;
+  hp: number;
+}
+
 export interface CoolerDefense {
   row: number;
   ice: number;
@@ -183,6 +190,8 @@ export interface HudSnapshot {
   totalWaves: number;
   waveState: WaveState;
   waveSpeed: 1 | 2;
+  sidewalk: SidewalkSetup | null;
+  canUseSidewalk: boolean;
   waveTitle: string;
   waveSubtitle: string;
   turnIndex: number;

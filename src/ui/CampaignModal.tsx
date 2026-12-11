@@ -1,11 +1,12 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { CAMPAIGN, TRINCA, getTurnHelpers, getTurnStart } from '../config/campaignConfig';
 import { HELPERS_CONFIG } from '../config/helpersConfig';
+import { isSidewalkKind, SIDEWALK_EXPERIMENTS, type SidewalkKind } from '../game/Sidewalk';
 
 interface CampaignModalProps {
   completedTurns: number;
   trincaUnlocked: boolean;
-  onStart: (turnIndex: number, freeLoadout: boolean) => void;
+  onStart: (turnIndex: number, freeLoadout: boolean, sidewalk: SidewalkKind | null) => void;
   onClose: () => void;
 }
 
@@ -19,6 +20,8 @@ export const CampaignModal: React.FC<CampaignModalProps> = ({ completedTurns, tr
 
   const [selected, setSelected] = useState(Math.min(completedTurns, CAMPAIGN.length - 1));
   const [freeLoadout, setFreeLoadout] = useState(false);
+  const [sidewalk, setSidewalk] = useState<SidewalkKind | null>(null);
+  const selectedSidewalk = isSidewalkKind(sidewalk, selected) ? sidewalk : null;
   const turn = CAMPAIGN[selected];
   const locked = selected > completedTurns;
 
@@ -58,6 +61,20 @@ export const CampaignModal: React.FC<CampaignModalProps> = ({ completedTurns, tr
                 Vendas e perdas contam. Upgrades são livres.</p>
             </div>
           )}
+          {!locked && (
+            <label className="campaign-picker">
+              Experimento de calçada (opcional)
+              <select value={selectedSidewalk ?? ''} onChange={(event) => {
+                const kind = event.target.value;
+                setSidewalk(isSidewalkKind(kind, selected) ? kind : null);
+              }}>
+                <option value="">Partida normal</option>
+                {Object.entries(SIDEWALK_EXPERIMENTS).map(([kind, { title, firstTurn }]) => (
+                  <option key={kind} value={kind} disabled={selected < firstTurn}>{title}</option>
+                ))}
+              </select>
+            </label>
+          )}
           {completedTurns === CAMPAIGN.length && (
             <label className="setting-row">
               <span>Usar arsenal livre nesta partida</span>
@@ -66,7 +83,7 @@ export const CampaignModal: React.FC<CampaignModalProps> = ({ completedTurns, tr
           )}
         </div>
         <div className="modal-footer">
-          <button type="button" className="btn btn-primary" disabled={locked} onClick={() => onStart(selected, freeLoadout)}>
+          <button type="button" className="btn btn-primary" disabled={locked} onClick={() => onStart(selected, freeLoadout, selectedSidewalk)}>
             {selected < completedTurns ? 'Rejogar turno' : 'Iniciar turno'}
           </button>
         </div>

@@ -1951,3 +1951,29 @@ body,
   outline: 2px solid var(--gold);
   outline-offset: 2px;
 }
+
+.sidewalk-dialog .modal-panel {
+  width: min(28rem, calc(100vw - 2rem));
+}
+
+.sidewalk-body {
+  display: grid;
+  gap: 12px;
+}
+
+.sidewalk-body > p {
+  margin: 0;
+  line-height: 1.4;
+}
+
+.sidewalk-preview {
+  display: block;
+  width: 100%;
+  border: 1px solid #557b65;
+  border-radius: 8px;
+}
+
+.sidewalk-dialog :focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}

@@ -1,0 +1,41 @@
+import { GRID_ROWS } from '../config/gameConfig';
+
+export const SIDEWALK_EXPERIMENTS = {
+  sinuca: { title: 'Sinuca de calçada', firstTurn: 0 },
+} as const;
+
+export type SidewalkKind = keyof typeof SIDEWALK_EXPERIMENTS;
+
+export interface SidewalkSetup {
+  kind: SidewalkKind;
+  row: number;
+}
+
+export const SHOT_START = { x: 0.5, row: 2 };
+export const SHOT_END_X = 7.5;
+export const BANK_ROW = -0.5;
+export const SHOT_DURATION = 0.85;
+export const SHOT_BARRICADE_HP = 90;
+
+export function getShotPath(targetRow: number) {
+  // Reflect the target across the bench to find the point of impact.
+  const fraction = (SHOT_START.row - BANK_ROW) / (SHOT_START.row + targetRow - 2 * BANK_ROW);
+  const bounce = { x: SHOT_START.x + (SHOT_END_X - SHOT_START.x) * fraction, row: BANK_ROW };
+  return [SHOT_START, bounce, { x: SHOT_END_X, row: targetRow }] as const;
+}
+
+export function getShotPosition(targetRow: number, elapsed: number) {
+  const [start, bounce, end] = getShotPath(targetRow);
+  const x = start.x + (end.x - start.x) * Math.min(1, elapsed / SHOT_DURATION);
+  const [a, b] = x <= bounce.x ? [start, bounce] : [bounce, end];
+  return { x, row: a.row + (b.row - a.row) * (x - a.x) / (b.x - a.x) };
+}
+
+export function isSidewalkKind(value: unknown, turnIndex: number): value is SidewalkKind {
+  return typeof value === 'string' && Object.hasOwn(SIDEWALK_EXPERIMENTS, value)
+    && turnIndex >= SIDEWALK_EXPERIMENTS[value as SidewalkKind].firstTurn;
+}
+
+export function isSidewalkRow(_kind: SidewalkKind, row: unknown): row is number {
+  return typeof row === 'number' && Number.isInteger(row) && row >= 0 && row < GRID_ROWS;
+}

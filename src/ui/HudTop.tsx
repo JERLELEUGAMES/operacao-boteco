@@ -10,6 +10,7 @@ interface HudTopProps {
   autoOrbit: boolean;
   onTogglePause: () => void;
   onToggleWaveSpeed: () => void;
+  onOpenSidewalk: () => void;
   onToggleMute: () => void;
   onOpenJukebox: () => void;
   onOpenSettings: () => void;
@@ -33,6 +34,7 @@ export const HudTop: React.FC<HudTopProps> = ({
   autoOrbit,
   onTogglePause,
   onToggleWaveSpeed,
+  onOpenSidewalk,
   onToggleMute,
   onOpenJukebox,
   onOpenSettings,
@@ -151,6 +153,11 @@ export const HudTop: React.FC<HudTopProps> = ({
       </div>
 
       <div className="hud-controls">
+        {hud.canUseSidewalk && (hud.phase === 'playing' || isPaused) && (
+          <button type="button" className="hud-btn" onClick={onOpenSidewalk} aria-haspopup="dialog">
+            Calçada
+          </button>
+        )}
         {hud.phase === 'playing' && (
           <button
             type="button"

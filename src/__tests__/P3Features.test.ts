@@ -67,3 +67,51 @@ describe('Velocidade da onda', () => {
     expect(fast.getSnapshot().waveSpeed).toBe(1);
   });
 });
+
+describe('Sinuca de calçada', () => {
+  it('ricocheteia no banco e aciona uma barricada por onda no corredor previsto', () => {
+    const game = new GameEngine();
+    game.startNewGame(0, false, 'sinuca');
+    expect(game.playSidewalk(4)).toBe(true);
+    expect(game.getCheckpoint()?.sidewalk).toEqual({ kind: 'sinuca', row: 4 });
+    expect(game.sidewalkBall).toBeNull();
+    expect(game.startWave()).toBe(true);
+    expect(game.playSidewalk(5)).toBe(false);
+    expect(game.playSidewalk(4)).toBe(true);
+    expect(game.playSidewalk(3)).toBe(false);
+    expect(game.sidewalkBall?.row).toBe(2);
+    for (let i = 0; i < 6; i++) game.update(0.05);
+    expect(game.sidewalkBall?.row).toBeLessThan(0);
+    expect(game.sidewalkBarricade).toBeNull();
+
+    for (let i = 0; i < 14; i++) game.update(0.05);
+    expect(game.sidewalkBall).toBeNull();
+    expect(game.sidewalkBarricade?.row).toBe(4);
+    const enemy = game.spawnEnemy('esposa', 4);
+    enemy.x = game.sidewalkBarricade!.x;
+    game.update(0.05);
+    expect(enemy.state).toBe('attacking');
+    expect(game.playSidewalk(4)).toBe(false);
+
+    game.enemies = [];
+    game.waveSystem.queue = [];
+    game.update(0.05);
+    expect(game.sidewalkBarricade).toBeNull();
+    expect(game.startWave()).toBe(true);
+    expect(game.playSidewalk(3)).toBe(true);
+  });
+
+  it('restaura o experimento e a mira sem alterar checkpoints antigos', () => {
+    const game = new GameEngine();
+    game.startNewGame(0, false, 'sinuca');
+    game.playSidewalk(1);
+    const saved = game.getCheckpoint()!;
+    const restored = new GameEngine();
+    expect(restored.restoreCheckpoint(saved)).toBe(true);
+    expect(restored.getSnapshot().sidewalk).toMatchObject({ kind: 'sinuca', row: 1 });
+    expect(restored.restoreCheckpoint({ ...saved, sidewalk: { kind: 'sinuca', row: -1 } })).toBe(false);
+    delete saved.sidewalk;
+    expect(restored.restoreCheckpoint(saved)).toBe(true);
+    expect(restored.getSnapshot().sidewalk).toBeNull();
+  });
+});

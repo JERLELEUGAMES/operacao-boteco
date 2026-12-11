@@ -16,6 +16,7 @@ import type {
   HelperEntity,
   ProjectileEntity,
   ProjectileKind,
+  SidewalkBarricade,
 } from './types';
 
 const PROJECTILE_HIT_RADIUS = 0.42;
@@ -26,6 +27,7 @@ export interface CombatContext {
   projectiles: ProjectileEntity[];
   puddles: BeerPuddleEntity[];
   coolerDefense: CoolerDefense | null;
+  sidewalkBarricade: SidewalkBarricade | null;
   nextId: (prefix: string) => string;
   emit: (event: GameEventPayload) => void;
   addBubble: (
@@ -380,12 +382,7 @@ export class CombatSystem {
           ctx.addBubble('Escorregou!', enemy.x, enemy.row, 'warning', 1.05);
         }
         if (cooler.crateHp > 0 && Math.abs(enemy.x - COOLER_BARRICADE_X) <= 0.28) {
-          enemy.state = 'attacking';
-          enemy.blockedByHelperId = null;
-          enemy.attackCooldown -= dt;
-          if (enemy.attackCooldown <= 0) {
-            enemy.attackCooldown = enemy.attackInterval;
-            enemy.attackAnimTimer = 0.35;
+          if (this.attackBarricade(enemy, dt)) {
             cooler.crateHp = Math.max(0, cooler.crateHp - enemy.damage);
             if (cooler.crateHp === 0) {
               ctx.addBubble('Engradado quebrou!', COOLER_BARRICADE_X, enemy.row, 'warning', 1.05);
@@ -393,6 +390,17 @@ export class CombatSystem {
           }
           continue;
         }
+      }
+
+      const barricade = ctx.sidewalkBarricade;
+      if (barricade?.row === enemy.row && barricade.hp > 0 && Math.abs(enemy.x - barricade.x) <= 0.28) {
+        if (this.attackBarricade(enemy, dt)) {
+          barricade.hp = Math.max(0, barricade.hp - enemy.damage);
+          if (barricade.hp === 0) {
+            ctx.addBubble('Barricada quebrou!', barricade.x, enemy.row, 'warning', 1.05);
+          }
+        }
+        continue;
       }
 
       // Check for blocking helper on same row
@@ -450,6 +458,16 @@ export class CombatSystem {
         }
       }
     }
+  }
+
+  private attackBarricade(enemy: EnemyEntity, dt: number): boolean {
+    enemy.state = 'attacking';
+    enemy.blockedByHelperId = null;
+    enemy.attackCooldown -= dt;
+    if (enemy.attackCooldown > 0) return false;
+    enemy.attackCooldown = enemy.attackInterval;
+    enemy.attackAnimTimer = 0.35;
+    return true;
   }
 
   private damageEnemy(enemy: EnemyEntity, amount: number, ctx: CombatContext): number {
