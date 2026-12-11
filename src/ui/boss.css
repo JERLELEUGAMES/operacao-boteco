@@ -1,0 +1,45 @@
+.boss-phase-label,
+.boss-shield-label,
+.boss-warning,
+.boss-combat-status {
+  font-size: 0.75rem;
+  line-height: 1.3;
+}
+
+.boss-phase-label {
+  margin-top: 5px;
+  color: #fef3c7;
+}
+
+.boss-shield {
+  margin-top: 6px;
+}
+
+.boss-shield-label {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 3px;
+  color: #e0f2fe;
+}
+
+.boss-shield .boss-bar-track {
+  height: 7px;
+}
+
+.boss-shield-fill {
+  background: linear-gradient(90deg, #0ea5e9, #a5f3fc);
+}
+
+.boss-warning {
+  margin-top: 4px;
+  padding: 3px 6px;
+  border-radius: 4px;
+  background: #fef3c7;
+  color: #451a03;
+  font-weight: 800;
+}
+
+.boss-combat-status {
+  margin-top: 4px;
+  color: #fef3c7;
+}

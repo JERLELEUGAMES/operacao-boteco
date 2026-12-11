@@ -165,16 +165,115 @@ export const COPO_SPECIALIZATIONS = {
 
 export type CopoSpecialization = keyof typeof COPO_SPECIALIZATIONS;
 
+const SPECIALIZATIONS_BY_HELPER = {
+  garrafa: ['mira_teimosa', 'garrafa_gelada'],
+  cadeira: ['cadeira_firme', 'cadeirada'],
+  pedrada: ['quebra_armadura', 'pedrada_lateral'],
+  latinha: ['lata_vazada', 'lata_pesada'],
+  trabuco: ['rajada_concentrada', 'tiro_lateral'],
+  copo: ['forte', 'duradoura'],
+} as const satisfies Record<HelperType, readonly [string, string]>;
+
+export type HelperSpecialization = (typeof SPECIALIZATIONS_BY_HELPER)[HelperType][number];
+
+export const HELPER_SPECIALIZATIONS = {
+  mira_teimosa: {
+    label: 'Mira teimosa',
+    description: 'Acertos seguidos no mesmo alvo somam 12% de dano, até 36%.',
+    bonusPerHit: 12,
+    maxBonus: 36,
+  },
+  garrafa_gelada: {
+    label: 'Garrafa gelada',
+    description: 'Causa 35% a mais de dano a inimigas sob efeito de lentidão.',
+    slowBonus: 35,
+  },
+  cadeira_firme: {
+    label: 'Cadeira firme',
+    description: 'Cada golpe recebido reduz o dano dos próximos em 10%, até 40%, enquanto bloqueia a passagem.',
+    reductionPerHit: 10,
+    maxReduction: 40,
+  },
+  cadeirada: {
+    label: 'Cadeirada',
+    description: 'Empurra o alvo em até 1 ladrilho. Pode empurrar a cada 4 s.',
+    knockback: 1,
+    cooldown: 4,
+  },
+  quebra_armadura: {
+    label: 'Quebra-armadura',
+    description: 'Cada acerto quebra 8 pontos da armadura da Sogra pelo resto da onda. As outras torres também se beneficiam.',
+    armorBreak: 8,
+  },
+  pedrada_lateral: {
+    label: 'Pedrada lateral',
+    description: 'Mira também nos corredores vizinhos. Arremessa a cada 3,1 s.',
+    attackInterval: 3.1,
+  },
+  lata_vazada: {
+    label: 'Lata vazada',
+    description: 'Cada lata atravessa até 5 inimigas.',
+    targets: 5,
+  },
+  lata_pesada: {
+    label: 'Lata pesada',
+    description: 'Cada lata atravessa até 3 inimigas. A segunda recebe 25% a mais de dano e a terceira, 50%.',
+    bonusPerHit: 25,
+  },
+  rajada_concentrada: {
+    label: 'Rajada concentrada',
+    description: 'Dispara 3 tiros rápidos no mesmo corredor a cada 0,65 s.',
+    burstCount: 3,
+    burstInterval: 0.09,
+    attackInterval: 0.65,
+  },
+  tiro_lateral: {
+    label: 'Tiro lateral',
+    description: 'Mira também nos corredores vizinhos. Dispara a cada 0,36 s.',
+    attackInterval: 0.36,
+  },
+  forte: {
+    ...COPO_SPECIALIZATIONS.forte,
+    description: 'Poça por 3 s. Reduz a velocidade em 72% por 2,4 s após o contato.',
+  },
+  duradoura: {
+    ...COPO_SPECIALIZATIONS.duradoura,
+    description: 'Poça por 12 s. Reduz a velocidade em 45% por 4,8 s após o contato.',
+  },
+} as const satisfies Record<HelperSpecialization, { label: string; description: string; [key: string]: unknown }>;
+
+export function getHelperSpecializations(type: HelperType): readonly [HelperSpecialization, HelperSpecialization] {
+  return SPECIALIZATIONS_BY_HELPER[type];
+}
+
+export function isHelperSpecialization(type: HelperType, value: unknown): value is HelperSpecialization {
+  return getHelperSpecializations(type).some((specialization) => value === specialization);
+}
+
 export function getHelperLevelStats(
   type: HelperType,
   level: 1 | 2 | 3,
-  specialization?: CopoSpecialization,
+  specialization?: HelperSpecialization,
 ): HelperLevelStats {
-  if (type === 'copo' && level === 3 && specialization) {
-    const { slowPercent, slowDuration, puddleDuration } = COPO_SPECIALIZATIONS[specialization];
-    return { ...HELPERS_CONFIG.copo.levels[2], slowPercent, slowDuration, puddleDuration };
+  const stats = HELPERS_CONFIG[type].levels[level - 1];
+  if (level !== 3 || !isHelperSpecialization(type, specialization)) return stats;
+
+  switch (specialization) {
+    case 'forte':
+    case 'duradoura': {
+      const { slowPercent, slowDuration, puddleDuration } = COPO_SPECIALIZATIONS[specialization];
+      return { ...stats, slowPercent, slowDuration, puddleDuration };
+    }
+    case 'pedrada_lateral':
+    case 'tiro_lateral':
+      return { ...stats, attackInterval: HELPER_SPECIALIZATIONS[specialization].attackInterval };
+    case 'rajada_concentrada': {
+      const { attackInterval, burstCount } = HELPER_SPECIALIZATIONS.rajada_concentrada;
+      return { ...stats, attackInterval, burstCount };
+    }
+    default:
+      return stats;
   }
-  return HELPERS_CONFIG[type].levels[level - 1];
 }
 
 export function getNextUpgradeCost(type: HelperType, currentLevel: 1 | 2 | 3): number | null {

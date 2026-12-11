@@ -1,5 +1,13 @@
 import type { EnemyType } from './enemiesConfig';
 
+export interface BossReinforcement {
+  hpFraction: number;
+  row: number;
+  count: number;
+}
+
+export const BOSS_REINFORCEMENT_WARNING = 2.2;
+
 export interface BossWaveInfo {
   name: string;
   hp: number;
@@ -7,6 +15,10 @@ export interface BossWaveInfo {
   speed: number;
   tintHex: number;
   arrivalBanner: string;
+  behavior: 'scream' | 'fine' | 'shield' | 'half-caravan' | 'alternating-caravan' | 'final';
+  strategy: string;
+  shieldHp?: number;
+  reinforcements?: readonly BossReinforcement[];
   isFinalBoss?: boolean;
 }
 
@@ -100,6 +112,8 @@ export const WAVES_CONFIG: WaveConfig[] = [
       speed: 0.27,
       tintHex: 0x9333ea,
       arrivalBanner: 'A TIA DO ZAP CHEGOU! TODO MUNDO DISFARÇA!',
+      behavior: 'scream',
+      strategy: 'Quando avisar que vai gritar, prepare-se para perder os ataques do corredor dela por 2 segundos.',
     },
   },
   {
@@ -144,6 +158,8 @@ export const WAVES_CONFIG: WaveConfig[] = [
       speed: 0.2,
       tintHex: 0x0f766e,
       arrivalBanner: 'A SÍNDICA VEIO MULTAR O BOTECO!',
+      behavior: 'fine',
+      strategy: 'Ela avisa antes de paralisar a torre que mais disparou desde a chegada dela. Tenha uma segunda torre pronta para manter a defesa.',
     },
   },
   {
@@ -156,7 +172,7 @@ export const WAVES_CONFIG: WaveConfig[] = [
   },
   {
     waveNumber: 12,
-    sograArmor: 6,
+    sograArmor: 16,
     title: 'Sogras em Dobro',
     subtitle: 'As Sogras chegam blindadas. Prefira golpes pesados para derrubá-las.',
     enemies: { esposa: 10, amante: 6, sogra: 5, vizinha: 4, filho: 4 },
@@ -172,7 +188,7 @@ export const WAVES_CONFIG: WaveConfig[] = [
   },
   {
     waveNumber: 14,
-    sograArmor: 6,
+    sograArmor: 16,
     title: 'Pressão Máxima!',
     subtitle: 'Combine poças de cerveja com o dano da Pedrada.',
     enemies: { esposa: 12, amante: 7, sogra: 6, vizinha: 5, filho: 5 },
@@ -189,10 +205,13 @@ export const WAVES_CONFIG: WaveConfig[] = [
     bossInfo: {
       name: 'A Sogra Suprema',
       row: 4,
-      hp: 2075,
+      hp: 1835,
       speed: 0.17,
       tintHex: 0x0d9488,
       arrivalBanner: 'A SOGRA SUPREMA CHEGOU! SEGURA AS CADEIRAS!',
+      behavior: 'shield',
+      strategy: 'Quebre a bolsa blindada para começar a tirar vida da chefe. Concentre ataques no corredor dela.',
+      shieldHp: 240,
     },
   },
   {
@@ -243,6 +262,9 @@ export const WAVES_CONFIG: WaveConfig[] = [
       speed: 0.20,
       tintHex: 0xbe123c,
       arrivalBanner: 'A EX-MULHER APARECEU! CORRAM PRO BALCÃO!',
+      behavior: 'half-caravan',
+      strategy: 'À meia-vida, chama uma caravana no corredor 2. Uma Latinha pode acertar várias Esposas de uma vez.',
+      reinforcements: [{ hpFraction: 0.5, row: 1, count: 3 }],
     },
   },
   {
@@ -265,7 +287,7 @@ export const WAVES_CONFIG: WaveConfig[] = [
   },
   {
     waveNumber: 23,
-    sograArmor: 6,
+    sograArmor: 8,
     lanes: [3, 4],
     title: 'Sogras Blindadas',
     subtitle: 'As Sogras blindadas voltam pelo outro lado. Reforce o dano por golpe.',
@@ -295,6 +317,12 @@ export const WAVES_CONFIG: WaveConfig[] = [
       speed: 0.19,
       tintHex: 0xb45309,
       arrivalBanner: 'A PRESIDENTE DO CLUBE DAS ESPOSAS INVADIU!',
+      behavior: 'alternating-caravan',
+      strategy: 'Aos 70% de vida, ela chama uma caravana pelo corredor 1. Aos 35%, manda outra pelo 5.',
+      reinforcements: [
+        { hpFraction: 0.7, row: 0, count: 2 },
+        { hpFraction: 0.35, row: 4, count: 2 },
+      ],
     },
   },
   {
@@ -314,7 +342,7 @@ export const WAVES_CONFIG: WaveConfig[] = [
   },
   {
     waveNumber: 28,
-    title: 'Últimos Enforcements',
+    title: 'Últimos reforços',
     subtitle: 'Mantenha todas as 5 linhas fechadas!',
     enemies: { esposa: 20, amante: 12, sogra: 11, vizinha: 10, filho: 10 },
     spawnInterval: 1.28,
@@ -341,6 +369,9 @@ export const WAVES_CONFIG: WaveConfig[] = [
       speed: 0.17,
       tintHex: 0xb91c1c,
       arrivalBanner: 'A MULHER DO DONO CHEGOU! TODO MUNDO PRA DENTRO!',
+      behavior: 'final',
+      strategy: 'Ela começa com gritos, passa a multar no segundo terço e volta a gritar no último terço, com reforços pelo corredor 1.',
+      reinforcements: [{ hpFraction: 1 / 3, row: 0, count: 2 }],
       isFinalBoss: true,
     },
   },

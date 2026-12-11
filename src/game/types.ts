@@ -1,7 +1,8 @@
 import type { EnemyType } from '../config/enemiesConfig';
-import type { CopoSpecialization, HelperType } from '../config/helpersConfig';
+import type { HelperSpecialization, HelperType } from '../config/helpersConfig';
 import type { CoolerSnapshot } from './CoolerSystem';
 import type { SidewalkSetup } from './Sidewalk';
+import type { BossCombatSnapshot, BossCombatState } from './BossSystem';
 
 export type GamePhase =
   | 'menu'
@@ -33,7 +34,7 @@ export interface HelperEntity {
   col: number;
   x: number;
   level: 1 | 2 | 3;
-  specialization?: CopoSpecialization;
+  specialization?: HelperSpecialization;
   hp: number;
   maxHp: number;
   totalInvested: number;
@@ -44,6 +45,7 @@ export interface HelperEntity {
   upgradeAnimTimer: number;
   burstRemaining: number;
   burstTimer: number;
+  pushCooldown?: number;
   dead: boolean;
   deathTimer: number;
 }
@@ -77,6 +79,7 @@ export interface EnemyEntity {
   bossName?: string;
   bossTintHex?: number;
   isFinalBoss?: boolean;
+  bossCombat?: BossCombatState;
 }
 
 export type ProjectileKind = 'bottle' | 'stone' | 'pellet' | 'can';
@@ -89,6 +92,10 @@ export interface ProjectileEntity {
   speed: number;
   damage: number;
   sourceHelperId: string;
+  sourceX?: number;
+  sourceRow?: number;
+  aimX?: number;
+  specialization?: HelperSpecialization;
   hitEnemyIds?: Set<string>;
 }
 
@@ -183,6 +190,8 @@ export interface BannerMessage {
 }
 
 export interface HudSnapshot {
+  junction: import('./Junction').JunctionMode | null;
+  armor: number;
   phase: GamePhase;
   gorjetas: number;
   lives: number;
@@ -213,6 +222,7 @@ export interface HudSnapshot {
   incomingRows: readonly number[];
   laneForecast: { row: number; enemies: number; caravana: number; armored: number }[];
   incomingBossRow: number | null;
+  incomingBossStrategy: string | null;
   totalDefeated: number;
   totalGorjetasCollected: number;
   helpersPlacedCount: number;
@@ -223,6 +233,7 @@ export interface HudSnapshot {
   bossMaxHp: number;
   bossScreamWarning: boolean;
   bossRow: number | null;
+  bossCombat: BossCombatSnapshot | null;
   weather: WeatherType;
   activeTask: ActiveBotecoTask | null;
   ownerAlertText: string | null;
