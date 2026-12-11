@@ -8,6 +8,7 @@ import {
 } from '../config/coolerConfig';
 import { BOTECO_LINE_X, ENEMY_SPAWN_X } from '../config/gameConfig';
 import { getHelperLevelStats, LATINHA_TARGETS_PER_CAN } from '../config/helpersConfig';
+import { MOSAIC_ROW, MOSAIC_X } from './Sidewalk';
 import type {
   BeerPuddleEntity,
   CoolerDefense,
@@ -16,9 +17,11 @@ import type {
   HelperEntity,
   ProjectileEntity,
   ProjectileKind,
+  SidewalkBarricade,
 } from './types';
 
 const PROJECTILE_HIT_RADIUS = 0.42;
+const BLOCKING_REACH = 0.52;
 
 export interface CombatContext {
   helpers: HelperEntity[];
@@ -26,6 +29,8 @@ export interface CombatContext {
   projectiles: ProjectileEntity[];
   puddles: BeerPuddleEntity[];
   coolerDefense: CoolerDefense | null;
+  sidewalkBarricade: SidewalkBarricade | null;
+  mosaicExit: number | null;
   nextId: (prefix: string) => string;
   emit: (event: GameEventPayload) => void;
   addBubble: (
@@ -166,8 +171,10 @@ export class CombatSystem {
 
         if (closest) {
           const targetX = Math.min(ENEMY_SPAWN_X - 0.5, Math.max(helper.x + 0.5, closest.x - 0.25));
-          // Cap at 2 puddles per lane
-          const lanePuddles = ctx.puddles.filter((p) => p.row === helper.row);
+          const puddleRow = ctx.mosaicExit !== null && helper.row === MOSAIC_ROW
+            && Math.floor(targetX) === Math.floor(MOSAIC_X) ? ctx.mosaicExit : helper.row;
+          // Cap at 2 puddles per destination lane.
+          const lanePuddles = ctx.puddles.filter((p) => p.row === puddleRow);
           if (lanePuddles.length >= 2) {
             const oldest = lanePuddles[0];
             const idx = ctx.puddles.indexOf(oldest);
@@ -176,7 +183,7 @@ export class CombatSystem {
 
           ctx.puddles.push({
             id: ctx.nextId('puddle'),
-            row: helper.row,
+            row: puddleRow,
             x: targetX,
             radius: 0.72,
             slowPercent: stats.slowPercent ?? 40,
@@ -193,7 +200,7 @@ export class CombatSystem {
           helper.attackAnimTimer = 0.48;
           ctx.emit({
             type: 'puddle_splash',
-            row: helper.row,
+            row: puddleRow,
             x: targetX,
             helperType: 'copo',
           });
@@ -380,12 +387,7 @@ export class CombatSystem {
           ctx.addBubble('Escorregou!', enemy.x, enemy.row, 'warning', 1.05);
         }
         if (cooler.crateHp > 0 && Math.abs(enemy.x - COOLER_BARRICADE_X) <= 0.28) {
-          enemy.state = 'attacking';
-          enemy.blockedByHelperId = null;
-          enemy.attackCooldown -= dt;
-          if (enemy.attackCooldown <= 0) {
-            enemy.attackCooldown = enemy.attackInterval;
-            enemy.attackAnimTimer = 0.35;
+          if (this.attackBarricade(enemy, dt)) {
             cooler.crateHp = Math.max(0, cooler.crateHp - enemy.damage);
             if (cooler.crateHp === 0) {
               ctx.addBubble('Engradado quebrou!', COOLER_BARRICADE_X, enemy.row, 'warning', 1.05);
@@ -395,12 +397,24 @@ export class CombatSystem {
         }
       }
 
+      const barricade = ctx.sidewalkBarricade;
+      if (barricade?.row === enemy.row && barricade.hp > 0
+        && enemy.x >= barricade.x && enemy.x <= barricade.x + BLOCKING_REACH) {
+        if (this.attackBarricade(enemy, dt)) {
+          barricade.hp = Math.max(0, barricade.hp - enemy.damage);
+          if (barricade.hp === 0) {
+            ctx.addBubble('Barricada quebrou!', barricade.x, enemy.row, 'warning', 1.05);
+          }
+        }
+        continue;
+      }
+
       // Check for blocking helper on same row
       let blocker: HelperEntity | null = null;
       let blockerX = -Infinity;
       for (const h of ctx.helpers) {
         if (h.dead || h.row !== enemy.row) continue;
-        if (enemy.x >= h.x - 0.2 && enemy.x <= h.x + 0.52 && h.x > blockerX) {
+        if (enemy.x >= h.x - 0.2 && enemy.x <= h.x + BLOCKING_REACH && h.x > blockerX) {
           blockerX = h.x;
           blocker = h;
         }
@@ -450,6 +464,16 @@ export class CombatSystem {
         }
       }
     }
+  }
+
+  private attackBarricade(enemy: EnemyEntity, dt: number): boolean {
+    enemy.state = 'attacking';
+    enemy.blockedByHelperId = null;
+    enemy.attackCooldown -= dt;
+    if (enemy.attackCooldown > 0) return false;
+    enemy.attackCooldown = enemy.attackInterval;
+    enemy.attackAnimTimer = 0.35;
+    return true;
   }
 
   private damageEnemy(enemy: EnemyEntity, amount: number, ctx: CombatContext): number {

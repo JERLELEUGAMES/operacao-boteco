@@ -4,6 +4,7 @@ import { CAMPAIGN_KEY, createRunId, readCampaign, readPreferences, writeCampaign
 import { CAMPAIGN } from './config/campaignConfig';
 import type { CopoSpecialization, HelperType } from './config/helpersConfig';
 import { GameEngine } from './game/GameEngine';
+import type { SidewalkKind } from './game/Sidewalk';
 import type { HudSnapshot } from './game/types';
 import { BotecoScene } from './three/BotecoScene';
 import { BossOverlay } from './ui/BossOverlay';
@@ -16,6 +17,7 @@ import { HudTop } from './ui/HudTop';
 import { Jukebox } from './ui/Jukebox';
 import { MainMenu } from './ui/MainMenu';
 import { SettingsModal } from './ui/SettingsModal';
+import { SidewalkPanel } from './ui/SidewalkPanel';
 import { SpeechBubbles, type ProjectedBubble } from './ui/SpeechBubbles';
 import { TaskModal } from './ui/TaskModal';
 import { TutorialOverlay } from './ui/TutorialOverlay';
@@ -32,6 +34,7 @@ export const App: React.FC = () => {
   if (!engineRef.current) {
     engineRef.current = new GameEngine();
     engineRef.current.completedTurns = campaign.completedTurns;
+    engineRef.current.trincaUnlocked = campaign.trincaUnlocked === true;
   }
   if (!soundRef.current) {
     soundRef.current = new SoundManager();
@@ -46,6 +49,7 @@ export const App: React.FC = () => {
   const [showHowToPlay, setShowHowToPlay] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [showCooler, setShowCooler] = useState(false);
+  const [showSidewalk, setShowSidewalk] = useState(false);
   const [jukeboxOrigin, setJukeboxOrigin] = useState<'playing' | 'paused' | null>(null);
   const [webglError, setWebglError] = useState<string | null>(null);
   const [preferences] = useState(() => readPreferences(soundRef.current!.getSettings()));
@@ -77,9 +81,15 @@ export const App: React.FC = () => {
         const checkpoint = engine.getCheckpoint();
         const run = activeRun.current;
         if (run && (checkpoint || event.type !== 'checkpoint_changed')) {
-          const saved = writeCampaign({ runId: run.id, checkpoint, completedTurns: engine.completedTurns }, run.replace);
+          const saved = writeCampaign({
+            runId: run.id,
+            checkpoint,
+            completedTurns: engine.completedTurns,
+            ...(engine.trincaUnlocked && { trincaUnlocked: true }),
+          }, run.replace);
           run.replace = false;
           engine.completedTurns = saved.completedTurns;
+          engine.trincaUnlocked ||= saved.trincaUnlocked === true;
           setCampaign(saved);
         }
       }
@@ -94,7 +104,12 @@ export const App: React.FC = () => {
       const saved = readCampaign();
       const engine = engineRef.current!;
       engine.completedTurns = Math.max(engine.completedTurns, saved.completedTurns);
-      setCampaign({ ...saved, completedTurns: engine.completedTurns });
+      engine.trincaUnlocked ||= saved.trincaUnlocked === true;
+      setCampaign({
+        ...saved,
+        completedTurns: engine.completedTurns,
+        ...(engine.trincaUnlocked && { trincaUnlocked: true }),
+      });
     };
     window.addEventListener('storage', syncCampaign);
     return () => window.removeEventListener('storage', syncCampaign);
@@ -195,7 +210,7 @@ export const App: React.FC = () => {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const engine = engineRef.current!;
-      if (showCooler || showSettings || jukeboxOrigin || engine.taskSystem.activeTask?.isOpen || e.repeat
+      if (showCooler || showSidewalk || showSettings || jukeboxOrigin || engine.taskSystem.activeTask?.isOpen || e.repeat
         || (e.target instanceof HTMLElement && /INPUT|SELECT|TEXTAREA/.test(e.target.tagName))) return;
       if (engine.phase !== 'playing' && engine.phase !== 'paused') return;
 
@@ -232,7 +247,7 @@ export const App: React.FC = () => {
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [showCooler, showSettings, jukeboxOrigin]);
+  }, [showCooler, showSidewalk, showSettings, jukeboxOrigin]);
 
   useEffect(() => {
     const onHidden = () => {
@@ -268,19 +283,21 @@ export const App: React.FC = () => {
 
   const getLatestCampaign = () => {
     const latest = readCampaign();
-    return latest.runId === null ? campaign : latest;
+    const current = latest.runId === null ? campaign : latest;
+    return engineRef.current!.trincaUnlocked ? { ...current, trincaUnlocked: true as const } : current;
   };
 
-  const handleStartGame = (turnIndex: number, freeLoadout = false) => {
+  const handleStartGame = (turnIndex: number, freeLoadout = false, sidewalk: SidewalkKind | null = null) => {
     const engine = engineRef.current!;
     const latest = getLatestCampaign();
     const replacingSave = latest.checkpoint
       && (engine.phase === 'menu' || engine.phase === 'paused' || latest.runId !== activeRun.current?.id);
     if (replacingSave && !window.confirm('Iniciar o turno e substituir o ponto salvo?')) return;
     engine.completedTurns = Math.max(engine.completedTurns, latest.completedTurns);
+    engine.trincaUnlocked ||= latest.trincaUnlocked === true;
     const previousRun = activeRun.current;
     activeRun.current = { id: createRunId(), replace: true };
-    if (engine.startNewGame(turnIndex, freeLoadout)) enterMatch();
+    if (engine.startNewGame(turnIndex, freeLoadout, sidewalk)) enterMatch();
     else activeRun.current = previousRun;
   };
 
@@ -288,6 +305,7 @@ export const App: React.FC = () => {
     const engine = engineRef.current!;
     const latest = getLatestCampaign();
     engine.completedTurns = Math.max(engine.completedTurns, latest.completedTurns);
+    engine.trincaUnlocked ||= latest.trincaUnlocked === true;
     if (!engine.restoreCheckpoint(latest.checkpoint)) {
       setCampaign(latest);
       return;
@@ -313,7 +331,24 @@ export const App: React.FC = () => {
     syncHudNow();
   };
 
-  const handleRestart = () => handleStartGame(hud.turnIndex, hud.freeLoadout);
+  const handleRestart = () => handleStartGame(hud.turnIndex, hud.freeLoadout, hud.sidewalk?.kind);
+
+  const handleOpenSidewalk = () => {
+    const engine = engineRef.current!;
+    if (engine.phase !== 'playing' || !engine.canUseSidewalk || showCooler
+      || engine.taskSystem.activeTask?.isOpen) return;
+    engine.setPaused(true);
+    setShowSidewalk(true);
+    syncHudNow();
+  };
+
+  const handleCloseSidewalk = (row?: number) => {
+    const engine = engineRef.current!;
+    engine.setPaused(false);
+    if (row !== undefined) engine.playSidewalk(row);
+    setShowSidewalk(false);
+    syncHudNow();
+  };
 
   const handleSelectCard = (type: HelperType) => {
     soundRef.current?.unlock();
@@ -419,6 +454,12 @@ export const App: React.FC = () => {
             muted={audioSettings.muted}
             autoOrbit={autoOrbit}
             onTogglePause={handleTogglePause}
+            onOpenSidewalk={handleOpenSidewalk}
+            onToggleWaveSpeed={() => {
+              engineRef.current!.toggleWaveSpeed();
+              soundRef.current?.playClick();
+              syncHudNow();
+            }}
             onToggleMute={handleToggleMute}
             onOpenJukebox={handleOpenJukebox}
             onOpenSettings={() => {
@@ -498,7 +539,7 @@ export const App: React.FC = () => {
               />
             )}
 
-          {hud.phase === 'paused' && !showSettings && jukeboxOrigin !== 'playing' && (
+          {hud.phase === 'paused' && !showSettings && !showSidewalk && jukeboxOrigin !== 'playing' && (
             <div className="pause-overlay" role="dialog" aria-modal="true">
               <div className="pause-box">
                 <h2>⏸ JOGO PAUSADO</h2>
@@ -552,6 +593,7 @@ export const App: React.FC = () => {
       {showCampaign && (
         <CampaignModal
           completedTurns={campaign.completedTurns}
+          trincaUnlocked={Boolean(campaign.trincaUnlocked)}
           onStart={handleStartGame}
           onClose={() => setShowCampaign(false)}
         />
@@ -564,6 +606,11 @@ export const App: React.FC = () => {
             setShowHowToPlay(false);
           }}
         />
+      )}
+
+      {showSidewalk && hud.sidewalk && (
+        <SidewalkPanel setup={hud.sidewalk} prep={hud.waveState === 'prep'}
+          onApply={handleCloseSidewalk} onClose={() => handleCloseSidewalk()} />
       )}
 
       {showSettings && (

@@ -2,6 +2,8 @@ import { INITIAL_GORJETAS } from './gameConfig';
 import { HELPER_ORDER, STARTER_HELPERS, type HelperType } from './helpersConfig';
 import { WAVES_PER_TURN } from './wavesConfig';
 
+export const TRINCA = { title: 'Trinca do Boteco', maxPlacements: 3 } as const;
+
 interface CampaignTurn {
   name: string;
   tactic: string;

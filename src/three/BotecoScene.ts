@@ -31,6 +31,7 @@ import { EffectsManager } from './EffectsManager';
 import { preloadEsposaModel } from './EsposaModel';
 import { buildLaneMarkers } from './LaneMarkers';
 import { buildBotecoMap, type BotecoMapHandles } from './MapBuilder';
+import { buildSidewalkProps } from './SidewalkProps';
 import { WeatherSystem } from './WeatherSystem';
 
 export interface ProjectedPoint {
@@ -51,6 +52,7 @@ export class BotecoScene {
   private weatherSystem = new WeatherSystem();
   private coolerProps = buildCoolerProps();
   private laneMarkers = buildLaneMarkers();
+  private sidewalkProps = buildSidewalkProps();
   private hemiLight!: THREE.HemisphereLight;
   private dirLight!: THREE.DirectionalLight;
   private barWarmLight!: THREE.PointLight;
@@ -136,7 +138,7 @@ export class BotecoScene {
     this.scene.add(this.mapHandles.root);
     this.scene.add(this.effects.root);
     this.scene.add(this.weatherSystem.root);
-    this.scene.add(this.coolerProps.root, this.laneMarkers.root);
+    this.scene.add(this.coolerProps.root, this.laneMarkers.root, this.sidewalkProps.root);
 
     this.buildMenuShowcase();
     this.scene.add(this.menuShowcaseGroup);
@@ -610,6 +612,7 @@ export class BotecoScene {
     this.syncEntities(phase === 'paused' ? 0 : dt);
     this.syncCoolerProps();
     this.syncLaneMarkers();
+    this.sidewalkProps.update(this.engine);
     this.updateHighlights();
     this.composer.render();
   }
