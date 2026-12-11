@@ -1,14 +1,15 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
-import { CAMPAIGN, getTurnHelpers, getTurnStart } from '../config/campaignConfig';
+import { CAMPAIGN, TRINCA, getTurnHelpers, getTurnStart } from '../config/campaignConfig';
 import { HELPERS_CONFIG } from '../config/helpersConfig';
 
 interface CampaignModalProps {
   completedTurns: number;
+  trincaUnlocked: boolean;
   onStart: (turnIndex: number, freeLoadout: boolean) => void;
   onClose: () => void;
 }
 
-export const CampaignModal: React.FC<CampaignModalProps> = ({ completedTurns, onStart, onClose }) => {
+export const CampaignModal: React.FC<CampaignModalProps> = ({ completedTurns, trincaUnlocked, onStart, onClose }) => {
   const dialogRef = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
     const dialog = dialogRef.current;
@@ -50,6 +51,13 @@ export const CampaignModal: React.FC<CampaignModalProps> = ({ completedTurns, on
             <p><strong>Recompensa:</strong> {turn.reward}. Conclua as cinco ondas do turno.</p>
             {locked && <p>Vença o turno {selected} para jogar este.</p>}
           </div>
+          {selected === 0 && (
+            <div className="campaign-brief">
+              <h3>{TRINCA.title}{trincaUnlocked && ' · Conquista registrada'}</h3>
+              <p>Vença a Abertura com até {TRINCA.maxPlacements} instalações de torres para ganhar esta conquista.
+                Vendas e perdas contam. Upgrades são livres.</p>
+            </div>
+          )}
           {completedTurns === CAMPAIGN.length && (
             <label className="setting-row">
               <span>Usar arsenal livre nesta partida</span>

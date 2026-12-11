@@ -1,5 +1,5 @@
 import React from 'react';
-import { CAMPAIGN } from '../config/campaignConfig';
+import { CAMPAIGN, TRINCA } from '../config/campaignConfig';
 import type { HudSnapshot } from '../game/types';
 
 interface EndScreenProps {
@@ -32,6 +32,10 @@ export const EndScreen: React.FC<EndScreenProps> = ({
             ? `Recompensa deste turno: ${hud.turnReward}.`
             : 'Seu Zé baixou as portas do boteco às pressas e seu amigo teve que pular o muro dos fundos!'}
         </p>
+
+        {isVictory && hud.trincaEarned && (
+          <p className="end-desc">Conquista registrada · {TRINCA.title}</p>
+        )}
 
         <div className="end-stats-grid">
           <div className="end-stat">

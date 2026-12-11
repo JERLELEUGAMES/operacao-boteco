@@ -1,4 +1,4 @@
-import { CAMPAIGN, getTurnHelpers, getTurnStart } from '../config/campaignConfig';
+import { CAMPAIGN, TRINCA, getTurnHelpers, getTurnStart } from '../config/campaignConfig';
 import { ENEMIES_CONFIG, type EnemyType } from '../config/enemiesConfig';
 import { COOLER_CRATE_HP } from '../config/coolerConfig';
 import {
@@ -90,6 +90,7 @@ export class GameEngine {
   private turnIndex = 0;
   private freeLoadout = false;
   public completedTurns = 0;
+  private trincaEarned = false;
   private routes = Array.from({ length: GRID_ROWS }, () => ({ spawned: 0, leaked: 0 }));
   private pickupSpawnTimer = 3;
   private pickupsSpawnedThisWave = 0;
@@ -156,6 +157,7 @@ export class GameEngine {
     this.totalDefeated = 0;
     this.totalGorjetasCollected = 0;
     this.helpersPlacedCount = 0;
+    this.trincaEarned = false;
     for (const type of HELPER_ORDER) {
       this.cardCooldowns[type] = 0;
     }
@@ -753,6 +755,7 @@ export class GameEngine {
 
     if (clearedWave === getTurnStart(this.turnIndex + 1)) {
       ws.waveState = 'complete';
+      this.trincaEarned = this.turnIndex === 0 && this.helpersPlacedCount <= TRINCA.maxPlacements;
       this.completedTurns = Math.max(this.completedTurns, this.turnIndex + 1);
       this.ownerAlertText = 'OBRIGADO, BEBUNS!!';
       this.ownerAlertTimer = VICTORY_ANIM_DURATION;
@@ -859,6 +862,7 @@ export class GameEngine {
       totalDefeated: this.totalDefeated,
       totalGorjetasCollected: this.totalGorjetasCollected,
       helpersPlacedCount: this.helpersPlacedCount,
+      trincaEarned: this.trincaEarned,
       bossActive: Boolean(boss),
       bossName: boss?.bossName ?? ENEMIES_CONFIG.chefe.name,
       bossHp: boss?.hp ?? 0,

@@ -77,7 +77,12 @@ export const App: React.FC = () => {
         const checkpoint = engine.getCheckpoint();
         const run = activeRun.current;
         if (run && (checkpoint || event.type !== 'checkpoint_changed')) {
-          const saved = writeCampaign({ runId: run.id, checkpoint, completedTurns: engine.completedTurns }, run.replace);
+          const saved = writeCampaign({
+            runId: run.id,
+            checkpoint,
+            completedTurns: engine.completedTurns,
+            ...(event.type === 'victory' && engine.getSnapshot().trincaEarned ? { trincaUnlocked: true } : {}),
+          }, run.replace);
           run.replace = false;
           engine.completedTurns = saved.completedTurns;
           setCampaign(saved);
@@ -552,6 +557,7 @@ export const App: React.FC = () => {
       {showCampaign && (
         <CampaignModal
           completedTurns={campaign.completedTurns}
+          trincaUnlocked={Boolean(campaign.trincaUnlocked)}
           onStart={handleStartGame}
           onClose={() => setShowCampaign(false)}
         />

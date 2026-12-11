@@ -205,6 +205,7 @@ export interface HudSnapshot {
   totalDefeated: number;
   totalGorjetasCollected: number;
   helpersPlacedCount: number;
+  trincaEarned: boolean;
   bossActive: boolean;
   bossName: string;
   bossHp: number;

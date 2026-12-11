@@ -13,6 +13,7 @@ export function createRunId(): string {
 interface CampaignSave {
   runId: string | null;
   completedTurns: number;
+  trincaUnlocked?: true;
   checkpoint: Checkpoint | null;
 }
 
@@ -45,6 +46,7 @@ export function readCampaign(): CampaignSave {
   return {
     runId: typeof stored.runId === 'string' && stored.runId ? stored.runId : checkpoint ? 'legacy' : null,
     completedTurns,
+    ...(completedTurns >= 1 && stored.trincaUnlocked === true ? { trincaUnlocked: true as const } : {}),
     checkpoint,
   };
 }
@@ -53,7 +55,11 @@ export function writeCampaign(save: CampaignSave, replaceRun = false): CampaignS
   const current = readCampaign();
   const completedTurns = Math.max(save.completedTurns, current.completedTurns);
   const belongsToAnotherRun = current.runId !== null && current.runId !== save.runId;
-  const next = { ...(!replaceRun && belongsToAnotherRun ? current : save), completedTurns };
+  const next: CampaignSave = {
+    ...(!replaceRun && belongsToAnotherRun ? current : save),
+    completedTurns,
+    ...(current.trincaUnlocked || save.trincaUnlocked ? { trincaUnlocked: true } : {}),
+  };
   write(CAMPAIGN_KEY, next);
   return next;
 }

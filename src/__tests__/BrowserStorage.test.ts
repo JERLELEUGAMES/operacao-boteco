@@ -34,6 +34,18 @@ describe('Armazenamento local', () => {
     expect(readCampaign()).toEqual({ runId: 'B', completedTurns: 1, checkpoint: null });
   });
 
+  it('mantém a conquista mesmo quando outra aba é dona do ponto salvo', () => {
+    mockStorage();
+    const game = new GameEngine();
+    game.startNewGame();
+    const checkpoint = game.getCheckpoint()!;
+    writeCampaign({ runId: 'B', completedTurns: 0, checkpoint }, true);
+    writeCampaign({ runId: 'A', completedTurns: 1, checkpoint: null, trincaUnlocked: true });
+    expect(readCampaign()).toEqual({ runId: 'B', completedTurns: 1, checkpoint, trincaUnlocked: true });
+    writeCampaign({ runId: 'C', completedTurns: 1, checkpoint }, true);
+    expect(readCampaign().trincaUnlocked).toBe(true);
+  });
+
   it('restaura mudo, volumes e tutorial em uma nova sessão', () => {
     mockStorage();
     const audio = { muted: false, masterVolume: 1, musicVolume: 0.4, sfxVolume: 0.7 };
