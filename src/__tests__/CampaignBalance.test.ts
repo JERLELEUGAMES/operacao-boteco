@@ -131,3 +131,48 @@ it.each(['bloquear', 'desacelerar'] as const)(
     expect(wins.length).toBeGreaterThanOrEqual(16);
   },
 );
+
+it('reproduz a mesma onda da Síndica com quadros lentos, rápidos e irregulares', () => {
+  // Semente 59 da regressão #61. Usar um único checkpoint, inclusive PV e recargas.
+  let rng = 59;
+  const random = vi.spyOn(Math, 'random').mockImplementation(() => {
+    rng = (Math.imul(1664525, rng) + 1013904223) >>> 0;
+    return rng / 4294967296;
+  });
+  try {
+    const game = new GameEngine();
+    const prepare = game.waveSystem.prepareWaveConfig.bind(game.waveSystem);
+    vi.spyOn(game.waveSystem, 'prepareWaveConfig').mockImplementation((index) => {
+      rng = (Math.imul(59, 2940299) + Math.imul(index + 1, 20412317)) >>> 0;
+      prepare(index);
+    });
+    game.completedTurns = 1;
+    game.startNewGame(1);
+    for (let wave = 0; wave < 5; wave++) {
+      prepareLaterTurn(game, 1, wave, 'bloquear');
+      if (wave < 4) expect(playWave(game)).toBe(true);
+    }
+    const checkpoint = game.getCheckpoint();
+    const replay = (intervals: number[], fast = false) => {
+      const attempt = new GameEngine();
+      attempt.completedTurns = 1;
+      expect(attempt.restoreCheckpoint(checkpoint)).toBe(true);
+      if (fast) attempt.toggleWaveSpeed();
+      const events: string[] = [];
+      attempt.subscribe(event => events.push(event.type));
+      expect(attempt.startWave()).toBe(true);
+      for (let i = 0; i < 24000 && isFighting(attempt); i++) {
+        attempt.update(intervals[i % intervals.length]);
+      }
+      expect(isFighting(attempt)).toBe(false);
+      return { events, phase: attempt.phase, lives: attempt.lives, helpers: attempt.helpers, routes: attempt.getSnapshot().routes };
+    };
+    const expected = replay([1 / 60]);
+    for (const intervals of [[1 / 20], [1 / 30], [1 / 120], [0.012, 0.023, 0.1, 0.005]]) {
+      expect(replay(intervals)).toEqual(expected);
+      expect(replay(intervals, true)).toEqual(expected);
+    }
+  } finally {
+    random.mockRestore();
+  }
+});

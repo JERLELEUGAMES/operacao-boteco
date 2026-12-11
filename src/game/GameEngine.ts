@@ -49,6 +49,9 @@ import type {
   WeatherType,
 } from './types';
 import { WaveSystem } from './WaveSystem';
+import { JUNCTION_WAVE, type JunctionMode } from './Junction';
+
+const STEP = 1 / 60;
 
 export type GameEventListener = (event: GameEventPayload) => void;
 
@@ -96,6 +99,9 @@ export class GameEngine {
   private turnIndex = 0;
   private freeLoadout = false;
   public completedTurns = 0;
+  public completedOrders: string[] = [];
+  private elapsedWaveTime = 0;
+  public junction: JunctionMode | null = null;
   public trincaUnlocked = false;
   private trincaEarned = false;
   private waveSpeed: 1 | 2 = 1;
@@ -142,6 +148,8 @@ export class GameEngine {
   }
 
   private resetTurn(turnIndex: number, freeLoadout: boolean): void {
+    this.elapsedWaveTime = 0;
+    this.junction = null;
     this.turnIndex = turnIndex;
     this.freeLoadout = freeLoadout;
     this.routes = Array.from({ length: GRID_ROWS }, () => ({ spawned: 0, leaked: 0 }));
@@ -462,6 +470,7 @@ export class GameEngine {
     this.taskSystem.clear();
     this.pickupSpawnTimer = 3;
     this.pickupsSpawnedThisWave = 0;
+    this.elapsedWaveTime = 0;
     ws.startSpawning();
     const cfg = ws.currentWaveConfig;
     const label = cfg.isBossWave ? 'ONDA DE CHEFE' : 'ONDA';
@@ -644,7 +653,7 @@ export class GameEngine {
   }
 
   public update(rawDt: number): void {
-    const dt = Math.min(Math.max(rawDt, 0), 0.05);
+    const dt = Math.min(Math.max(rawDt, 0), 0.25);
     if (dt <= 0) return;
 
     if (this.phase === 'victory_anim') {
@@ -682,8 +691,14 @@ export class GameEngine {
       return;
     }
 
-    for (let step = 0; step < this.waveSpeed; step++) {
-      if (!this.updateActiveWave(dt)) break;
+    // Rendering may run faster or slower than combat. Keep the fractional remainder.
+    this.elapsedWaveTime += dt * this.waveSpeed;
+    while (this.elapsedWaveTime + 1e-10 >= STEP) {
+      this.elapsedWaveTime -= STEP;
+      if (!this.updateActiveWave(STEP)) {
+        this.elapsedWaveTime = 0;
+        break;
+      }
     }
   }
 
@@ -695,6 +710,7 @@ export class GameEngine {
 
     this.updateSidewalk(dt);
     const combatCtx: CombatContext = {
+      junction: this.waveSystem.currentWaveNumber === JUNCTION_WAVE ? this.junction : null,
       sidewalkBarricade: this.sidewalkBarricade,
       mosaicExit: this.sidewalk?.kind === 'mosaico' ? this.sidewalk.row : null,
       helpers: this.helpers,
@@ -711,7 +727,7 @@ export class GameEngine {
       },
       onEnemyReachedBoteco: (enemy) => {
         if (this.lives === 0) return;
-        this.routes[enemy.row].leaked++;
+        this.routes[enemy.entryRow ?? enemy.row].leaked++;
         this.waveSystem.markEnemyDefeatedOrPassed();
         const loss = enemy.type === 'chefe' ? this.lives : 1;
         this.lives = Math.max(0, this.lives - loss);

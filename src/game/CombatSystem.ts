@@ -1,4 +1,5 @@
 import { ENEMIES_CONFIG } from '../config/enemiesConfig';
+import { crossJunction, type JunctionMode } from './Junction';
 import {
   COOLER_BARRICADE_X,
   COOLER_ICE_RADIUS,
@@ -24,6 +25,7 @@ const PROJECTILE_HIT_RADIUS = 0.42;
 const BLOCKING_REACH = 0.52;
 
 export interface CombatContext {
+  junction: JunctionMode | null;
   helpers: HelperEntity[];
   enemies: EnemyEntity[];
   projectiles: ProjectileEntity[];
@@ -457,6 +459,7 @@ export class CombatSystem {
         enemy.attackCooldown = Math.min(enemy.attackCooldown, 0.25);
         const speedMult = enemy.slowTimer > 0 ? Math.max(0.2, 1 - enemy.slowPercent / 100) : 1;
         enemy.x -= enemy.speed * speedMult * dt;
+        if (ctx.junction) crossJunction(enemy);
 
         if (enemy.x <= BOTECO_LINE_X) {
           ctx.enemies.splice(i, 1);

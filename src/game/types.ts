@@ -51,6 +51,7 @@ export interface HelperEntity {
 export type EnemyActionState = 'walking' | 'attacking' | 'scream_charge' | 'dying';
 
 export interface EnemyEntity {
+  entryRow?: number;
   id: string;
   type: EnemyType;
   row: number;

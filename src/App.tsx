@@ -148,11 +148,11 @@ export const App: React.FC = () => {
     let uiSyncAccum = 0;
 
     const tick = (now: number) => {
-      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      const dt = Math.min((now - lastTime) / 1000, 0.25);
       lastTime = now;
 
       engine.update(dt);
-      if (!engine.taskSystem.activeTask?.isOpen) botecoScene.update(dt);
+      if (!engine.taskSystem.activeTask?.isOpen) botecoScene.update(Math.min(dt, 0.05));
 
       uiSyncAccum += dt;
       if (uiSyncAccum >= 0.06) {
