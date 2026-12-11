@@ -11,6 +11,7 @@ import {
   createOwnerModel,
   type CharacterRig,
 } from './CharacterModels';
+import { buildBotecoProgress } from './BotecoProgress';
 import {
   createBarStool,
   createBeerCrate,
@@ -45,7 +46,6 @@ import {
   createFiadoSignTexture,
   createManholeTexture,
   createPorcoesBoardTexture,
-  createSoccerTvController,
   createStonePaverBumpTexture,
   createStonePaverTexture,
   createStormDrainTexture,
@@ -69,7 +69,7 @@ export interface BotecoMapHandles {
   swayPlants: THREE.Group[];
   paverMats: THREE.MeshStandardMaterial[];
   flagMesh: THREE.Mesh;
-  tvUpdate: (time: number) => void;
+  progress: ReturnType<typeof buildBotecoProgress>;
 }
 
 export function buildBotecoMap(): BotecoMapHandles {
@@ -165,19 +165,29 @@ export function buildBotecoMap(): BotecoMapHandles {
     envMapIntensity: 1.25,
   });
 
+  const tileGeometry = new THREE.BoxGeometry(TILE_SIZE - 0.05, 0.05, TILE_SIZE - 0.05);
+  const tileCount = GRID_ROWS * GRID_COLS;
+  const batches = [
+    new THREE.InstancedMesh(tileGeometry, matAltA, Math.ceil(tileCount / 2)),
+    new THREE.InstancedMesh(tileGeometry, matAltB, Math.floor(tileCount / 2)),
+  ];
+  const batchCounts = [0, 0];
+  for (const batch of batches) {
+    batch.receiveShadow = true;
+    root.add(batch);
+  }
+
+  // Keep a tile per cell for picking while sharing the geometry and issuing two draws for the board.
   const tileMeshes: THREE.Mesh[][] = [];
   for (let row = 0; row < GRID_ROWS; row++) {
     const rowArr: THREE.Mesh[] = [];
     for (let col = 0; col < GRID_COLS; col++) {
-      const isAlt = (row + col) % 2 === 0;
-      const tile = new THREE.Mesh(
-        new THREE.BoxGeometry(TILE_SIZE - 0.05, 0.05, TILE_SIZE - 0.05),
-        isAlt ? matAltA : matAltB
-      );
+      const batchIndex = (row + col) % 2;
+      const tile = new THREE.Mesh(tileGeometry, batches[batchIndex].material);
       tile.position.set(logicalToWorldX(col + 0.5), 0.0, rowToWorldZ(row));
-      tile.receiveShadow = true;
       tile.userData = { kind: 'tile', row, col };
-      root.add(tile);
+      tile.updateMatrixWorld();
+      batches[batchIndex].setMatrixAt(batchCounts[batchIndex]++, tile.matrix);
       rowArr.push(tile);
     }
     tileMeshes.push(rowArr);
@@ -368,7 +378,17 @@ export function buildBotecoMap(): BotecoMapHandles {
   shelfBackPanel.position.set(-10.75, 2.05, -0.9);
   botecoGroup.add(shelfBackPanel);
 
-  const shelfColors = [0xfacc15, 0x22c55e, 0xef4444, 0xf97316, 0x38bdf8];
+  const shelfColors = [0xfacc15, 0x22c55e, 0xef4444, 0xf97316, 0x38bdf8].map((color) => new THREE.Color(color));
+  const shelfBottles = new THREE.InstancedMesh(
+    new THREE.CylinderGeometry(0.038, 0.048, 0.28, 8),
+    new THREE.MeshStandardMaterial({
+      roughness: 0.22,
+      emissive: 0x451a03,
+      emissiveIntensity: 0.25,
+    }),
+    33
+  );
+  const bottleMatrix = new THREE.Matrix4();
   for (let tier = 0; tier < 3; tier++) {
     const sy = 1.42 + tier * 0.55;
     const plank = new THREE.Mesh(
@@ -378,20 +398,13 @@ export function buildBotecoMap(): BotecoMapHandles {
     plank.position.set(-10.62, sy, -0.9);
     botecoGroup.add(plank);
 
-    for (let b = 0; b < 11; b++) {
-      const bottle = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.038, 0.048, 0.28, 8),
-        new THREE.MeshStandardMaterial({
-          color: shelfColors[(tier + b) % shelfColors.length],
-          roughness: 0.22,
-          emissive: 0x451a03,
-          emissiveIntensity: 0.25,
-        })
-      );
-      bottle.position.set(-10.56, sy + 0.16, -2.8 + b * 0.38);
-      botecoGroup.add(bottle);
+    for (let bottle = 0; bottle < 11; bottle++) {
+      const index = tier * 11 + bottle;
+      shelfBottles.setMatrixAt(index, bottleMatrix.makeTranslation(-10.56, sy + 0.16, -2.8 + bottle * 0.38));
+      shelfBottles.setColorAt(index, shelfColors[(tier + bottle) % shelfColors.length]);
     }
   }
+  botecoGroup.add(shelfBottles);
 
   // Humorous Wall Plaques: "FIADO SÓ AMANHÃ" and "PORÇÕES"
   const woodFrameMat = new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.7 });
@@ -424,28 +437,6 @@ export function buildBotecoMap(): BotecoMapHandles {
   botecoGroup.add(freezer);
 
   // Live Soccer TV
-  const tvCtrl = createSoccerTvController();
-  const tvGroup = new THREE.Group();
-  tvGroup.position.set(-6.95, 2.38, -4.95);
-  tvGroup.rotation.y = 0.2;
-  const tvBezel = new THREE.Mesh(
-    new THREE.BoxGeometry(1.65, 1.05, 0.12),
-    new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4 })
-  );
-  const tvScreen = new THREE.Mesh(
-    new THREE.PlaneGeometry(1.5, 0.9),
-    new THREE.MeshStandardMaterial({
-      map: tvCtrl.texture,
-      emissive: 0xffffff,
-      emissiveMap: tvCtrl.texture,
-      emissiveIntensity: 0.9,
-      roughness: 0.2,
-    })
-  );
-  tvScreen.position.z = 0.07;
-  tvGroup.add(tvBezel, tvScreen);
-  botecoGroup.add(tvGroup);
-
   // Brick Churrasqueira with Fire & Rising Smoke
   const churrasq = createBrickChurrasqueira();
   churrasq.group.position.set(-5.2, 0, -4.85);
@@ -563,7 +554,7 @@ export function buildBotecoMap(): BotecoMapHandles {
   }
 
   // Waving 3D Brazilian Flag on the back wall
-  const flagGeo = new THREE.PlaneGeometry(2.55, 1.7, 12, 8);
+  const flagGeo = new THREE.PlaneGeometry(1.02, 0.72);
   const flagMesh = new THREE.Mesh(
     flagGeo,
     new THREE.MeshStandardMaterial({
@@ -572,13 +563,12 @@ export function buildBotecoMap(): BotecoMapHandles {
       side: THREE.DoubleSide,
     })
   );
-  flagMesh.position.set(-2.35, 1.75, -5.4);
-  flagMesh.castShadow = true;
+  flagMesh.position.set(-3.65, 2.3, -5.4);
   root.add(flagMesh);
 
   // Hanging Green & Yellow Brazil Soccer Jersey on Back Wall!
   const hangingJersey = createHangingBrazilJersey();
-  hangingJersey.position.set(1.45, 1.75, -5.38);
+  hangingJersey.position.set(-6.95, 2.18, -4.92);
   root.add(hangingJersey);
 
   // "Aquela Breja" Mural Banner on Back-Right Wall
@@ -802,6 +792,9 @@ export function buildBotecoMap(): BotecoMapHandles {
     root.add(tree);
   }
 
+  const progress = buildBotecoProgress();
+  root.add(progress.root);
+
   return {
     root,
     tileMeshes,
@@ -819,6 +812,6 @@ export function buildBotecoMap(): BotecoMapHandles {
     swayPlants,
     paverMats: [matAltA, matAltB],
     flagMesh,
-    tvUpdate: tvCtrl.update,
+    progress,
   };
 }

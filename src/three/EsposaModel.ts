@@ -215,5 +215,7 @@ export function attachEsposaGlbToRig(
     const mesh = buildRiggedEsposaMesh(asset, uniforms);
     hostGroup.add(mesh);
     onMeshReady?.(mesh);
+  }).catch(() => {
+    // Leave the placeholder visible if the model could not be loaded.
   });
 }

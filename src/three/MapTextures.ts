@@ -721,20 +721,23 @@ export function createStormDrainTexture(): THREE.CanvasTexture {
 
 export interface SoccerTvController {
   texture: THREE.CanvasTexture;
-  update: (time: number) => void;
+  update: (time: number, showScoreboard?: boolean) => void;
 }
 
 export function createSoccerTvController(): SoccerTvController {
   const [canvas, ctx] = makeCanvas(256, 160);
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 8;
+  texture.generateMipmaps = false;
+  texture.minFilter = THREE.LinearFilter;
 
   let lastDraw = -1;
+  let lastScoreboard = false;
 
-  const update = (time: number) => {
-    if (lastDraw >= 0 && time - lastDraw < 0.066) return;
+  const update = (time: number, showScoreboard = false) => {
+    if (showScoreboard === lastScoreboard && lastDraw >= 0 && time - lastDraw < 0.125) return;
     lastDraw = time;
+    lastScoreboard = showScoreboard;
 
     for (let i = 0; i < 8; i++) {
       ctx.fillStyle = i % 2 === 0 ? '#16a34a' : '#15803d';
@@ -771,12 +774,12 @@ export function createSoccerTvController(): SoccerTvController {
     ctx.fill();
 
     ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
-    ctx.fillRect(14, 14, 78, 22);
+    ctx.fillRect(14, 14, showScoreboard ? 152 : 78, showScoreboard ? 31 : 22);
     ctx.fillStyle = '#facc15';
-    ctx.font = 'bold 12px system-ui, sans-serif';
+    ctx.font = showScoreboard ? 'bold 24px system-ui, sans-serif' : 'bold 12px system-ui, sans-serif';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillText('BRA 2x0', 20, 25);
+    ctx.fillText(showScoreboard ? 'BRA  2 × 0' : 'BRA 2x0', 20, showScoreboard ? 29 : 25);
 
     texture.needsUpdate = true;
   };
