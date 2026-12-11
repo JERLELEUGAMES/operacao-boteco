@@ -21,6 +21,7 @@ import type {
 } from './types';
 
 const PROJECTILE_HIT_RADIUS = 0.42;
+const BLOCKING_REACH = 0.52;
 
 export interface CombatContext {
   helpers: HelperEntity[];
@@ -397,7 +398,8 @@ export class CombatSystem {
       }
 
       const barricade = ctx.sidewalkBarricade;
-      if (barricade?.row === enemy.row && barricade.hp > 0 && Math.abs(enemy.x - barricade.x) <= 0.28) {
+      if (barricade?.row === enemy.row && barricade.hp > 0
+        && enemy.x >= barricade.x && enemy.x <= barricade.x + BLOCKING_REACH) {
         if (this.attackBarricade(enemy, dt)) {
           barricade.hp = Math.max(0, barricade.hp - enemy.damage);
           if (barricade.hp === 0) {
@@ -412,7 +414,7 @@ export class CombatSystem {
       let blockerX = -Infinity;
       for (const h of ctx.helpers) {
         if (h.dead || h.row !== enemy.row) continue;
-        if (enemy.x >= h.x - 0.2 && enemy.x <= h.x + 0.52 && h.x > blockerX) {
+        if (enemy.x >= h.x - 0.2 && enemy.x <= h.x + BLOCKING_REACH && h.x > blockerX) {
           blockerX = h.x;
           blocker = h;
         }

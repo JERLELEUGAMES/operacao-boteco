@@ -34,6 +34,7 @@ export const App: React.FC = () => {
   if (!engineRef.current) {
     engineRef.current = new GameEngine();
     engineRef.current.completedTurns = campaign.completedTurns;
+    engineRef.current.trincaUnlocked = campaign.trincaUnlocked === true;
   }
   if (!soundRef.current) {
     soundRef.current = new SoundManager();
@@ -84,10 +85,11 @@ export const App: React.FC = () => {
             runId: run.id,
             checkpoint,
             completedTurns: engine.completedTurns,
-            ...(event.type === 'victory' && engine.getSnapshot().trincaEarned ? { trincaUnlocked: true } : {}),
+            ...(engine.trincaUnlocked && { trincaUnlocked: true }),
           }, run.replace);
           run.replace = false;
           engine.completedTurns = saved.completedTurns;
+          engine.trincaUnlocked ||= saved.trincaUnlocked === true;
           setCampaign(saved);
         }
       }
@@ -102,7 +104,12 @@ export const App: React.FC = () => {
       const saved = readCampaign();
       const engine = engineRef.current!;
       engine.completedTurns = Math.max(engine.completedTurns, saved.completedTurns);
-      setCampaign({ ...saved, completedTurns: engine.completedTurns });
+      engine.trincaUnlocked ||= saved.trincaUnlocked === true;
+      setCampaign({
+        ...saved,
+        completedTurns: engine.completedTurns,
+        ...(engine.trincaUnlocked && { trincaUnlocked: true }),
+      });
     };
     window.addEventListener('storage', syncCampaign);
     return () => window.removeEventListener('storage', syncCampaign);
@@ -276,7 +283,8 @@ export const App: React.FC = () => {
 
   const getLatestCampaign = () => {
     const latest = readCampaign();
-    return latest.runId === null ? campaign : latest;
+    const current = latest.runId === null ? campaign : latest;
+    return engineRef.current!.trincaUnlocked ? { ...current, trincaUnlocked: true as const } : current;
   };
 
   const handleStartGame = (turnIndex: number, freeLoadout = false, sidewalk: SidewalkKind | null = null) => {
@@ -286,6 +294,7 @@ export const App: React.FC = () => {
       && (engine.phase === 'menu' || engine.phase === 'paused' || latest.runId !== activeRun.current?.id);
     if (replacingSave && !window.confirm('Iniciar o turno e substituir o ponto salvo?')) return;
     engine.completedTurns = Math.max(engine.completedTurns, latest.completedTurns);
+    engine.trincaUnlocked ||= latest.trincaUnlocked === true;
     const previousRun = activeRun.current;
     activeRun.current = { id: createRunId(), replace: true };
     if (engine.startNewGame(turnIndex, freeLoadout, sidewalk)) enterMatch();
@@ -296,6 +305,7 @@ export const App: React.FC = () => {
     const engine = engineRef.current!;
     const latest = getLatestCampaign();
     engine.completedTurns = Math.max(engine.completedTurns, latest.completedTurns);
+    engine.trincaUnlocked ||= latest.trincaUnlocked === true;
     if (!engine.restoreCheckpoint(latest.checkpoint)) {
       setCampaign(latest);
       return;
@@ -600,7 +610,7 @@ export const App: React.FC = () => {
 
       {showSidewalk && hud.sidewalk && (
         <SidewalkPanel setup={hud.sidewalk} prep={hud.waveState === 'prep'}
-          onApply={handleCloseSidewalk} onClose={handleCloseSidewalk} />
+          onApply={handleCloseSidewalk} onClose={() => handleCloseSidewalk()} />
       )}
 
       {showSettings && (

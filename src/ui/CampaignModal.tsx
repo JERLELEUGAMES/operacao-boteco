@@ -75,6 +75,9 @@ export const CampaignModal: React.FC<CampaignModalProps> = ({ completedTurns, tr
               </select>
             </label>
           )}
+          {selectedSidewalk === 'portas' && (
+            <p>Quando houver caravana na previsão da próxima onda, ajuste as portas em Calçada.</p>
+          )}
           {completedTurns === CAMPAIGN.length && (
             <label className="setting-row">
               <span>Usar arsenal livre nesta partida</span>

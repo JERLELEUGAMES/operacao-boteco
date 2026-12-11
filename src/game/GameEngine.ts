@@ -96,6 +96,7 @@ export class GameEngine {
   private turnIndex = 0;
   private freeLoadout = false;
   public completedTurns = 0;
+  public trincaUnlocked = false;
   private trincaEarned = false;
   private waveSpeed: 1 | 2 = 1;
   private sidewalk: SidewalkSetup | null = null;
@@ -837,6 +838,7 @@ export class GameEngine {
     if (clearedWave === getTurnStart(this.turnIndex + 1)) {
       ws.waveState = 'complete';
       this.trincaEarned = this.turnIndex === 0 && this.helpersPlacedCount <= TRINCA.maxPlacements;
+      this.trincaUnlocked ||= this.trincaEarned;
       this.completedTurns = Math.max(this.completedTurns, this.turnIndex + 1);
       this.ownerAlertText = 'OBRIGADO, BEBUNS!!';
       this.ownerAlertTimer = VICTORY_ANIM_DURATION;

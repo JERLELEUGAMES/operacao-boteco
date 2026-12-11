@@ -31,6 +31,9 @@ describe('Desafio Trinca do Boteco', () => {
 
     expect(game.phase).toBe('victory_anim');
     expect(game.getSnapshot().trincaEarned).toBe(!extra);
+    expect(game.startNewGame(1)).toBe(true);
+    expect(game.getSnapshot().trincaEarned).toBe(false);
+    expect(game.trincaUnlocked).toBe(!extra);
   });
 });
 
@@ -87,6 +90,11 @@ describe('Sinuca de calçada', () => {
     for (let i = 0; i < 14; i++) game.update(0.05);
     expect(game.sidewalkBall).toBeNull();
     expect(game.sidewalkBarricade?.row).toBe(4);
+    const past = game.spawnEnemy('esposa', 4);
+    past.x = game.sidewalkBarricade!.x - 0.14;
+    game.update(0.05);
+    expect(past.state).toBe('walking');
+
     const enemy = game.spawnEnemy('esposa', 4);
     enemy.x = game.sidewalkBarricade!.x;
     game.update(0.05);
@@ -99,6 +107,24 @@ describe('Sinuca de calçada', () => {
     expect(game.sidewalkBarricade).toBeNull();
     expect(game.startWave()).toBe(true);
     expect(game.playSidewalk(3)).toBe(true);
+  });
+
+  it('protege a torre instalada no mesmo ladrilho do acionador', () => {
+    const game = new GameEngine();
+    game.startNewGame(0, false, 'sinuca');
+    const helper = game.placeHelper(2, 7, 'garrafa')!;
+    game.startWave();
+    game.playSidewalk(2);
+    for (let frame = 0; frame < 20; frame++) game.update(0.05);
+    const barricade = game.sidewalkBarricade!;
+    const enemy = game.enemies[0];
+    enemy.x = barricade.x + 0.49;
+    enemy.attackCooldown = 0;
+    const barricadeHp = barricade.hp;
+    game.update(0.05);
+    expect(enemy.blockedByHelperId).toBeNull();
+    expect(helper.hp).toBe(helper.maxHp);
+    expect(barricade.hp).toBeLessThan(barricadeHp);
   });
 
   it('restaura o experimento e a mira sem alterar checkpoints antigos', () => {
