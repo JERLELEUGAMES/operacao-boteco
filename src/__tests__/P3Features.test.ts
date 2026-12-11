@@ -115,3 +115,36 @@ describe('Sinuca de calçada', () => {
     expect(restored.getSnapshot().sidewalk).toBeNull();
   });
 });
+
+describe('Portas em contrapeso', () => {
+  it('troca a entrada de toda a caravana e conserva as outras rotas e a previsão após restaurar', () => {
+    const game = new GameEngine();
+    expect(game.startNewGame(0, false, 'portas')).toBe(false);
+    game.completedTurns = 1;
+    expect(game.startNewGame(1, false, 'portas')).toBe(true);
+    expect(game.canUseSidewalk).toBe(false);
+    game.waveSystem.prepareWaveConfig(8);
+    expect(game.canUseSidewalk).toBe(true);
+    expect(game.getSnapshot().laneForecast.find((lane) => lane.caravana > 0)?.row).toBe(1);
+    expect(game.playSidewalk(2)).toBe(false);
+    expect(game.playSidewalk(3)).toBe(true);
+    const forecast = game.getSnapshot().laneForecast;
+    expect(forecast.filter((lane) => lane.caravana > 0)).toMatchObject([{ row: 3, caravana: 4 }]);
+
+    const saved = game.getCheckpoint()!;
+    const restored = new GameEngine();
+    restored.completedTurns = 1;
+    expect(restored.restoreCheckpoint(saved)).toBe(true);
+    expect(restored.getSnapshot().laneForecast).toEqual(forecast);
+    expect(restored.startWave()).toBe(true);
+    expect(restored.playSidewalk(1)).toBe(false);
+    for (let i = 0; i < 2000 && restored.waveSystem.queue.length > 0; i++) {
+      // Inspeciona as entradas reais sem deixar inimigas chegarem ao balcão.
+      restored.update(0.05);
+      restored.enemies.forEach((enemy) => { enemy.x = 9.4; });
+    }
+    expect(restored.enemies.map(({ row, isCaravana }) => ({ row, isCaravana }))).toEqual(
+      saved.queue.map(({ row, isCaravana }) => ({ row: isCaravana ? 3 : row, isCaravana })),
+    );
+  });
+});

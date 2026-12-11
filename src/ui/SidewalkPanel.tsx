@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { GRID_ROWS } from '../config/gameConfig';
-import { BANK_ROW, getShotPath, SHOT_END_X, SIDEWALK_EXPERIMENTS, type SidewalkSetup } from '../game/Sidewalk';
+import { BANK_ROW, CARAVAN_GATES, getShotPath, SHOT_END_X, SIDEWALK_EXPERIMENTS, type SidewalkSetup } from '../game/Sidewalk';
 
 interface SidewalkPanelProps {
   setup: SidewalkSetup;
@@ -63,6 +63,8 @@ export function SidewalkPanel({ setup, prep, onApply, onClose }: SidewalkPanelPr
     return () => dialog?.close();
   }, []);
 
+  const sinuca = setup.kind === 'sinuca';
+  const options = sinuca ? laneRows : CARAVAN_GATES;
   return (
     <dialog ref={dialogRef} className="campaign-dialog sidewalk-dialog" aria-labelledby="sidewalk-heading" onCancel={(event) => {
       event.preventDefault();
@@ -74,19 +76,25 @@ export function SidewalkPanel({ setup, prep, onApply, onClose }: SidewalkPanelPr
           <button type="button" className="icon-btn" onClick={onClose} aria-label="Fechar">✕</button>
         </div>
         <div className="modal-body sidewalk-body">
-          <p>Uma tacada por onda. A bola bate no banco e aciona uma barricada no corredor escolhido.</p>
-          <ShotPreview row={row} />
+          <p>{sinuca
+            ? 'Uma tacada por onda. A bola bate no banco e aciona uma barricada no corredor escolhido.'
+            : 'A caravana passa pela porta aberta. Ao abrir uma porta, a outra se fecha.'}</p>
+          {sinuca && <ShotPreview row={row} />}
           <label className="campaign-picker">
-            Mirar no corredor
+            {sinuca ? 'Mirar no corredor' : 'Entrada da caravana'}
             <select autoFocus value={row} onChange={(event) => setRow(Number(event.target.value))}>
-              {laneRows.map((lane) => <option key={lane} value={lane}>{lane + 1}</option>)}
+              {options.map((lane) => (
+                <option key={lane} value={lane}>
+                  {sinuca ? lane + 1 : `Abrir corredor ${lane + 1} e fechar o ${CARAVAN_GATES.find((gate) => gate !== lane)! + 1}`}
+                </option>
+              ))}
             </select>
           </label>
-          {prep && <p>A tacada fica disponível depois de iniciar a onda.</p>}
+          {sinuca && prep && <p>A tacada fica disponível depois de iniciar a onda.</p>}
         </div>
         <div className="modal-footer">
           <button type="button" className="btn btn-primary" onClick={() => onApply(row)}>
-            {prep ? 'Guardar mira' : 'Dar tacada'}
+            {sinuca ? (prep ? 'Guardar mira' : 'Dar tacada') : 'Aplicar posição'}
           </button>
         </div>
       </div>

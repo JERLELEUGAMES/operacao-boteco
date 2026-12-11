@@ -1,7 +1,8 @@
 import { GRID_ROWS } from '../config/gameConfig';
 
 export const SIDEWALK_EXPERIMENTS = {
-  sinuca: { title: 'Sinuca de calçada', firstTurn: 0 },
+  sinuca: { title: 'Sinuca de calçada', firstTurn: 0, defaultRow: 2 },
+  portas: { title: 'Portas de enrolar em contrapeso', firstTurn: 1, defaultRow: 1 },
 } as const;
 
 export type SidewalkKind = keyof typeof SIDEWALK_EXPERIMENTS;
@@ -10,6 +11,8 @@ export interface SidewalkSetup {
   kind: SidewalkKind;
   row: number;
 }
+
+export const CARAVAN_GATES = [1, 3] as const;
 
 export const SHOT_START = { x: 0.5, row: 2 };
 export const SHOT_END_X = 7.5;
@@ -36,6 +39,7 @@ export function isSidewalkKind(value: unknown, turnIndex: number): value is Side
     && turnIndex >= SIDEWALK_EXPERIMENTS[value as SidewalkKind].firstTurn;
 }
 
-export function isSidewalkRow(_kind: SidewalkKind, row: unknown): row is number {
+export function isSidewalkRow(kind: SidewalkKind, row: unknown): row is number {
+  if (kind === 'portas') return CARAVAN_GATES.some((lane) => lane === row);
   return typeof row === 'number' && Number.isInteger(row) && row >= 0 && row < GRID_ROWS;
 }

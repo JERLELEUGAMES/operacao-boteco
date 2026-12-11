@@ -28,7 +28,7 @@ import { TOTAL_WAVES, type BossWaveInfo } from '../config/wavesConfig';
 import { isCheckpoint, type Checkpoint } from './Checkpoint';
 import { CombatSystem, type CombatContext } from './CombatSystem';
 import {
-  getShotPosition, isSidewalkKind, isSidewalkRow, SHOT_BARRICADE_HP, SHOT_DURATION, SHOT_END_X,
+  getShotPosition, isSidewalkKind, isSidewalkRow, SHOT_BARRICADE_HP, SHOT_DURATION, SHOT_END_X, SIDEWALK_EXPERIMENTS,
   type SidewalkKind, type SidewalkSetup,
 } from './Sidewalk';
 import { CoolerSystem, type CoolerLoad } from './CoolerSystem';
@@ -135,7 +135,7 @@ export class GameEngine {
     if (freeLoadout && this.completedTurns < CAMPAIGN.length) return false;
     if (sidewalk !== null && !isSidewalkKind(sidewalk, turnIndex)) return false;
     this.resetTurn(turnIndex, freeLoadout);
-    this.sidewalk = sidewalk ? { kind: sidewalk, row: 2 } : null;
+    this.setSidewalk(sidewalk ? { kind: sidewalk, row: SIDEWALK_EXPERIMENTS[sidewalk].defaultRow } : null);
     this.emit({ type: 'checkpoint_changed' });
     return true;
   }
@@ -170,7 +170,7 @@ export class GameEngine {
     this.helpersPlacedCount = 0;
     this.trincaEarned = false;
     this.waveSpeed = 1;
-    this.sidewalk = null;
+    this.setSidewalk(null);
     this.shotElapsed = null;
     this.sidewalkBarricade = null;
     for (const type of HELPER_ORDER) {
@@ -407,6 +407,11 @@ export class GameEngine {
     }
   }
 
+  private setSidewalk(setup: SidewalkSetup | null): void {
+    this.sidewalk = setup;
+    this.waveSystem.caravanGate = setup?.kind === 'portas' ? setup.row : null;
+  }
+
   public get sidewalkSetup(): Readonly<SidewalkSetup> | null {
     return this.sidewalk;
   }
@@ -417,14 +422,18 @@ export class GameEngine {
   }
 
   public get canUseSidewalk(): boolean {
-    return this.sidewalk !== null && this.waveSystem.waveState !== 'complete' && this.shotElapsed === null;
+    const wave = this.waveSystem;
+    if (this.sidewalk?.kind === 'portas') {
+      return wave.waveState === 'prep' && wave.queue.some((spawn) => spawn.isCaravana);
+    }
+    return this.sidewalk !== null && wave.waveState !== 'complete' && this.shotElapsed === null;
   }
 
   public playSidewalk(row: number): boolean {
     const setup = this.sidewalk;
     if (!setup || !isSidewalkRow(setup.kind, row) || this.phase !== 'playing'
       || this.taskSystem.activeTask?.isOpen || !this.canUseSidewalk) return false;
-    this.sidewalk = { ...setup, row };
+    this.setSidewalk({ ...setup, row });
     if (this.waveSystem.waveState === 'prep') {
       this.emit({ type: 'checkpoint_changed' });
     } else {
@@ -513,7 +522,7 @@ export class GameEngine {
   public restoreCheckpoint(value: unknown): boolean {
     if (!isCheckpoint(value, this.completedTurns)) return false;
     this.resetTurn(value.turnIndex, value.freeLoadout);
-    this.sidewalk = value.sidewalk ? { ...value.sidewalk } : null;
+    this.setSidewalk(value.sidewalk ? { ...value.sidewalk } : null);
     this.waveSystem.prepareWaveConfig(value.waveIndex);
     this.waveSystem.queue = value.queue.map((spawn) => ({ ...spawn }));
     this.gorjetas = value.gorjetas;
@@ -795,7 +804,7 @@ export class GameEngine {
       ws.spawnTimer -= dt;
       while (ws.queue.length > 0 && ws.spawnTimer <= 0) {
         const next = ws.queue.shift()!;
-        this.spawnEnemy(next.type, next.row, next.isCaravana, cfg.bossInfo);
+        this.spawnEnemy(next.type, ws.getSpawnRow(next), next.isCaravana, cfg.bossInfo);
         ws.spawnedInWave++;
         if (ws.queue.length > 0) {
           ws.spawnTimer += ws.queue[0].delay;

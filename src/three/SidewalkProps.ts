@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { GRID_ROWS, TILE_SIZE, logicalToWorldX, rowToWorldZ } from '../config/gameConfig';
-import { BANK_ROW, SHOT_END_X } from '../game/Sidewalk';
+import { ENEMY_SPAWN_X, GRID_ROWS, TILE_SIZE, logicalToWorldX, rowToWorldZ } from '../config/gameConfig';
+import { BANK_ROW, CARAVAN_GATES, SHOT_END_X } from '../game/Sidewalk';
 import type { GameEngine } from '../game/GameEngine';
 
 export function buildSidewalkProps() {
@@ -24,14 +24,40 @@ export function buildSidewalkProps() {
   stripe.position.y = 0.14;
   barricade.add(stripe);
   const ball = new THREE.Mesh(new THREE.SphereGeometry(0.15, 12, 8), ivory);
-  root.add(bank, switches, barricade, ball);
+  const sinuca = new THREE.Group();
+  sinuca.add(bank, switches, barricade, ball);
+  const doors = new THREE.Group();
+  const doorGeometry = new THREE.BoxGeometry(0.2, 1.25, TILE_SIZE * 0.85);
+  const metal = new THREE.MeshStandardMaterial({ color: 0x7c5950, metalness: 0.45, roughness: 0.62 });
+  const green = new THREE.MeshStandardMaterial({ color: 0x4c9d78, emissive: 0x17462a });
+  const shutters = CARAVAN_GATES.map((row) => {
+    const frame = new THREE.Group();
+    frame.position.set(logicalToWorldX(ENEMY_SPAWN_X + 0.25), 0, rowToWorldZ(row));
+    const shutter = new THREE.Mesh(doorGeometry, metal);
+    const threshold = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.09, TILE_SIZE * 0.9), green);
+    threshold.position.y = 0.1;
+    frame.add(shutter, threshold);
+    doors.add(frame);
+    return { row, shutter, threshold };
+  });
+  root.add(sinuca, doors);
 
   return {
     root,
     update(engine: GameEngine) {
-      root.visible = engine.sidewalkSetup?.kind === 'sinuca'
-        && (engine.phase === 'playing' || engine.phase === 'paused');
+      const setup = engine.sidewalkSetup;
+      root.visible = setup !== null && (engine.phase === 'playing' || engine.phase === 'paused');
       if (!root.visible) return;
+      sinuca.visible = setup?.kind === 'sinuca';
+      doors.visible = setup?.kind === 'portas' && Boolean(engine.waveSystem.currentWaveConfig.caravanaCount);
+      if (doors.visible) {
+        for (const { row, shutter, threshold } of shutters) {
+          const open = setup?.row === row;
+          shutter.position.y = open ? 1.93 : 0.71;
+          threshold.visible = open;
+        }
+      }
+      if (!sinuca.visible) return;
       const shot = engine.sidewalkBall;
       ball.visible = shot !== null;
       if (shot) ball.position.set(logicalToWorldX(shot.x), 0.27, rowToWorldZ(shot.row));

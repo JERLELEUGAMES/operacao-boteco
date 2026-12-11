@@ -18,6 +18,7 @@ export class WaveSystem {
   public totalInWave = 0;
   public spawnedInWave = 0;
   public defeatedInWave = 0;
+  public caravanGate: number | null = null;
 
   private lastLane = -1;
 
@@ -30,6 +31,7 @@ export class WaveSystem {
     this.spawnedInWave = 0;
     this.defeatedInWave = 0;
     this.lastLane = -1;
+    this.caravanGate = null;
     this.prepareWaveConfig(0);
   }
 
@@ -42,11 +44,16 @@ export class WaveSystem {
     const lanes = Array.from({ length: GRID_ROWS }, (_, row) => ({ row, enemies: 0, caravana: 0, armored: 0 }));
     const sograArmor = this.currentWaveConfig.sograArmor;
     for (const spawn of this.queue) {
-      lanes[spawn.row].enemies++;
-      if (spawn.isCaravana) lanes[spawn.row].caravana++;
-      if (sograArmor && spawn.type === 'sogra') lanes[spawn.row].armored++;
+      const lane = lanes[this.getSpawnRow(spawn)];
+      lane.enemies++;
+      if (spawn.isCaravana) lane.caravana++;
+      if (sograArmor && spawn.type === 'sogra') lane.armored++;
     }
     return lanes.filter((lane) => lane.enemies > 0);
+  }
+
+  public getSpawnRow(spawn: ScheduledSpawn): number {
+    return spawn.isCaravana ? this.caravanGate ?? spawn.row : spawn.row;
   }
 
   public get incomingRows(): number[] {
