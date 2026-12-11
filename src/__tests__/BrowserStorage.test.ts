@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { readCampaign, readPreferences, writeCampaign, writePreferences } from '../browserStorage';
+import { ORDERS_KEY, readOrders, saveOrder, readCampaign, readPreferences, writeCampaign, writePreferences } from '../browserStorage';
 import { GameEngine } from '../game/GameEngine';
 
 function mockStorage(): void {
@@ -44,6 +44,20 @@ describe('Armazenamento local', () => {
     expect(readCampaign()).toEqual({ runId: 'B', completedTurns: 1, checkpoint, trincaUnlocked: true });
     writeCampaign({ runId: 'C', completedTurns: 1, checkpoint }, true);
     expect(readCampaign().trincaUnlocked).toBe(true);
+  });
+
+  it('conserva as comandas ganhas em outras abas e o turno salvo ao repetir', () => {
+    mockStorage();
+    const game = new GameEngine();
+    game.startNewGame();
+    const save = { runId: 'A', completedTurns: 2, checkpoint: game.getCheckpoint() };
+    writeCampaign(save);
+    window.localStorage.setItem(ORDERS_KEY, JSON.stringify({ copo: true, pedrada: '1', incorreto: true }));
+    expect(readOrders()).toEqual(['copo']);
+    expect(saveOrder('pedrada', [])).toEqual(['copo', 'pedrada']);
+    saveOrder('copo', []);
+    expect(readOrders()).toEqual(['copo', 'pedrada']);
+    expect(readCampaign()).toEqual(save);
   });
 
   it('restaura mudo, volumes e tutorial em uma nova sessão', () => {

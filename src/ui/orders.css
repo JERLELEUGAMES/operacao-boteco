@@ -1,0 +1,107 @@
+.order-ticket {
+  --ink: #18352f;
+  --paper: #fff5d6;
+  box-sizing: border-box;
+  width: min(700px, 97vw);
+  max-width: 97vw;
+  max-height: 95dvh;
+  padding: clamp(10px, 2vw, 22px);
+  border: 0;
+  border-radius: 8px;
+  font-size: clamp(.82rem, 2vw, 1rem);
+  line-height: 1.35;
+  background: repeating-linear-gradient(#fff5d600 0 25px, #916b3012 25px 26px), var(--paper);
+  color: var(--ink);
+  box-shadow: 0 12px 80px #0009;
+}
+.order-ticket::backdrop { background: #071c24cf; }
+.order-ticket :is(header, footer), .order-direction, .order-lineup {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.order-ticket header { border-bottom: 2px dashed #8b6738; padding-bottom: .5em; }
+.order-ticket header span, .order-direction { font: bold .76rem ui-monospace, monospace; }
+.order-ticket h2 { font: italic bold clamp(1.45rem, 4vw, 2rem) Georgia, serif; margin: .15em 0 0; }
+.order-ticket p { margin: .75em 0; }
+.order-ticket button {
+  font: inherit;
+  font-weight: 750;
+  color: inherit;
+  border: 1px solid #18352f7a;
+  background: transparent;
+  padding: .5em .85em;
+  border-radius: 6px;
+  min-height: 40px;
+  cursor: pointer;
+}
+.order-ticket button:focus-visible { outline: 3px solid #dc5213; outline-offset: 1px; }
+.order-ticket button:disabled { cursor: default; }
+.order-lineup { justify-content: flex-start; flex-wrap: wrap; padding-bottom: .45em; gap: 3px; }
+.order-lineup b { margin-right: 5px; }
+.order-board {
+  color: #fff6da;
+  background: radial-gradient(ellipse at 40% 40%, #205b4d, #103830);
+  border: 3px solid #835630;
+  border-radius: 6px;
+  padding: clamp(6px, 1.3vw, 12px);
+}
+.order-track { height: 72px; position: relative; }
+.order-runner, .order-ice, .order-dot { position: absolute; transform: translateX(-50%); }
+.order-runner meter { display: block; width: 29px; height: 8px; }
+.order-ice { bottom: 0; width: 16%; height: 12px; border-radius: 100%; background: #96e8ffb0; }
+.order-dot { bottom: 14px; width: 7px; height: 7px; border-radius: 50%; background: #ffe877; }
+.order-lane { display: grid; grid-template-columns: repeat(9, 1fr); }
+.order-lane button {
+  display: grid;
+  grid-template-rows: 16px auto 16px;
+  padding: 4px 0;
+  border: 1px solid #c3e0cd70;
+  border-radius: 0;
+  min-width: 0;
+  min-height: 76px;
+  justify-items: center;
+  font-size: clamp(9px, 2.55vw, 12px);
+}
+.order-lane button.in-range { background: #7cb97f55; }
+.order-lane button[aria-pressed=true] { outline: 2px solid #ffc956; outline-offset: -2px; background: #eaa73144; }
+.order-lane button:hover:enabled { background: #dcffd750; }
+.order-lane svg { max-width: 100%; }
+.order-lane strong { font-size: .93em; white-space: nowrap; }
+.order-note { margin-top: .8em; font-weight: 650; color: #ffe59e; }
+.order-advice { font-size: .92em; }
+.order-ticket footer { gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+.order-ticket footer button:first-child { margin-right: auto; }
+.order-ticket footer button:last-child { color: #fff5d6; background: #106453; }
+.order-ticket footer button:disabled { opacity: .5; }
+.order-ticket button[aria-pressed=true]:first-child:not(.order-lane button) { background: #ffc956; }
+@media (orientation: landscape) and (max-height: 490px) {
+  .order-ticket { font-size: .82rem; padding: 8px 12px; }
+  .order-ticket header { padding-bottom: 3px; }
+  .order-ticket header > div { display: flex; align-items: center; gap: 16px; }
+  .order-ticket h2 { font-size: 1.25rem; }
+  .order-ticket p { margin: 4px 0; }
+  .order-board { padding: 6px; }
+  .order-track { height: 52px; }
+  .order-lane button { min-height: 56px; }
+  .order-lane svg { height: 26px; }
+  .order-note { margin-top: 4px; }
+}
+.order-shelf { margin: 18px 0 4px; padding-top: 12px; border-top: 2px dashed #eabe634a; }
+.order-shelf h3 { margin: 0; font: bold italic 1.24rem Georgia, serif; color: #ffe4a2; }
+.order-shelf p { color: #cbd5e1; font-size: .85rem; }
+.order-shelf button, .order-invite {
+  background: #fff5d6;
+  color: #18352f;
+  font: inherit;
+  font-size: .9rem;
+  border-radius: 6px;
+  border: 0;
+  padding: .65em .8em;
+  cursor: pointer;
+  min-height: 42px;
+}
+.order-shelf button { display: flex; justify-content: space-between; width: 100%; margin-top: 6px; }
+.order-invite { margin-bottom: 15px; font-weight: 750; }
+.order-shelf button:hover, .order-invite:hover { background: #ffda80; }

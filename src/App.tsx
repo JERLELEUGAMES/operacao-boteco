@@ -1,8 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { SoundManager, type AudioSettings } from './audio/SoundManager';
-import { CAMPAIGN_KEY, createRunId, readCampaign, readPreferences, writeCampaign, writePreferences } from './browserStorage';
+import { CAMPAIGN_KEY, ORDERS_KEY, createRunId, readCampaign, readOrders, readPreferences, saveOrder, writeCampaign, writePreferences } from './browserStorage';
+import type { OrderId } from './game/Orders';
+import { OrderModal } from './ui/OrderModal';
 import { CAMPAIGN } from './config/campaignConfig';
-import type { CopoSpecialization, HelperType } from './config/helpersConfig';
+import type { HelperSpecialization, HelperType } from './config/helpersConfig';
 import { GameEngine } from './game/GameEngine';
 import type { SidewalkKind } from './game/Sidewalk';
 import type { HudSnapshot } from './game/types';
@@ -25,6 +27,8 @@ import { UpgradePopover } from './ui/UpgradePopover';
 
 export const App: React.FC = () => {
   const [campaign, setCampaign] = useState(readCampaign);
+  const [orders, setOrders] = useState(readOrders);
+  const [order, setOrder] = useState<OrderId | null>(null);
   const activeRun = useRef<{ id: string; replace: boolean } | null>(null);
   const canvasHostRef = useRef<HTMLDivElement | null>(null);
   const engineRef = useRef<GameEngine | null>(null);
@@ -32,15 +36,23 @@ export const App: React.FC = () => {
   const soundRef = useRef<SoundManager | null>(null);
 
   if (!engineRef.current) {
-    engineRef.current = new GameEngine();
+    const armor = new URLSearchParams(window.location.search).get('blindagem');
+    engineRef.current = new GameEngine(armor === 'classica' || armor === 'onda12' ? armor : 'campanha');
     engineRef.current.completedTurns = campaign.completedTurns;
     engineRef.current.trincaUnlocked = campaign.trincaUnlocked === true;
+    engineRef.current.completedOrders = orders;
   }
   if (!soundRef.current) {
     soundRef.current = new SoundManager();
   }
 
   const [hud, setHud] = useState<HudSnapshot>(() => engineRef.current!.getSnapshot());
+  const earnOrder = useCallback((id: OrderId) => {
+    const engine = engineRef.current!;
+    const unlocked = saveOrder(id, engine.completedOrders);
+    engine.completedOrders = unlocked;
+    setOrders(unlocked);
+  }, []);
   const [projectedBubbles, setProjectedBubbles] = useState<ProjectedBubble[]>([]);
   const [popoverCoords, setPopoverCoords] = useState<{ x: number; y: number } | null>(
     null
@@ -100,6 +112,12 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     const syncCampaign = (event: StorageEvent) => {
+      if (event.key === ORDERS_KEY) {
+        const unlocked = readOrders();
+        engineRef.current!.completedOrders = unlocked;
+        setOrders(unlocked);
+        return;
+      }
       if (event.key !== CAMPAIGN_KEY) return;
       const saved = readCampaign();
       const engine = engineRef.current!;
@@ -275,6 +293,7 @@ export const App: React.FC = () => {
     soundRef.current?.playClick();
     soundRef.current?.startMusic();
     sceneRef.current?.clearTransientEffects();
+    sceneRef.current?.resetCameraView();
     setShowCampaign(false);
     setShowCooler(false);
     setTutorialDismissed(false);
@@ -357,7 +376,7 @@ export const App: React.FC = () => {
     syncHudNow();
   };
 
-  const handleUpgradeHelper = (helperId: string, specialization?: CopoSpecialization) => {
+  const handleUpgradeHelper = (helperId: string, specialization?: HelperSpecialization) => {
     engineRef.current!.upgradeHelper(helperId, specialization);
     syncHudNow();
   };
@@ -403,7 +422,7 @@ export const App: React.FC = () => {
     hud.phase === 'defeat';
 
   return (
-    <div className="game-shell">
+    <div className={inMatch ? "game-shell in-match" : "game-shell"}>
       <div ref={canvasHostRef} className="canvas-host" />
 
       {webglError && (
@@ -451,6 +470,10 @@ export const App: React.FC = () => {
         <>
           <HudTop
             hud={hud}
+            onJunction={mode => {
+              engineRef.current!.setJunction(mode);
+              syncHudNow();
+            }}
             muted={audioSettings.muted}
             autoOrbit={autoOrbit}
             onTogglePause={handleTogglePause}
@@ -507,7 +530,7 @@ export const App: React.FC = () => {
             />
           )}
 
-          <BossOverlay hud={hud} showWaveBanner={!hud.activeTask} />
+          <BossOverlay hud={hud} showWaveBanner={hud.waveState !== 'prep'} />
           <SpeechBubbles bubbles={projectedBubbles} />
 
           {hud.phase === 'playing' && hud.activeTask?.isOpen && (
@@ -526,6 +549,7 @@ export const App: React.FC = () => {
             hud.selectedHelperData &&
             popoverCoords && (
               <UpgradePopover
+                key={hud.selectedHelperData.id}
                 helper={hud.selectedHelperData}
                 gorjetas={hud.gorjetas}
                 screenX={popoverCoords.x}
@@ -580,6 +604,8 @@ export const App: React.FC = () => {
           {(hud.phase === 'victory' || hud.phase === 'defeat') && (
             <EndScreen
               hud={hud}
+              onOrder={setOrder}
+              orders={orders}
               onPlayAgain={handleRestart}
               onNextTurn={hud.phase === 'victory' && hud.turnIndex + 1 < CAMPAIGN.length
                 ? () => handleStartGame(hud.turnIndex + 1)
@@ -593,11 +619,15 @@ export const App: React.FC = () => {
       {showCampaign && (
         <CampaignModal
           completedTurns={campaign.completedTurns}
+          orders={orders}
+          onOrder={setOrder}
           trincaUnlocked={Boolean(campaign.trincaUnlocked)}
           onStart={handleStartGame}
           onClose={() => setShowCampaign(false)}
         />
       )}
+
+      {order && <OrderModal id={order} earned={orders.includes(order)} onEarn={earnOrder} onClose={() => setOrder(null)} />}
 
       {showHowToPlay && (
         <HowToPlayModal

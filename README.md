@@ -1,43 +1,60 @@
-# 🍺 Operação Boteco: Segura a Patroa!
+# 🍺 Operação Boteco — Segura a Patroa!
 
-**Tower Defense 3D** com humor brasileiro feito em **React**, **TypeScript**, **Vite** e **Three.js**.
+Defenda o **Aquela Breja** em um tower defense 3D com humor brasileiro. O jogo usa React, TypeScript, Vite e Three.js.
 
-Defenda o boteco **Aquela Breja** e proteja seu amigo que está tomando uma no balcão contra as patroas que chegam em ondas para buscá-lo!
+## Campanha
 
----
+- **Seis turnos, 30 ondas.** A previsão indica a pressão em cada corredor. Reserve fichas para a chefe da quinta onda de cada turno. Os avisos antecipam gritos, multas, blindagem e caravanas.
+- **Seis torres.** Comece com Garrafa e Cadeira. Os quatro primeiros turnos liberam Copo, Pedrada, Latinha e Trabuco, nessa ordem. No nível 3, compare os efeitos das duas especializações antes de confirmar a compra.
+- **Comandas do Seu Zé.** A cada torre liberada, experimente um desafio de posicionamento. Acesse pela tela de vitória ou em **Escolher turno**. Cada desafio rende um porta-copos para a parede. A tentativa usa um tabuleiro separado e preserva o turno salvo.
+- **Caravana.** Na preparação da onda 17, experimente as fileiras retas, a junção do corredor 2 com o 3 ou a esquina com visão limitada. As setas mostram o caminho. As casas são contadas a partir do balcão.
+- **Minigames opcionais.** Entre ondas, vença uma partida de sinuca, futebol de botão ou Tirar Chope para ganhar 25 fichas.
+- **Memórias do boteco.** As vitórias mudam a TV, as fotos, a clientela e a roda de choro no cenário. Vença a Abertura com até três instalações para conquistar a Trinca.
 
-## 🎮 Destaques do Jogo
+A jukebox toca músicas do menu e das partidas, com controles de volume e mudo. O cenário alterna entre sol, noite, chuva e tempestade.
 
-- **Logo 3D Interativa:** carregada diretamente de `public/models/operacao_boteco.glb` com compressão Draco local.
-- **30 Ondas de Campanha + Chefões:** enfrente ondas crescentes com um chefão a cada 5 ondas (Ondas 5, 10, 15, 20, 25 e o Chefão Final na Onda 30).
-- **6 Torres ("Os Bebuns") com 3 níveis de melhoria:** Bêbado da Garrafa, Tio da Pedrada, Bêbado do Trabuco, Rei da Latinha, Grandão da Cadeira e Véio do Copo.
-- **6 Tipos de Inimigas + Chefões:** A Esposa, A Amante, A Sogra, A Vizinha, O Filho (18 Anos), Caravanas e os Chefões.
-- **Minigames opcionais:** jogue sinuca, futebol de botão ou Tirar Chope entre ondas. Cada vitória rende +25 fichas.
-- **Sistema de Climas:** transições entre Sol, Noite, Chuva e Tempestade (com relâmpagos e trovões).
-- **Trilha Sonora & SFX:** músicas dedicadas para menu e partida com controle de volume e mudo.
-- **Câmera 360°:** câmera isométrica interativa com órbita 360°, zoom e reset rápido.
+O navegador guarda a última preparação válida. Use **Retomar onda** para voltar a ela. Se fechar durante o combate, a onda recomeça da preparação.
 
----
+## Controles
 
-## 🚀 Como Executar Localmente
+- Clique ou toque para escolher uma carta, colocar uma torre, recolher uma ficha ou gerenciar uma torre já instalada.
+- Use as teclas de 1 a 6 para selecionar cartas. Esc cancela a seleção ou pausa a partida. P alterna a pausa.
+- Arraste ou use Q e E para girar a câmera. Faça pinça ou use a roda do mouse para ajustar o zoom. R restaura a visão inicial.
+- O botão 1× ou 2× muda a velocidade do combate.
+
+## Execução local
+
+Use Node.js 20, como na CI. O servidor de desenvolvimento abre em [localhost na porta 5185](http://localhost:5185/).
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
-### Testes & Build de Produção
+Para validar a versão web, abra [o preview com o prefixo do projeto](http://localhost:4185/operacao-boteco/) após executar os comandos abaixo.
 
 ```bash
 npm test
 npm run build
+npm run preview -- --base /operacao-boteco/
 ```
 
----
+## Comparações de balanceamento
 
-## 🕹️ Controles
+A suíte usa 25 sementes por estratégia. Para ampliar para 100 e imprimir as derrotas por onda, as fugas na junção e as perdas de torres contra blindadas, use o comando abaixo em Bash.
 
-- **Clique esquerdo:** selecionar cartas/fichas/torres e interagir com minigames.
-- **Botão direito (arrastar) ou `Q` / `E`:** girar câmera 360°.
-- **Scroll do mouse:** zoom.
-- **`R`:** resetar câmera.
+```bash
+VITE_SIMULACAO=1 npm test -- CampaignBalance Junction
+```
+
+Cada estratégia recebe as mesmas filas por semente. A simulação padrão usa apenas a renda garantida. O relatório também mede o efeito de coletar automaticamente as fichas do chão com a estratégia de Garrafas.
+
+Para comparar a mesma preparação sem alterar as entradas, abra o jogo no mesmo navegador e use **Retomar onda**. A redução por acerto aparece na previsão e no escudo da Sogra.
+
+| Versão de teste | Onda 12 | Onda 14 | Onda 23 |
+| --- | ---: | ---: | ---: |
+| [Campanha](http://localhost:5185/) | 16 | 16 | 8 |
+| [Blindagem anterior](http://localhost:5185/?blindagem=classica) | 6 | 6 | 6 |
+| [Mudança isolada na onda 12](http://localhost:5185/?blindagem=onda12) | 16 | 6 | 6 |
+
+A opção vale enquanto estiver na URL. As comandas usam sempre a mesma dificuldade. Consulte o [quadro do projeto](https://github.com/users/vituri/projects/11) para acompanhar os testes com jogadores e em Android.

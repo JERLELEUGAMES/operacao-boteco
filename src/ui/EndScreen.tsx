@@ -1,8 +1,11 @@
 import React from 'react';
 import { CAMPAIGN, TRINCA } from '../config/campaignConfig';
+import { ORDERS, ORDER_IDS, type OrderId } from '../game/Orders';
 import type { HudSnapshot } from '../game/types';
 
 interface EndScreenProps {
+  orders: OrderId[];
+  onOrder: (id: OrderId) => void;
   hud: HudSnapshot;
   onPlayAgain: () => void;
   onBackToMenu: () => void;
@@ -12,11 +15,14 @@ interface EndScreenProps {
 export const EndScreen: React.FC<EndScreenProps> = ({
   hud,
   onPlayAgain,
+  orders,
+  onOrder,
   onBackToMenu,
   onNextTurn,
 }) => {
   const isVictory = hud.phase === 'victory';
   const isFinalTurn = hud.turnIndex === CAMPAIGN.length - 1;
+  const order = ORDER_IDS[hud.turnIndex];
 
   return (
     <div className="end-backdrop" role="dialog" aria-modal="true">
@@ -35,6 +41,11 @@ export const EndScreen: React.FC<EndScreenProps> = ({
 
         {isVictory && hud.trincaEarned && (
           <p className="end-desc">Conquista registrada · {TRINCA.title}</p>
+        )}
+        {isVictory && order && (
+          <button type="button" className="order-invite" onClick={() => onOrder(order)}>
+            {orders.includes(order) ? '✓ Repetir comanda' : 'Comanda opcional'} · {ORDERS[order].title}
+          </button>
         )}
 
         <div className="end-stats-grid">
