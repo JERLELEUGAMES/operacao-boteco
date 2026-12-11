@@ -244,7 +244,7 @@ describe('Operação Boteco — GameEngine, 30 Waves, Bosses, Tasks & Climas', (
 
   it.each([
     { wave: 11, armored: 0, rapidDamage: 15, heavyDamage: 70 },
-    { wave: 12, armored: 5, rapidDamage: 9, heavyDamage: 64 },
+    { wave: 12, armored: 5, rapidDamage: 1, heavyDamage: 54 },
   ])('aplica a armadura anunciada por acerto durante a onda $wave', ({ wave, armored, rapidDamage, heavyDamage }) => {
     const engine = new GameEngine();
     engine.completedTurns = 6;

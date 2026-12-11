@@ -1,4 +1,6 @@
+import type { BossReinforcement } from '../config/wavesConfig';
 import { ENEMIES_CONFIG } from '../config/enemiesConfig';
+import { crossJunction, hasLineOfSight, limitKnockbackX, type JunctionMode } from './Junction';
 import {
   COOLER_BARRICADE_X,
   COOLER_ICE_RADIUS,
@@ -7,8 +9,9 @@ import {
   COOLER_SLOW_PERCENT,
 } from '../config/coolerConfig';
 import { BOTECO_LINE_X, ENEMY_SPAWN_X } from '../config/gameConfig';
-import { getHelperLevelStats, LATINHA_TARGETS_PER_CAN } from '../config/helpersConfig';
+import { getHelperLevelStats, HELPER_SPECIALIZATIONS, LATINHA_TARGETS_PER_CAN } from '../config/helpersConfig';
 import { MOSAIC_ROW, MOSAIC_X } from './Sidewalk';
+import { absorbBossDamage, onBossDamaged, registerBossShot, updateBoss } from './BossSystem';
 import type {
   BeerPuddleEntity,
   CoolerDefense,
@@ -22,8 +25,17 @@ import type {
 
 const PROJECTILE_HIT_RADIUS = 0.42;
 const BLOCKING_REACH = 0.52;
+const RANGED_ATTACKS = {
+  garrafa: { kind: 'bottle', speed: 6 },
+  pedrada: { kind: 'stone', speed: 5.2 },
+  trabuco: { kind: 'pellet', speed: 9.8 },
+  latinha: { kind: 'can', speed: 6.8 },
+  cadeira: null,
+  copo: null,
+} as const;
 
 export interface CombatContext {
+  junction: JunctionMode | null;
   helpers: HelperEntity[];
   enemies: EnemyEntity[];
   projectiles: ProjectileEntity[];
@@ -41,11 +53,15 @@ export interface CombatContext {
     ttl?: number
   ) => void;
   onEnemyDefeated: (enemy: EnemyEntity) => void;
+  onBossReinforcements: (group: BossReinforcement) => void;
   onEnemyReachedBoteco: (enemy: EnemyEntity) => void;
   onHelperDefeated: (helper: HelperEntity) => void;
 }
 
 export class CombatSystem {
+  private readonly bottleFocus = new WeakMap<HelperEntity, { targetId: string; hits: number }>();
+  private readonly chairBlockHits = new WeakMap<HelperEntity, number>();
+
   public update(dt: number, ctx: CombatContext): void {
     this.updateHelpers(dt, ctx);
     this.updateProjectiles(dt, ctx);
@@ -63,6 +79,7 @@ export class CombatSystem {
       if (helper.hitFlashTimer > 0) helper.hitFlashTimer = Math.max(0, helper.hitFlashTimer - dt);
       if (helper.attackAnimTimer > 0) helper.attackAnimTimer = Math.max(0, helper.attackAnimTimer - dt);
       if (helper.upgradeAnimTimer > 0) helper.upgradeAnimTimer = Math.max(0, helper.upgradeAnimTimer - dt);
+      if (helper.pushCooldown) helper.pushCooldown = Math.max(0, helper.pushCooldown - dt);
 
       if (helper.stunTimer > 0) {
         helper.stunTimer = Math.max(0, helper.stunTimer - dt);
@@ -70,14 +87,16 @@ export class CombatSystem {
       }
 
       const stats = getHelperLevelStats(helper.type, helper.level, helper.specialization);
+      const ranged = RANGED_ATTACKS[helper.type];
+      const burstInterval = helper.specialization === 'rajada_concentrada'
+        ? HELPER_SPECIALIZATIONS.rajada_concentrada.burstInterval : 0.16;
 
-      // Continue Rei da Latinha's active burst.
-      if (helper.type === 'latinha' && helper.burstRemaining > 0) {
+      if (ranged && helper.burstRemaining > 0) {
         helper.burstTimer -= dt;
         if (helper.burstTimer <= 0) {
-          this.spawnProjectile(helper, 'can', 6.8, stats.damage, ctx);
+          this.spawnProjectile(helper, ranged.kind, ranged.speed, stats.damage, ctx);
           helper.burstRemaining--;
-          helper.burstTimer = 0.16;
+          helper.burstTimer = burstInterval;
           helper.attackAnimTimer = 0.22;
         }
       }
@@ -90,52 +109,23 @@ export class CombatSystem {
 
       if (helper.attackCooldown > 0) continue;
 
-      if (helper.type === 'garrafa' || helper.type === 'pedrada' || helper.type === 'trabuco') {
-        const hasTarget = ctx.enemies.some(
-          (e) =>
-            e.state !== 'dying' &&
-            e.row === helper.row &&
-            e.x >= helper.x - 0.15 &&
-            e.x <= helper.x + stats.range &&
-            e.x <= ENEMY_SPAWN_X - 0.05
-        );
-
-        if (hasTarget) {
-          const kind: ProjectileKind =
-            helper.type === 'garrafa'
-              ? 'bottle'
-              : helper.type === 'pedrada'
-              ? 'stone'
-              : 'pellet';
-          const speed = kind === 'pellet' ? 9.8 : kind === 'stone' ? 5.2 : 6.0;
-          this.spawnProjectile(helper, kind, speed, stats.damage, ctx);
+      if (ranged) {
+        const target = helper.burstRemaining === 0 ? this.findRangedTarget(helper, stats.range, ctx) : null;
+        if (target) {
+          this.spawnProjectile(helper, ranged.kind, ranged.speed, stats.damage, ctx, target);
+          if (stats.burstCount) {
+            helper.burstRemaining = stats.burstCount - 1;
+            helper.burstTimer = burstInterval;
+          }
           helper.attackCooldown = stats.attackInterval;
           helper.attackAnimTimer = helper.type === 'trabuco' ? 0.22 : 0.35;
-        }
-      } else if (helper.type === 'latinha' && helper.burstRemaining === 0) {
-        const hasTarget = ctx.enemies.some(
-          (e) =>
-            e.state !== 'dying' &&
-            e.row === helper.row &&
-            e.x >= helper.x - 0.15 &&
-            e.x <= helper.x + stats.range &&
-            e.x <= ENEMY_SPAWN_X - 0.05
-        );
-
-        if (hasTarget) {
-          const count = stats.burstCount ?? 3;
-          this.spawnProjectile(helper, 'can', 6.8, stats.damage, ctx);
-          helper.burstRemaining = Math.max(0, count - 1);
-          helper.burstTimer = 0.16;
-          helper.attackCooldown = stats.attackInterval;
-          helper.attackAnimTimer = 0.35;
         }
       } else if (helper.type === 'cadeira') {
         // Grandão da Cadeira: close-range chair smash on same lane
         let closest: EnemyEntity | null = null;
         let closestDist = Infinity;
         for (const e of ctx.enemies) {
-          if (e.state === 'dying' || e.row !== helper.row) continue;
+          if (e.state === 'dying' || e.row !== helper.row || !hasLineOfSight(ctx.junction, e.row, helper.x, e.x)) continue;
           if (e.x >= helper.x - 0.35 && e.x <= helper.x + stats.range) {
             const dist = Math.abs(e.x - helper.x);
             if (dist < closestDist) {
@@ -156,13 +146,16 @@ export class CombatSystem {
             value: damage,
             helperType: 'cadeira',
           });
+          if (helper.specialization === 'cadeirada' && closest.hp > 0 && !helper.pushCooldown) {
+            this.pushEnemy(closest, helper, ctx);
+          }
         }
       } else if (helper.type === 'copo') {
         // Véio do Copo: creates a beer puddle on the ground under the closest enemy in lane
         let closest: EnemyEntity | null = null;
         let closestX = Infinity;
         for (const e of ctx.enemies) {
-          if (e.state === 'dying' || e.row !== helper.row) continue;
+          if (e.state === 'dying' || e.row !== helper.row || !hasLineOfSight(ctx.junction, e.row, helper.x, e.x)) continue;
           if (e.x >= helper.x - 0.1 && e.x <= helper.x + stats.range && e.x < closestX) {
             closestX = e.x;
             closest = e;
@@ -209,24 +202,53 @@ export class CombatSystem {
     }
   }
 
+  private findRangedTarget(helper: HelperEntity, range: number, ctx: CombatContext): EnemyEntity | null {
+    const rowReach = helper.specialization === 'pedrada_lateral' || helper.specialization === 'tiro_lateral' ? 1 : 0;
+    let closest: EnemyEntity | null = null;
+    for (const enemy of ctx.enemies) {
+      if (enemy.state === 'dying' || Math.abs(enemy.row - helper.row) > rowReach
+        || enemy.x < helper.x - 0.15 || enemy.x > helper.x + range || enemy.x > ENEMY_SPAWN_X - 0.05
+        || !hasLineOfSight(ctx.junction, enemy.row, helper.x, enemy.x)) continue;
+      if (!closest || enemy.x < closest.x || (enemy.x === closest.x && enemy.row === helper.row)) closest = enemy;
+    }
+    return closest;
+  }
+
+  private pushEnemy(enemy: EnemyEntity, helper: HelperEntity, ctx: CombatContext): void {
+    const { knockback, cooldown } = HELPER_SPECIALIZATIONS.cadeirada;
+    const distance = knockback * (1 - ENEMIES_CONFIG[enemy.type].knockbackResist);
+    const nextX = limitKnockbackX(ctx.junction, enemy, Math.min(ENEMY_SPAWN_X - 0.05, enemy.x + distance));
+    if (nextX <= enemy.x) return;
+    enemy.x = nextX;
+    helper.pushCooldown = cooldown;
+    ctx.addBubble('Empurrou!', enemy.x, enemy.row, 'tip', 0.7);
+  }
+
   private spawnProjectile(
     helper: HelperEntity,
     kind: ProjectileKind,
     speed: number,
     damage: number,
-    ctx: CombatContext
+    ctx: CombatContext,
+    target?: EnemyEntity,
   ): void {
+    const row = target?.row ?? helper.row;
+    const lateral = target && row !== helper.row;
     const proj: ProjectileEntity = {
       id: ctx.nextId('proj'),
       kind,
-      row: helper.row,
-      x: helper.x + 0.35,
+      row,
+      x: helper.x + (lateral ? 0 : 0.35),
       speed,
       damage,
       sourceHelperId: helper.id,
+      sourceX: helper.x,
+      specialization: helper.specialization,
+      ...(lateral && { sourceRow: helper.row, aimX: target.x }),
     };
     if (kind === 'can') proj.hitEnemyIds = new Set();
     ctx.projectiles.push(proj);
+    registerBossShot(helper, ctx);
     ctx.emit({
       type: kind === 'pellet' ? 'trabuco_fire' : 'projectile_fire',
       row: helper.row,
@@ -243,16 +265,22 @@ export class CombatSystem {
       proj.x += proj.speed * dt;
 
       const hitEnemyIds = proj.hitEnemyIds;
-      // A piercing can checks the full path it traveled this tick.
-      const collisionStart = (hitEnemyIds ? previousX : proj.x) - PROJECTILE_HIT_RADIUS;
-      let hitsRemaining = hitEnemyIds ? LATINHA_TARGETS_PER_CAN - hitEnemyIds.size : 1;
+      const collisionStart = (hitEnemyIds || proj.sourceRow !== undefined ? previousX : proj.x) - PROJECTILE_HIT_RADIUS;
+      const targetLimit = proj.specialization === 'lata_vazada' ? HELPER_SPECIALIZATIONS.lata_vazada.targets : LATINHA_TARGETS_PER_CAN;
+      let hitsRemaining = hitEnemyIds ? targetLimit - hitEnemyIds.size : 1;
       while (hitsRemaining > 0) {
-        const hitEnemy = this.findProjectileTarget(proj, collisionStart, ctx.enemies);
+        const hitEnemy = this.findProjectileTarget(proj, collisionStart, ctx);
         if (!hitEnemy) break;
 
+        const attackDamage = this.getProjectileDamage(proj, hitEnemy, ctx);
         hitEnemyIds?.add(hitEnemy.id);
         hitsRemaining--;
-        const damage = this.damageEnemy(hitEnemy, proj.damage, ctx);
+        const damage = this.damageEnemy(hitEnemy, attackDamage, ctx);
+        if (proj.specialization === 'quebra_armadura' && hitEnemy.type === 'sogra' && hitEnemy.hp > 0 && hitEnemy.armor > 0) {
+          const armorBreak = Math.min(HELPER_SPECIALIZATIONS.quebra_armadura.armorBreak, hitEnemy.armor);
+          hitEnemy.armor -= armorBreak;
+          ctx.addBubble(`Armadura −${armorBreak}`, hitEnemy.x, hitEnemy.row, 'tip', 0.85);
+        }
         ctx.emit({
           type: 'projectile_hit',
           row: proj.row,
@@ -268,17 +296,41 @@ export class CombatSystem {
     }
   }
 
+  private getProjectileDamage(proj: ProjectileEntity, enemy: EnemyEntity, ctx: CombatContext): number {
+    let bonus = 0;
+    switch (proj.specialization) {
+      case 'mira_teimosa': {
+        const helper = ctx.helpers.find((h) => h.id === proj.sourceHelperId);
+        if (!helper) break;
+        const focus = this.bottleFocus.get(helper);
+        const previousHits = focus?.targetId === enemy.id ? focus.hits : 0;
+        const { bonusPerHit, maxBonus } = HELPER_SPECIALIZATIONS.mira_teimosa;
+        bonus = Math.min(previousHits * bonusPerHit, maxBonus);
+        this.bottleFocus.set(helper, { targetId: enemy.id, hits: previousHits + 1 });
+        break;
+      }
+      case 'garrafa_gelada':
+        if (enemy.slowTimer > 0 && enemy.slowPercent > 0) bonus = HELPER_SPECIALIZATIONS.garrafa_gelada.slowBonus;
+        break;
+      case 'lata_pesada':
+        bonus = (proj.hitEnemyIds?.size ?? 0) * HELPER_SPECIALIZATIONS.lata_pesada.bonusPerHit;
+        break;
+    }
+    return Math.round(proj.damage * (1 + bonus / 100));
+  }
+
   private findProjectileTarget(
     projectile: ProjectileEntity,
     collisionStart: number,
-    enemies: EnemyEntity[]
+    ctx: CombatContext,
   ): EnemyEntity | null {
     const collisionEnd = projectile.x + PROJECTILE_HIT_RADIUS;
     let closest: EnemyEntity | null = null;
-    for (const enemy of enemies) {
+    for (const enemy of ctx.enemies) {
       if (enemy.state === 'dying' || enemy.row !== projectile.row) continue;
       if (projectile.hitEnemyIds?.has(enemy.id)) continue;
       if (enemy.x < collisionStart || enemy.x > collisionEnd) continue;
+      if (!hasLineOfSight(ctx.junction, projectile.row, projectile.sourceX ?? projectile.x, enemy.x)) continue;
       if (!closest || enemy.x < closest.x) closest = enemy;
     }
     return closest;
@@ -337,45 +389,7 @@ export class CombatSystem {
       }
 
       // Boss scream ability
-      if (enemy.type === 'chefe') {
-        const bossCfg = ENEMIES_CONFIG.chefe;
-        if (enemy.state === 'scream_charge') {
-          enemy.screamTelegraphTimer -= dt;
-          if (enemy.screamTelegraphTimer <= 0) {
-            const stunDuration = bossCfg.screamStunDuration ?? 2.0;
-            for (const h of ctx.helpers) {
-              if (!h.dead && h.row === enemy.row) {
-                h.stunTimer = Math.max(h.stunTimer, stunDuration);
-              }
-            }
-            enemy.screamCooldown = bossCfg.screamCooldown ?? 10.0;
-            enemy.screamJustFiredTimer = 0.85;
-            enemy.state = 'walking';
-            ctx.addBubble('OLHA O QUE EU FAÇO!!', enemy.x, enemy.row, 'warning', 2.0);
-            ctx.emit({
-              type: 'boss_scream',
-              row: enemy.row,
-              x: enemy.x,
-              enemyType: 'chefe',
-            });
-          }
-          continue;
-        } else {
-          enemy.screamCooldown -= dt;
-          if (enemy.screamCooldown <= 0) {
-            enemy.state = 'scream_charge';
-            enemy.screamTelegraphTimer = bossCfg.screamTelegraph ?? 1.5;
-            ctx.addBubble('RESPIRA FUNDO... SILÊNCIO!!', enemy.x, enemy.row, 'warning', 1.5);
-            ctx.emit({
-              type: 'boss_scream_warn',
-              row: enemy.row,
-              x: enemy.x,
-              enemyType: 'chefe',
-            });
-            continue;
-          }
-        }
-      }
+      if (enemy.bossCombat && updateBoss(enemy, dt, ctx)) continue;
 
       const cooler = ctx.coolerDefense;
       if (cooler?.row === enemy.row) {
@@ -413,7 +427,7 @@ export class CombatSystem {
       let blocker: HelperEntity | null = null;
       let blockerX = -Infinity;
       for (const h of ctx.helpers) {
-        if (h.dead || h.row !== enemy.row) continue;
+        if (h.dead || h.row !== enemy.row || !hasLineOfSight(ctx.junction, h.row, h.x, enemy.x)) continue;
         if (enemy.x >= h.x - 0.2 && enemy.x <= h.x + BLOCKING_REACH && h.x > blockerX) {
           blockerX = h.x;
           blocker = h;
@@ -427,13 +441,14 @@ export class CombatSystem {
         if (enemy.attackCooldown <= 0) {
           enemy.attackCooldown = enemy.attackInterval;
           enemy.attackAnimTimer = 0.35;
-          blocker.hp -= enemy.damage;
+          const damage = this.getHelperDamage(enemy.damage, blocker);
+          blocker.hp -= damage;
           blocker.hitFlashTimer = 0.18;
           ctx.emit({
             type: 'helper_hit',
             row: blocker.row,
             x: blocker.x,
-            value: enemy.damage,
+            value: damage,
             helperType: blocker.type,
           });
           if (blocker.hp <= 0) {
@@ -457,6 +472,7 @@ export class CombatSystem {
         enemy.attackCooldown = Math.min(enemy.attackCooldown, 0.25);
         const speedMult = enemy.slowTimer > 0 ? Math.max(0.2, 1 - enemy.slowPercent / 100) : 1;
         enemy.x -= enemy.speed * speedMult * dt;
+        if (ctx.junction) crossJunction(enemy);
 
         if (enemy.x <= BOTECO_LINE_X) {
           ctx.enemies.splice(i, 1);
@@ -464,6 +480,23 @@ export class CombatSystem {
         }
       }
     }
+
+    for (const helper of ctx.helpers) {
+      if (!this.chairBlockHits.has(helper)) continue;
+      const isBlocking = ctx.enemies.some((enemy) => enemy.blockedByHelperId === helper.id
+        && enemy.state !== 'dying' && enemy.row === helper.row
+        && enemy.x >= helper.x - 0.2 && enemy.x <= helper.x + BLOCKING_REACH);
+      if (!isBlocking) this.chairBlockHits.delete(helper);
+    }
+  }
+
+  private getHelperDamage(damage: number, blocker: HelperEntity): number {
+    if (blocker.specialization !== 'cadeira_firme') return damage;
+    const hits = this.chairBlockHits.get(blocker) ?? 0;
+    const { reductionPerHit, maxReduction } = HELPER_SPECIALIZATIONS.cadeira_firme;
+    this.chairBlockHits.set(blocker, hits + 1);
+    const reduction = Math.min(hits * reductionPerHit, maxReduction);
+    return Math.max(1, Math.round(damage * (1 - reduction / 100)));
   }
 
   private attackBarricade(enemy: EnemyEntity, dt: number): boolean {
@@ -479,7 +512,10 @@ export class CombatSystem {
   private damageEnemy(enemy: EnemyEntity, amount: number, ctx: CombatContext): number {
     if (enemy.state === 'dying') return 0;
     const damage = Math.max(1, amount - enemy.armor);
-    enemy.hp = Math.max(0, enemy.hp - damage);
+    const previousHp = enemy.hp;
+    const absorbed = absorbBossDamage(enemy, damage, ctx);
+    enemy.hp = Math.max(0, enemy.hp - (damage - absorbed));
+    if (enemy.bossCombat && enemy.hp < previousHp) onBossDamaged(enemy, previousHp, ctx);
     enemy.hitFlashTimer = 0.16;
     ctx.addBubble(`-${damage}`, enemy.x, enemy.row, 'damage', 0.65);
     ctx.emit({

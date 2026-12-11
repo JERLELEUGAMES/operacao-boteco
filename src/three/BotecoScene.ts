@@ -30,6 +30,8 @@ import { buildCoolerProps } from './CoolerProps';
 import { EffectsManager } from './EffectsManager';
 import { preloadEsposaModel } from './EsposaModel';
 import { buildLaneMarkers } from './LaneMarkers';
+import { JUNCTION_WAVE, visualRow } from '../game/Junction';
+import { createArmorMarker, createRoutePaint } from './RoutePaint';
 import { buildBotecoMap, type BotecoMapHandles } from './MapBuilder';
 import { buildSidewalkProps } from './SidewalkProps';
 import { WeatherSystem } from './WeatherSystem';
@@ -44,7 +46,8 @@ export class BotecoScene {
   private container: HTMLElement;
   private engine: GameEngine;
   private renderer: THREE.WebGLRenderer;
-  private composer: EffectComposer;
+  private composer: EffectComposer | null = null;
+  private readonly compactRendering: boolean;
   private scene: THREE.Scene;
   private camera: THREE.PerspectiveCamera;
   private mapHandles: BotecoMapHandles;
@@ -52,6 +55,8 @@ export class BotecoScene {
   private weatherSystem = new WeatherSystem();
   private coolerProps = buildCoolerProps();
   private laneMarkers = buildLaneMarkers();
+  private routePaint = createRoutePaint();
+  private armorMarkers = new Map<string, ReturnType<typeof createArmorMarker>>();
   private sidewalkProps = buildSidewalkProps();
   private hemiLight!: THREE.HemisphereLight;
   private dirLight!: THREE.DirectionalLight;
@@ -74,9 +79,10 @@ export class BotecoScene {
   private pointerNDC = new THREE.Vector2();
   private hoveredTile: { row: number; col: number } | null = null;
   private elapsed = 0;
+  private nextShadowUpdate = 0;
 
   // 360-degree Spherical Orbit Camera State
-  private readonly orbitTarget = new THREE.Vector3(-0.9, 0.55, -0.35);
+  private readonly orbitTarget = new THREE.Vector3(0.4, 0.5, 0.25);
   private defaultAzimuth = -0.02;
   private defaultPolar = 0.81;
   private defaultDistance = 28.8;
@@ -111,14 +117,19 @@ export class BotecoScene {
       30,
       Math.max(1, container.clientWidth) / Math.max(1, container.clientHeight),
       0.5,
-      110
+      180
     );
 
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.compactRendering = container.clientWidth <= 768 || window.matchMedia('(pointer: coarse)').matches;
+    this.renderer = new THREE.WebGLRenderer({
+      antialias: this.compactRendering,
+      powerPreference: 'high-performance',
+    });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.compactRendering ? 1.25 : 1.5));
     this.renderer.setSize(container.clientWidth, container.clientHeight);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.autoUpdate = false;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.18;
     container.appendChild(this.renderer.domElement);
@@ -131,7 +142,9 @@ export class BotecoScene {
     this.scene.environmentIntensity = 0.55;
     roomEnv.dispose();
     pmrem.dispose();
-    void preloadEsposaModel();
+    void preloadEsposaModel().catch(() => {
+      // Keep the placeholder available while the model cannot be loaded.
+    });
 
     this.setupLights();
     this.mapHandles = buildBotecoMap();
@@ -139,22 +152,18 @@ export class BotecoScene {
     this.scene.add(this.effects.root);
     this.scene.add(this.weatherSystem.root);
     this.scene.add(this.coolerProps.root, this.laneMarkers.root, this.sidewalkProps.root);
+    this.scene.add(this.routePaint.mesh);
 
     this.buildMenuShowcase();
     this.scene.add(this.menuShowcaseGroup);
 
-    const initW = Math.max(1, container.clientWidth);
-    const initH = Math.max(1, container.clientHeight);
-    this.composer = new EffectComposer(this.renderer);
-    this.composer.addPass(new RenderPass(this.scene, this.camera));
-    const bloomPass = new UnrealBloomPass(
-      new THREE.Vector2(initW, initH),
-      0.24, // subtle cinematic bloom strength
-      0.42, // radius
-      0.88  // threshold: only neon signs, bulbs & fire embers bloom
-    );
-    this.composer.addPass(bloomPass);
-    this.composer.addPass(new OutputPass());
+    if (!this.compactRendering) {
+      this.composer = new EffectComposer(this.renderer);
+      this.composer.setPixelRatio(1);
+      this.composer.addPass(new RenderPass(this.scene, this.camera));
+      this.composer.addPass(new UnrealBloomPass(new THREE.Vector2(), 0.18, 0.42, 0.98));
+      this.composer.addPass(new OutputPass());
+    }
 
     this.updateCameraFraming();
     this.bindEvents();
@@ -167,7 +176,7 @@ export class BotecoScene {
     this.dirLight = new THREE.DirectionalLight(0xdbeafe, 1.15);
     this.dirLight.position.set(10, 20, 14);
     this.dirLight.castShadow = true;
-    this.dirLight.shadow.mapSize.set(2048, 2048);
+    this.dirLight.shadow.mapSize.setScalar(this.compactRendering ? 768 : 1024);
     this.dirLight.shadow.bias = -0.0005;
     this.dirLight.shadow.normalBias = 0.02;
     this.dirLight.shadow.camera.near = 2;
@@ -198,15 +207,6 @@ export class BotecoScene {
     gateWarmLight.position.set(9.2, 3.3, 0);
     this.scene.add(gateWarmLight);
 
-    // Subtle warm bounce on foreground sidewalk & tables
-    const sidewalkBounce = new THREE.PointLight(0xf59e0b, 2.8, 15);
-    sidewalkBounce.position.set(1.2, 2.2, 5.2);
-    this.scene.add(sidewalkBounce);
-
-    // Cool cyan beverage freezer spill
-    const freezerLight = new THREE.PointLight(0x7dd3fc, 3.6, 7.5);
-    freezerLight.position.set(-8.2, 1.6, -4.3);
-    this.scene.add(freezerLight);
   }
 
   private buildMenuShowcase(): void {
@@ -230,14 +230,16 @@ export class BotecoScene {
     const aspect = w / h;
     this.camera.aspect = aspect;
 
-    const distScale = aspect < 1.35 ? 1.35 / aspect : 1.0;
-    const baseDist = 27.5 * Math.min(1.45, distScale);
+    // Reserve the nearest corners of all nine columns plus the entrance markers.
+    const targetDistance = Math.max(h < 400 ? 19 : 23, 32 / aspect + 2.5);
+    const baseDist = Math.min(31, targetDistance);
+    this.camera.zoom = baseDist / targetDistance;
     const defOffset = new THREE.Vector3(-0.4, baseDist * 0.72, baseDist * 0.76);
     this.defaultDistance = defOffset.length();
     this.defaultPolar = Math.acos(defOffset.y / this.defaultDistance);
     this.defaultAzimuth = Math.atan2(defOffset.x, defOffset.z);
 
-    if (Math.abs(this.azimuth - this.defaultAzimuth) < 0.05) {
+    if (!this.autoOrbit360) {
       this.azimuth = this.defaultAzimuth;
       this.targetAzimuth = this.defaultAzimuth;
       this.polar = this.defaultPolar;
@@ -263,6 +265,10 @@ export class BotecoScene {
       this.orbitTarget.z + oz
     );
     this.camera.lookAt(this.orbitTarget);
+    if (this.scene.fog instanceof THREE.Fog) {
+      this.scene.fog.near = Math.max(36, this.distance + 7);
+      this.scene.fog.far = this.scene.fog.near + 38;
+    }
   }
 
   public toggleAutoOrbit360(): boolean {
@@ -310,7 +316,7 @@ export class BotecoScene {
   };
 
   private setZoomDistance(distance: number): void {
-    const maxDistance = this.camera.aspect < 1 ? this.defaultDistance * 1.6 : 38;
+    const maxDistance = Math.max(38, this.defaultDistance * 1.35);
     this.targetDistance = Math.min(maxDistance, Math.max(15, distance));
   }
 
@@ -574,7 +580,12 @@ export class BotecoScene {
       mat.emissiveIntensity = 1.55 + Math.sin(this.elapsed * 3.0 + idx * 0.6) * 0.3;
     });
     this.mapHandles.flagMesh.rotation.y = Math.sin(this.elapsed * 2.4) * 0.06;
-    this.mapHandles.tvUpdate(this.elapsed);
+    this.mapHandles.progress.update(
+      this.elapsed,
+      this.engine.completedTurns,
+      this.engine.trincaUnlocked,
+      this.engine.completedOrders
+    );
 
     // Metal shutter is hidden during play and drops down smoothly on defeat
     this.mapHandles.shutterMesh.visible = phase === 'defeat';
@@ -614,7 +625,15 @@ export class BotecoScene {
     this.syncLaneMarkers();
     this.sidewalkProps.update(this.engine);
     this.updateHighlights();
-    this.composer.render();
+    if (this.elapsed >= this.nextShadowUpdate) {
+      this.renderer.shadowMap.needsUpdate = true;
+      this.nextShadowUpdate = this.elapsed + 1 / 30;
+    }
+    if (this.composer) {
+      this.composer.render();
+    } else {
+      this.renderer.render(this.scene, this.camera);
+    }
   }
 
   private syncCoolerProps(): void {
@@ -640,7 +659,10 @@ export class BotecoScene {
       ? this.engine.enemies.find((enemy) => enemy.type === 'chefe' && enemy.state === 'scream_charge')
       : undefined;
 
-    const labelX = logicalToWorldX(this.camera.aspect < 0.95 ? 5.5 : 9.9);
+    this.routePaint.mesh.visible = playing && this.engine.waveSystem.currentWaveNumber === JUNCTION_WAVE
+      && (incoming.length > 0 || this.engine.junction !== null);
+    if (this.routePaint.mesh.visible) this.routePaint.paint(this.engine.junction);
+    const labelX = logicalToWorldX(9.45);
     labels.forEach((label, row) => {
       label.position.x = labelX;
       const threatened = chargingBoss?.row === row;
@@ -752,6 +774,8 @@ export class BotecoScene {
     const activeEnemyIds = new Set(this.engine.enemies.map((e) => e.id));
     for (const [id, rig] of this.enemyRigs) {
       if (!activeEnemyIds.has(id)) {
+        this.armorMarkers.get(id)?.dispose();
+        this.armorMarkers.delete(id);
         this.scene.remove(rig.root);
         this.disposeObject(rig.root);
         this.enemyRigs.delete(id);
@@ -765,7 +789,18 @@ export class BotecoScene {
         this.scene.add(rig.root);
         this.enemyRigs.set(enemy.id, rig);
       }
-      rig.root.position.set(logicalToWorldX(enemy.x), 0.04, rowToWorldZ(enemy.row));
+      rig.root.position.set(logicalToWorldX(enemy.x), 0.04, rowToWorldZ(visualRow(enemy, this.engine.junction)));
+      let marker = this.armorMarkers.get(enemy.id);
+      if (!marker && enemy.armor > 0) {
+        marker = createArmorMarker();
+        marker.sprite.position.set(0, 2.45, 0);
+        rig.root.add(marker.sprite);
+        this.armorMarkers.set(enemy.id, marker);
+      }
+      if (marker) {
+        marker.sprite.visible = enemy.armor > 0 && enemy.state !== 'dying';
+        marker.update(enemy.armor);
+      }
       updateEnemyAnimation(rig, enemy, this.elapsed, dt, this.camera.quaternion);
     }
 
@@ -787,7 +822,12 @@ export class BotecoScene {
         this.projectileMeshes.set(proj.id, mesh);
       }
       const arc = Math.sin((proj.x % 2) * Math.PI) * 0.14;
-      mesh.position.set(logicalToWorldX(proj.x), 0.92 + arc, rowToWorldZ(proj.row));
+      let row = proj.row;
+      if (proj.sourceRow !== undefined && proj.sourceX !== undefined && proj.aimX !== undefined) {
+        const travel = Math.max(0.1, proj.aimX - proj.sourceX - 0.42);
+        row = THREE.MathUtils.lerp(proj.sourceRow, row, Math.min(1, (proj.x - proj.sourceX) / travel));
+      }
+      mesh.position.set(logicalToWorldX(proj.x), 0.92 + arc, rowToWorldZ(row));
       mesh.rotation.z -= dt * 8;
       mesh.rotation.y += dt * 4;
     }
@@ -848,6 +888,7 @@ export class BotecoScene {
 
   private disposeObject(root: THREE.Object3D): void {
     root.traverse((obj) => {
+      if (obj instanceof THREE.InstancedMesh) obj.dispose();
       if (obj instanceof THREE.Mesh) {
         if (!obj.userData?.sharedGeometry) {
           obj.geometry.dispose();
@@ -877,8 +918,12 @@ export class BotecoScene {
     dom.removeEventListener('contextmenu', this.onContextMenu);
     this.resizeObserver?.disconnect();
     this.weatherSystem.dispose();
+    this.routePaint.texture.dispose();
+    for (const marker of this.armorMarkers.values()) marker.dispose();
     this.effects.clear();
-    this.composer.dispose();
+    this.composer?.passes.forEach((pass) => pass.dispose());
+    this.composer?.dispose();
+    this.mapHandles.progress.dispose();
     for (const sprite of this.laneMarkers.labels) {
       sprite.material.map?.dispose();
       sprite.material.dispose();

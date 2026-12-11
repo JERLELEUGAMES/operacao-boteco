@@ -3,6 +3,7 @@ import { ENEMIES_CONFIG, type EnemyType } from '../config/enemiesConfig';
 import { COOLER_CRATE_HP } from '../config/coolerConfig';
 import {
   colToLogicalX,
+  ENEMY_SPAWN_X,
   GRID_COLS,
   GRID_ROWS,
   INITIAL_GORJETAS,
@@ -16,15 +17,17 @@ import {
   VICTORY_ANIM_DURATION,
 } from '../config/gameConfig';
 import {
-  COPO_SPECIALIZATIONS,
   getHelperLevelStats,
+  getHelperSpecializations,
   getNextUpgradeCost,
   HELPER_ORDER,
   HELPERS_CONFIG,
-  type CopoSpecialization,
+  isHelperSpecialization,
+  type HelperSpecialization,
   type HelperType,
 } from '../config/helpersConfig';
-import { TOTAL_WAVES, type BossWaveInfo } from '../config/wavesConfig';
+import { BOSS_REINFORCEMENT_WARNING, TOTAL_WAVES, type BossWaveInfo } from '../config/wavesConfig';
+import { createBossCombat, getBossCombatSnapshot } from './BossSystem';
 import { isCheckpoint, type Checkpoint } from './Checkpoint';
 import { CombatSystem, type CombatContext } from './CombatSystem';
 import {
@@ -48,7 +51,10 @@ import type {
   SidewalkBarricade,
   WeatherType,
 } from './types';
-import { WaveSystem } from './WaveSystem';
+import { WaveSystem, type ArmorProfile } from './WaveSystem';
+import { JUNCTION_WAVE, type JunctionMode } from './Junction';
+
+const STEP = 1 / 60;
 
 export type GameEventListener = (event: GameEventPayload) => void;
 
@@ -86,7 +92,7 @@ export class GameEngine {
   public totalGorjetasCollected = 0;
   public helpersPlacedCount = 0;
 
-  public readonly waveSystem = new WaveSystem();
+  public readonly waveSystem: WaveSystem;
   public readonly taskSystem = new TaskSystem();
   private readonly combatSystem = new CombatSystem();
   private readonly coolerSystem = new CoolerSystem();
@@ -96,6 +102,13 @@ export class GameEngine {
   private turnIndex = 0;
   private freeLoadout = false;
   public completedTurns = 0;
+  public completedOrders: string[] = [];
+  private elapsedWaveTime = 0;
+  private junctionMode: JunctionMode | null = null;
+
+  public get junction(): JunctionMode | null {
+    return this.waveSystem.currentWaveNumber === JUNCTION_WAVE ? this.junctionMode : null;
+  }
   public trincaUnlocked = false;
   private trincaEarned = false;
   private waveSpeed: 1 | 2 = 1;
@@ -110,7 +123,8 @@ export class GameEngine {
   private victoryAnimTimer = 0;
   private caravanaAlertedWave = -1;
 
-  constructor() {
+  constructor(armorProfile?: ArmorProfile) {
+    this.waveSystem = new WaveSystem(armorProfile);
     this.waveSystem.reset();
   }
 
@@ -142,6 +156,8 @@ export class GameEngine {
   }
 
   private resetTurn(turnIndex: number, freeLoadout: boolean): void {
+    this.elapsedWaveTime = 0;
+    this.junctionMode = null;
     this.turnIndex = turnIndex;
     this.freeLoadout = freeLoadout;
     this.routes = Array.from({ length: GRID_ROWS }, () => ({ spawned: 0, leaked: 0 }));
@@ -316,13 +332,18 @@ export class GameEngine {
     return helper;
   }
 
-  public upgradeHelper(helperId: string, specialization?: CopoSpecialization): boolean {
+  public upgradeHelper(helperId: string, specialization?: HelperSpecialization): boolean {
     if (this.phase !== 'playing') return false;
     const helper = this.helpers.find((h) => h.id === helperId && !h.dead);
     if (!helper || helper.level >= 3) return false;
 
-    const needsSpecialization = helper.type === 'copo' && helper.level === 2;
-    if (needsSpecialization ? !specialization || !Object.hasOwn(COPO_SPECIALIZATIONS, specialization) : specialization !== undefined) {
+    const nextLevel = (helper.level + 1) as 2 | 3;
+    if (nextLevel === 3) {
+      if (specialization === undefined && helper.type !== 'copo') {
+        specialization = getHelperSpecializations(helper.type)[0];
+      }
+      if (!isHelperSpecialization(helper.type, specialization)) return false;
+    } else if (specialization !== undefined) {
       return false;
     }
 
@@ -330,7 +351,6 @@ export class GameEngine {
     if (cost === null || this.gorjetas < cost) return false;
 
     const oldMaxHp = helper.maxHp;
-    const nextLevel = (helper.level + 1) as 2 | 3;
     const nextStats = getHelperLevelStats(helper.type, nextLevel, specialization);
 
     this.gorjetas -= cost;
@@ -454,6 +474,15 @@ export class GameEngine {
     }
   }
 
+  public setJunction(mode: JunctionMode | null): boolean {
+    if (this.phase !== 'playing' || this.waveSystem.waveState !== 'prep'
+      || this.taskSystem.activeTask?.isOpen || this.waveSystem.currentWaveNumber !== JUNCTION_WAVE
+      || (mode !== null && mode !== 'esquina' && mode !== 'livre')) return false;
+    this.junctionMode = mode;
+    this.emit({ type: 'checkpoint_changed' });
+    return true;
+  }
+
   public startWave(): boolean {
     const ws = this.waveSystem;
     if (this.phase !== 'playing' || this.taskSystem.activeTask?.isOpen || ws.waveState !== 'prep') return false;
@@ -462,6 +491,7 @@ export class GameEngine {
     this.taskSystem.clear();
     this.pickupSpawnTimer = 3;
     this.pickupsSpawnedThisWave = 0;
+    this.elapsedWaveTime = 0;
     ws.startSpawning();
     const cfg = ws.currentWaveConfig;
     const label = cfg.isBossWave ? 'ONDA DE CHEFE' : 'ONDA';
@@ -504,6 +534,7 @@ export class GameEngine {
       turnIndex: this.turnIndex,
       freeLoadout: this.freeLoadout,
       waveIndex: ws.currentWaveIndex,
+      ...(this.junction && { junction: this.junction }),
       gorjetas: this.gorjetas,
       lives: this.lives,
       totalDefeated: this.totalDefeated,
@@ -526,6 +557,7 @@ export class GameEngine {
     this.resetTurn(value.turnIndex, value.freeLoadout);
     this.setSidewalk(value.sidewalk ? { ...value.sidewalk } : null);
     this.waveSystem.prepareWaveConfig(value.waveIndex);
+    this.junctionMode = value.junction ?? null;
     this.waveSystem.queue = value.queue.map((spawn) => ({ ...spawn }));
     this.gorjetas = value.gorjetas;
     this.lives = value.lives;
@@ -563,7 +595,8 @@ export class GameEngine {
     type: EnemyType,
     row: number,
     isCaravana = false,
-    bossOverride?: BossWaveInfo
+    bossOverride?: BossWaveInfo,
+    fromBoss = false,
   ): EnemyEntity {
     const cfg = ENEMIES_CONFIG[type];
     const waveNum = this.waveSystem.currentWaveNumber;
@@ -584,7 +617,7 @@ export class GameEngine {
       id: this.nextId('enemy'),
       type,
       row,
-      x: 9.4,
+      x: ENEMY_SPAWN_X,
       hp: maxHp,
       maxHp,
       speed,
@@ -606,6 +639,7 @@ export class GameEngine {
       bossName: type === 'chefe' ? bossInfo?.name ?? cfg.name : undefined,
       bossTintHex: type === 'chefe' ? bossInfo?.tintHex : undefined,
       isFinalBoss: type === 'chefe' ? Boolean(bossInfo?.isFinalBoss || waveNum >= TOTAL_WAVES) : false,
+      bossCombat: type === 'chefe' ? createBossCombat(bossInfo) : undefined,
     };
 
     this.enemies.push(enemy);
@@ -616,7 +650,7 @@ export class GameEngine {
         bossInfo?.arrivalBanner ?? 'A MULHER DO DONO CHEGOU! TODO MUNDO PRA DENTRO!';
       this.setBanner(
         arrivalText,
-        'Cuidado com o grito paralisante no corredor dela!',
+        bossInfo?.strategy ?? 'Cuidado com o grito paralisante no corredor dela!',
         'boss',
         5.0
       );
@@ -625,7 +659,7 @@ export class GameEngine {
       this.addBubble(cfg.phrase, enemy.x - 0.3, row, 'warning', 2.8);
       this.emit({ type: 'boss_arrival', row, x: enemy.x, enemyType: 'chefe' });
     } else {
-      if (isCaravana && this.caravanaAlertedWave !== waveNum) {
+      if (isCaravana && !fromBoss && this.caravanaAlertedWave !== waveNum) {
         this.caravanaAlertedWave = waveNum;
         this.setBanner(
           'CARAVANA DAS ESPOSAS!',
@@ -644,7 +678,7 @@ export class GameEngine {
   }
 
   public update(rawDt: number): void {
-    const dt = Math.min(Math.max(rawDt, 0), 0.05);
+    const dt = Math.min(Math.max(rawDt, 0), 0.25);
     if (dt <= 0) return;
 
     if (this.phase === 'victory_anim') {
@@ -682,8 +716,14 @@ export class GameEngine {
       return;
     }
 
-    for (let step = 0; step < this.waveSpeed; step++) {
-      if (!this.updateActiveWave(dt)) break;
+    // Rendering may run faster or slower than combat. Keep the fractional remainder.
+    this.elapsedWaveTime += dt * this.waveSpeed;
+    while (this.elapsedWaveTime + 1e-10 >= STEP) {
+      this.elapsedWaveTime -= STEP;
+      if (!this.updateActiveWave(STEP)) {
+        this.elapsedWaveTime = 0;
+        break;
+      }
     }
   }
 
@@ -695,6 +735,7 @@ export class GameEngine {
 
     this.updateSidewalk(dt);
     const combatCtx: CombatContext = {
+      junction: this.junction,
       sidewalkBarricade: this.sidewalkBarricade,
       mosaicExit: this.sidewalk?.kind === 'mosaico' ? this.sidewalk.row : null,
       helpers: this.helpers,
@@ -705,13 +746,20 @@ export class GameEngine {
       nextId: this.nextId,
       emit: (e) => this.emit(e),
       addBubble: this.addBubble,
+      onBossReinforcements: (group) => {
+        this.waveSystem.callBossReinforcements(group);
+        const text = `Caravana no corredor ${group.row + 1}!`;
+        this.addBubble(text, ENEMY_SPAWN_X - 0.6, group.row, 'warning', BOSS_REINFORCEMENT_WARNING);
+        this.setBanner('REFORÇOS DA CHEFE', text, 'caravana', BOSS_REINFORCEMENT_WARNING);
+        this.emit({ type: 'caravana_alert', row: group.row, x: ENEMY_SPAWN_X });
+      },
       onEnemyDefeated: () => {
         this.totalDefeated++;
         this.waveSystem.markEnemyDefeatedOrPassed();
       },
       onEnemyReachedBoteco: (enemy) => {
         if (this.lives === 0) return;
-        this.routes[enemy.row].leaked++;
+        this.routes[enemy.entryRow ?? enemy.row].leaked++;
         this.waveSystem.markEnemyDefeatedOrPassed();
         const loss = enemy.type === 'chefe' ? this.lives : 1;
         this.lives = Math.max(0, this.lives - loss);
@@ -803,6 +851,13 @@ export class GameEngine {
     const ws = this.waveSystem;
     const cfg = ws.currentWaveConfig;
 
+    if (ws.hasBossReinforcements) {
+      for (const row of ws.takeBossReinforcements(dt)) {
+        this.spawnEnemy('esposa', row, true, undefined, true);
+        ws.spawnedInWave++;
+      }
+    }
+
     if (ws.waveState === 'spawning') {
       ws.spawnTimer -= dt;
       while (ws.queue.length > 0 && ws.spawnTimer <= 0) {
@@ -818,7 +873,8 @@ export class GameEngine {
       }
     }
 
-    if (ws.waveState !== 'clearing' || this.enemies.some((enemy) => enemy.state !== 'dying')) return false;
+    if (ws.waveState !== 'clearing' || ws.hasBossReinforcements
+      || this.enemies.some((enemy) => enemy.state !== 'dying')) return false;
     this.finishWave();
     return true;
   }
@@ -918,6 +974,8 @@ export class GameEngine {
       lives: this.lives,
       maxLives: INITIAL_LIVES,
       currentWave: ws.currentWaveNumber,
+      junction: this.junction,
+      armor: cfg.sograArmor ?? 0,
       totalWaves: TOTAL_WAVES,
       waveState: ws.waveState,
       waveSpeed: this.waveSpeed,
@@ -945,6 +1003,7 @@ export class GameEngine {
       incomingRows: laneForecast.map((lane) => lane.row),
       laneForecast,
       incomingBossRow: ws.waveState === 'prep' ? ws.queue.find((spawn) => spawn.type === 'chefe')?.row ?? null : null,
+      incomingBossStrategy: ws.waveState === 'prep' ? cfg.bossInfo?.strategy ?? null : null,
       totalDefeated: this.totalDefeated,
       totalGorjetasCollected: this.totalGorjetasCollected,
       helpersPlacedCount: this.helpersPlacedCount,
@@ -955,6 +1014,7 @@ export class GameEngine {
       bossMaxHp: boss?.maxHp ?? ENEMIES_CONFIG.chefe.maxHp,
       bossScreamWarning: boss?.state === 'scream_charge',
       bossRow: boss ? boss.row : null,
+      bossCombat: boss ? getBossCombatSnapshot(boss) : null,
       weather: this.weather,
       activeTask: this.taskSystem.activeTask ? { ...this.taskSystem.activeTask } : null,
       ownerAlertText: this.ownerAlertText,

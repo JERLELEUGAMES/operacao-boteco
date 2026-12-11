@@ -1,5 +1,6 @@
 import React from 'react';
 import type { BannerMessage, HudSnapshot } from '../game/types';
+import './boss.css';
 
 interface BossOverlayProps {
   hud: HudSnapshot;
@@ -29,6 +30,7 @@ export const BossOverlay: React.FC<BossOverlayProps> = ({ hud, showWaveBanner })
 
 export const BossHealth: React.FC<{ hud: HudSnapshot }> = ({ hud }) => {
   if (!hud.bossActive) return null;
+  const combat = hud.bossCombat;
   return (
     <div className="boss-bar-wrap">
       <div className="boss-bar-label">
@@ -45,11 +47,25 @@ export const BossHealth: React.FC<{ hud: HudSnapshot }> = ({ hud }) => {
           }}
         />
       </div>
-      {hud.bossScreamWarning && (
-        <div className="boss-scream-alert" role="status">
-          ⚠️ GRITO NO CORREDOR {(hud.bossRow ?? 0) + 1}! AS TORRES VÃO PARALISAR.
+      {combat?.phaseLabel && <div className="boss-phase-label">{combat.phaseLabel}</div>}
+      {combat && combat.shieldHp > 0 && (
+        <div className="boss-shield">
+          <div className="boss-shield-label">
+            <span>Bolsa blindada</span>
+            <span>{Math.ceil(combat.shieldHp)} / {combat.shieldMaxHp}</span>
+          </div>
+          <div className="boss-bar-track">
+            <div
+              className="boss-bar-fill boss-shield-fill"
+              style={{ width: `${combat.shieldHp / combat.shieldMaxHp * 100}%` }}
+            />
+          </div>
         </div>
       )}
+      <div className="boss-combat-updates" role="status">
+        {combat?.warnings.map((warning) => <div className="boss-warning" key={warning}>{warning}</div>)}
+        {combat?.status && <div className="boss-combat-status">{combat.status}</div>}
+      </div>
     </div>
   );
 };

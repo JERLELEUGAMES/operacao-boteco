@@ -1,4 +1,5 @@
-import { expect, it, vi } from 'vitest';
+import { expect, it } from 'vitest';
+import { report, runSeeds, seeds, withSeed } from './simulation';
 import { CAMPAIGN } from '../config/campaignConfig';
 import { GRID_ROWS } from '../config/gameConfig';
 import { HELPERS_CONFIG, type HelperType } from '../config/helpersConfig';
@@ -12,12 +13,13 @@ function isFighting(game: GameEngine): boolean {
   return game.phase === 'playing' && game.waveSystem.waveState !== 'prep';
 }
 
-function playWave(game: GameEngine): boolean {
+function playWave(game: GameEngine, collect = false): boolean {
   const wave = game.waveSystem.currentWaveNumber;
   expect(game.startWave()).toBe(true);
   // Limit the simulation to 400 seconds of game time per wave.
   for (let frame = 0; frame < 8000 && isFighting(game); frame++) {
     game.update(0.05);
+    if (collect && game.pickups.length) game.collectGorjeta(game.pickups[0].id);
   }
   expect(game.gorjetas).toBeGreaterThanOrEqual(0);
   return game.waveSystem.currentWaveNumber > wave || game.phase === 'victory_anim';
@@ -33,8 +35,26 @@ function prepareFirstTurn(game: GameEngine, wave: number): void {
   if (wave === 4) game.placeHelper(2, 4, 'cadeira');
 }
 
-type Plan = 'repetir' | 'bloquear' | 'desacelerar';
-type TacticalPlan = Exclude<Plan, 'repetir'>;
+type TacticalPlan = 'bloquear' | 'desacelerar';
+type Plan = 'repetir' | 'garrafas' | TacticalPlan;
+
+function prepareBottles(game: GameEngine, turn: number): void {
+  const { incomingBossRow, incomingRows } = game.getSnapshot();
+  if (incomingBossRow !== null) {
+    for (let col = 0; col < 7; col++) {
+      const bottle = game.getHelperAt(incomingBossRow, col) ?? game.placeHelper(incomingBossRow, col, 'garrafa');
+      if (!bottle) break;
+      game.upgradeHelper(bottle.id);
+      game.upgradeHelper(bottle.id);
+    }
+    return;
+  }
+  for (let col = 0; col < [1, 2, 3, 4, 5, 5][turn]; col++) {
+    for (const row of incomingRows) {
+      if (!game.getHelperAt(row, col)) game.placeHelper(row, col, 'garrafa');
+    }
+  }
+}
 
 function prepareUniformLineup(game: GameEngine, turn: number): void {
   const { incomingRows } = game.getSnapshot();
@@ -84,50 +104,127 @@ function prepareLaterTurn(game: GameEngine, turn: number, wave: number, plan: Ta
   }
 }
 
-// Reset the generator before building each wave so differences in combat length or collected
-// fichas cannot change the next lineup for the other policy.
-function simulateCampaign(seed: number, plan: Plan): number {
-  let rng = seed;
-  const random = vi.spyOn(Math, 'random').mockImplementation(() => {
-    rng = (Math.imul(1664525, rng) + 1013904223) >>> 0;
-    return rng / 4294967296;
-  });
-  try {
-    const game = new GameEngine();
-    const prepare = game.waveSystem.prepareWaveConfig.bind(game.waveSystem);
-    vi.spyOn(game.waveSystem, 'prepareWaveConfig').mockImplementation((index) => {
-      rng = (Math.imul(seed, 2940299) + Math.imul(index + 1, 20412317)) >>> 0;
-      prepare(index);
-    });
-
+function simulateCampaign(seed: number, plan: Plan, collect = false): number {
+  return withSeed(seed, game => {
     for (let turn = 0; turn < CAMPAIGN.length; turn++) {
       expect(game.startNewGame(turn)).toBe(true);
       for (let wave = 0; wave < WAVES_PER_TURN; wave++) {
-        if (turn === 0) prepareFirstTurn(game, wave);
+        if (plan === 'garrafas') prepareBottles(game, turn);
+        else if (turn === 0) prepareFirstTurn(game, wave);
         else if (plan === 'repetir') prepareUniformLineup(game, turn);
         else prepareLaterTurn(game, turn, wave, plan);
         const currentWave = game.waveSystem.currentWaveNumber;
-        if (!playWave(game)) return currentWave - 1;
+        if (!playWave(game, collect)) return currentWave - 1;
       }
       expect(game.completedTurns).toBe(turn + 1);
     }
     return game.waveSystem.currentWaveNumber;
-  } finally {
-    random.mockRestore();
-  }
+  });
 }
 
-const seeds = Array.from({ length: 25 }, (_, index) => index + 1);
+it.each(['repetir', 'garrafas', 'bloquear', 'desacelerar'] as const)(
+  'compara a campanha com economia-base e plano de %s',
+  async (plan) => {
+    const results = await runSeeds(seed => simulateCampaign(seed, plan));
+    const wins = results.filter(waves => waves === 30).length;
+    if (report) {
+      const defeats: Record<number, number> = {};
+      for (const wave of results) if (wave < 30) defeats[wave + 1] = (defeats[wave + 1] ?? 0) + 1;
+      console.log(plan, { vitorias: wins, derrotasPorOnda: defeats });
+    }
+    if (plan === 'repetir') expect(wins).toBe(0);
+    else if (plan === 'garrafas') expect(wins / seeds.length).toBeLessThan(0.6);
+    else expect(wins / seeds.length).toBeGreaterThanOrEqual(0.64);
+  },
+  60000,
+);
 
-it('repetir uma torre de nível 1 por turno não basta para fechar a campanha', () => {
-  const wins = seeds.filter((seed) => simulateCampaign(seed, 'repetir') === 30);
-  expect(wins).toHaveLength(0);
+if (report) {
+  it('mede a vantagem da coleta automática para o plano só de Garrafas', async () => {
+    const results = await runSeeds(seed => simulateCampaign(seed, 'garrafas', true));
+    console.log('Garrafas com coleta', { vitorias: results.filter(waves => waves === 30).length });
+  }, 60000);
+}
+
+it('reproduz a mesma onda da Síndica com quadros lentos, rápidos e irregulares', () => {
+  withSeed(59, game => {
+    game.completedTurns = 1;
+    game.startNewGame(1);
+    for (let wave = 0; wave < 5; wave++) {
+      prepareLaterTurn(game, 1, wave, 'bloquear');
+      if (wave < 4) expect(playWave(game)).toBe(true);
+    }
+    const checkpoint = game.getCheckpoint();
+    const replay = (intervals: number[], fast = false) => {
+      const attempt = new GameEngine();
+      attempt.completedTurns = 1;
+      expect(attempt.restoreCheckpoint(checkpoint)).toBe(true);
+      if (fast) attempt.toggleWaveSpeed();
+      const events: string[] = [];
+      attempt.subscribe(event => events.push(event.type));
+      expect(attempt.startWave()).toBe(true);
+      for (let i = 0; i < 24000 && isFighting(attempt); i++) {
+        attempt.update(intervals[i % intervals.length]);
+      }
+      expect(isFighting(attempt)).toBe(false);
+      return { events, phase: attempt.phase, lives: attempt.lives, helpers: attempt.helpers, routes: attempt.getSnapshot().routes };
+    };
+    const expected = replay([1 / 60]);
+    for (const intervals of [[1 / 20], [1 / 30], [1 / 120], [0.012, 0.023, 0.1, 0.005]]) {
+      expect(replay(intervals)).toEqual(expected);
+      expect(replay(intervals, true)).toEqual(expected);
+    }
+  });
 });
 
-it.each(['bloquear', 'desacelerar'] as const)(
-  'permite fechar a campanha com economia-base usando o plano de %s',
-  (plan) => {
-    const wins = seeds.filter((seed) => simulateCampaign(seed, plan) === 30);
-    expect(wins.length).toBeGreaterThanOrEqual(16);
-  },
-);
+it('compara as três blindagens sem alterar a fila do checkpoint', () => {
+  const normal = new GameEngine();
+  normal.completedTurns = 4;
+  for (const [wave, armor] of [[12, 16], [14, 16], [23, 8]] as const) {
+    normal.startNewGame(Math.floor((wave - 1) / 5));
+    normal.waveSystem.prepareWaveConfig(wave - 1);
+    const save = normal.getCheckpoint()!;
+    for (const profile of ['classica', 'onda12', 'campanha'] as const) {
+      const game = new GameEngine(profile);
+      game.completedTurns = 4;
+      expect(game.restoreCheckpoint(save)).toBe(true);
+      const reduction = profile === 'campanha' || (profile === 'onda12' && wave === 12) ? armor : 6;
+      expect(game.getSnapshot().armor).toBe(reduction);
+      expect(game.waveSystem.queue).toEqual(save.queue);
+      expect(game.spawnEnemy('sogra', 0).armor).toBe(reduction);
+    }
+  }
+});
+
+if (report) {
+  it.each(['classica', 'onda12', 'campanha'] as const)('mede a Pedrada no turno Bolsa pesada com blindagem %s', async profile => {
+    for (const middle of ['garrafa', 'pedrada'] as const) {
+      const results = await runSeeds(seed => withSeed(seed, game => {
+        game.completedTurns = 2;
+        game.startNewGame(2);
+        let losses = 0;
+        game.subscribe(event => { if (event.type === 'helper_defeat') losses++; });
+        for (let wave = 0; wave < WAVES_PER_TURN; wave++) {
+          const forecast = game.getSnapshot();
+          if (forecast.incomingBossRow !== null) prepareBottles(game, 2);
+          else {
+            const lanes = [...forecast.laneForecast].sort((a, b) =>
+              Number(b.armored > 0) - Number(a.armored > 0) || b.enemies - a.enemies || a.row - b.row);
+            for (let col = 0; col < 3; col++) {
+              for (const { row } of lanes) {
+                if (!game.getHelperAt(row, col)) game.placeHelper(row, col, col === 1 ? middle : 'garrafa');
+              }
+            }
+          }
+          if (!playWave(game)) break;
+        }
+        return { won: game.phase === 'victory_anim', lives: game.lives, losses };
+      }, profile));
+      console.log(profile, middle, {
+        vitorias: results.filter(r => r.won).length,
+        perfeitas: results.filter(r => r.won && r.lives === 3).length,
+        perdas: results.reduce((total, r) => total + r.losses, 0),
+      });
+    }
+  }, 30000);
+}

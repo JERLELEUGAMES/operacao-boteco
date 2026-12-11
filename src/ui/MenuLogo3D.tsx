@@ -68,13 +68,8 @@ export const MenuLogo3D: React.FC = () => {
     const host = hostRef.current;
     if (!host) return;
 
-    const width = Math.max(300, host.clientWidth || 440);
-    const height = Math.max(170, host.clientHeight || 188);
-
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(32, width / height, 0.1, 50);
-    camera.position.set(0, 0.04, 4.35);
-    camera.lookAt(0, 0, 0);
+    const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 50);
 
     let renderer: THREE.WebGLRenderer;
     try {
@@ -83,8 +78,7 @@ export const MenuLogo3D: React.FC = () => {
       setStatus('error');
       return;
     }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setSize(width, height);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.18;
@@ -95,6 +89,7 @@ export const MenuLogo3D: React.FC = () => {
     const envRT = pmrem.fromScene(roomEnv, 0.04);
     scene.environment = envRT.texture;
     roomEnv.dispose();
+    pmrem.dispose();
 
     const hemi = new THREE.HemisphereLight(0xfef08a, 0x3b1d0a, 1.35);
     scene.add(hemi);
@@ -116,41 +111,57 @@ export const MenuLogo3D: React.FC = () => {
 
     let disposed = false;
 
-    loadOperacaoBotecoLogo()
-      .then((model) => {
-        if (disposed) return;
-        pivot.clear();
-        pivot.add(model);
-        setStatus('loaded');
-      })
-      .catch(() => {
-        if (!disposed) {
-          setStatus('error');
-        }
-      });
-
     let rafId = 0;
+    let lastFrame = -1;
     const start = performance.now();
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
     const animate = (now: number) => {
       if (disposed) return;
-      const t = (now - start) / 1000;
-      pivot.rotation.y = Math.sin(t * 0.9) * 0.22;
-      pivot.rotation.x = Math.sin(t * 0.7) * 0.05;
-      pivot.position.y = Math.sin(t * 2.0) * 0.06;
-      renderer.render(scene, camera);
+      const seconds = (now - start) / 1000;
+      const frame = Math.floor(seconds * 30);
+      if (frame !== lastFrame) {
+        lastFrame = frame;
+        pivot.rotation.y = Math.sin(seconds * 0.9) * 0.22;
+        pivot.rotation.x = Math.sin(seconds * 0.7) * 0.05;
+        pivot.position.y = Math.sin(seconds * 2.0) * 0.06;
+        renderer.render(scene, camera);
+      }
       rafId = window.requestAnimationFrame(animate);
     };
 
-    rafId = window.requestAnimationFrame(animate);
+    const fitLogo = () => {
+      const width = Math.max(1, host.clientWidth);
+      const height = Math.max(1, host.clientHeight);
+      camera.aspect = width / height;
+      camera.position.set(0, 0.04, Math.max(4.35, 7 / camera.aspect));
+      camera.lookAt(0, 0, 0);
+      camera.updateProjectionMatrix();
+      renderer.setSize(width, height, false);
+      if (pivot.children.length > 0) renderer.render(scene, camera);
+    };
+    const sizeObserver = new ResizeObserver(fitLogo);
+    sizeObserver.observe(host);
+
+    loadOperacaoBotecoLogo()
+      .then((model) => {
+        if (disposed) return;
+        pivot.add(model);
+        fitLogo();
+        setStatus('loaded');
+        if (!reducedMotion.matches) rafId = window.requestAnimationFrame(animate);
+      })
+      .catch(() => {
+        if (!disposed) setStatus('error');
+      });
 
     return () => {
       disposed = true;
       window.cancelAnimationFrame(rafId);
+      sizeObserver.disconnect();
       // Keep cached geometry/materials intact across StrictMode / menu re-entries
       pivot.clear();
       envRT.dispose();
-      pmrem.dispose();
       renderer.dispose();
       if (renderer.domElement.parentElement === host) {
         host.removeChild(renderer.domElement);

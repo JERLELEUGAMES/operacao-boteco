@@ -2,9 +2,11 @@ import React from 'react';
 import { TASK_REWARD_FICHAS } from '../config/gameConfig';
 import { ENEMIES_CONFIG, type EnemyType } from '../config/enemiesConfig';
 import type { HudSnapshot, WeatherType } from '../game/types';
-import { BossHealth, WaveBanner } from './BossOverlay';
+import { BossHealth } from './BossOverlay';
+import { JUNCTION_WAVE, type JunctionMode } from '../game/Junction';
 
 interface HudTopProps {
+  onJunction: (mode: JunctionMode | null) => void;
   hud: HudSnapshot;
   muted: boolean;
   autoOrbit: boolean;
@@ -29,6 +31,7 @@ const WEATHER_LABELS: Record<WeatherType, string> = {
 };
 
 export const HudTop: React.FC<HudTopProps> = ({
+  onJunction,
   hud,
   muted,
   autoOrbit,
@@ -47,10 +50,14 @@ export const HudTop: React.FC<HudTopProps> = ({
   const caravanaRows = hud.laneForecast.filter((lane) => lane.caravana > 0).map((lane) => lane.row + 1);
   const armoredRows = hud.laneForecast.filter((lane) => lane.armored > 0).map((lane) => lane.row + 1);
   const isPaused = hud.phase === 'paused';
-
+  const panel = React.useRef<HTMLElement>(null);
+  React.useLayoutEffect(() => {
+    panel.current?.scrollTo(0, 0);
+  }, [hud.currentWave, hud.bossActive, hud.waveState]);
 
   return (
     <header
+      ref={panel}
       className="hud-top"
       data-cooler-prep={Boolean(hud.cooler) || undefined}
       data-task-offer={Boolean(hud.activeTask) || undefined}
@@ -111,10 +118,26 @@ export const HudTop: React.FC<HudTopProps> = ({
                 {hud.incomingBossRow !== null && ` · Chefe no ${hud.incomingBossRow + 1}`}
                 {caravanaRows.length > 0 && ` · Caravana em ${caravanaRows.join(', ')}`}
                 {armoredRows.length > 0 && ` · Blindadas em ${armoredRows.join(', ')}`}
+                {hud.armor > 0 && ` (−${hud.armor} por acerto)`}
               </span>
-              <span className="wave-reward">
-                {hud.waveIncome !== null ? `Ao concluir: +${hud.waveIncome} fichas` : `Recompensa: ${hud.turnReward}`}
-              </span>
+              {hud.incomingBossStrategy && <span className="wave-brief">{hud.incomingBossStrategy}</span>}
+              {hud.currentWave === JUNCTION_WAVE && (
+                <label className="junction-picker">Rota
+                  <select value={hud.junction ?? ''} onChange={event => onJunction((event.target.value || null) as JunctionMode | null)}>
+                    <option value="">Fileiras retas</option>
+                    <option value="livre">Junção 2 → 3</option>
+                    <option value="esquina">Esquina 2 → 3</option>
+                  </select>
+                  {hud.junction && <span>{hud.junction === 'esquina' ? 'Visão limitada na casa 4 do corredor 3.' : 'Duas filas juntas a partir da casa 4.'}</span>}
+                </label>
+              )}
+              {hud.banner ? (
+                <span className="wave-clear-note" role="status">{hud.banner.subtitle}</span>
+              ) : (
+                <span className="wave-reward">
+                  {hud.waveIncome !== null ? `Ao concluir · +${hud.waveIncome} fichas` : `Recompensa · ${hud.turnReward}`}
+                </span>
+              )}
               {hud.incomingTypes && (
                 <details className="wave-intel">
                   <summary>Inimigas previstas</summary>
@@ -225,7 +248,6 @@ export const HudTop: React.FC<HudTopProps> = ({
         </button>
       </div>
       <BossHealth hud={hud} />
-      {hud.activeTask && hud.banner && <WaveBanner banner={hud.banner} />}
     </header>
   );
 };

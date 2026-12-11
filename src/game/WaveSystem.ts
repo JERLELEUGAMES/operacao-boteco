@@ -1,6 +1,8 @@
 import type { EnemyType } from '../config/enemiesConfig';
 import { GRID_ROWS } from '../config/gameConfig';
-import { TOTAL_WAVES, WAVES_CONFIG, type WaveConfig } from '../config/wavesConfig';
+import {
+  BOSS_REINFORCEMENT_WARNING, TOTAL_WAVES, WAVES_CONFIG, type BossReinforcement, type WaveConfig,
+} from '../config/wavesConfig';
 import type { WaveState } from './types';
 
 export interface ScheduledSpawn {
@@ -10,7 +12,13 @@ export interface ScheduledSpawn {
   isCaravana: boolean;
 }
 
+const BOSS_REINFORCEMENT_INTERVAL = 0.65;
+
+export type ArmorProfile = 'campanha' | 'classica' | 'onda12';
+
 export class WaveSystem {
+  constructor(private readonly armorProfile: ArmorProfile = 'campanha') {}
+
   public currentWaveIndex = 0;
   public waveState: WaveState = 'prep';
   public spawnTimer = 0;
@@ -21,6 +29,7 @@ export class WaveSystem {
   public caravanGate: number | null = null;
 
   private lastLane = -1;
+  private bossReinforcements: { row: number; remaining: number; timer: number }[] = [];
 
   public reset(): void {
     this.currentWaveIndex = 0;
@@ -36,7 +45,11 @@ export class WaveSystem {
   }
 
   public get currentWaveConfig(): WaveConfig {
-    return WAVES_CONFIG[Math.min(this.currentWaveIndex, TOTAL_WAVES - 1)];
+    const cfg = WAVES_CONFIG[Math.min(this.currentWaveIndex, TOTAL_WAVES - 1)];
+    if (!cfg.sograArmor || this.armorProfile === 'campanha') return cfg;
+    // Allow replaying the same saved queue under the two original playtest conditions.
+    if (this.armorProfile === 'onda12' && cfg.waveNumber === 12) return cfg;
+    return { ...cfg, sograArmor: 6 };
   }
 
   public get laneForecast() {
@@ -47,7 +60,12 @@ export class WaveSystem {
       const lane = lanes[this.getSpawnRow(spawn)];
       lane.enemies++;
       if (spawn.isCaravana) lane.caravana++;
-      if (sograArmor && spawn.type === 'sogra') lane.armored++;
+      if ((sograArmor && spawn.type === 'sogra')
+        || (this.currentWaveConfig.bossInfo?.shieldHp && spawn.type === 'chefe')) lane.armored++;
+    }
+    for (const { row, count } of this.currentWaveConfig.bossInfo?.reinforcements ?? []) {
+      lanes[row].enemies += count;
+      lanes[row].caravana += count;
     }
     return lanes.filter((lane) => lane.enemies > 0);
   }
@@ -68,6 +86,7 @@ export class WaveSystem {
     this.currentWaveIndex = index;
     const cfg = WAVES_CONFIG[index];
     this.queue = this.buildQueue(cfg);
+    this.bossReinforcements = [];
     this.totalInWave = this.queue.length;
     this.spawnedInWave = 0;
     this.defeatedInWave = 0;
@@ -78,6 +97,9 @@ export class WaveSystem {
   public get incomingTypes(): Partial<Record<EnemyType, number>> {
     const counts: Partial<Record<EnemyType, number>> = {};
     for (const { type } of this.queue) counts[type] = (counts[type] ?? 0) + 1;
+    for (const { count } of this.currentWaveConfig.bossInfo?.reinforcements ?? []) {
+      counts.esposa = (counts.esposa ?? 0) + count;
+    }
     return counts;
   }
 
@@ -88,6 +110,29 @@ export class WaveSystem {
 
   public markEnemyDefeatedOrPassed(): void {
     this.defeatedInWave = Math.min(this.totalInWave, this.defeatedInWave + 1);
+  }
+
+  public callBossReinforcements({ row, count }: BossReinforcement): void {
+    this.totalInWave += count;
+    this.bossReinforcements.push({ row, remaining: count, timer: BOSS_REINFORCEMENT_WARNING });
+  }
+
+  public get hasBossReinforcements(): boolean {
+    return this.bossReinforcements.length > 0;
+  }
+
+  public takeBossReinforcements(dt: number): number[] {
+    const rows: number[] = [];
+    this.bossReinforcements = this.bossReinforcements.filter((group) => {
+      group.timer -= dt;
+      while (group.remaining > 0 && group.timer <= 0) {
+        rows.push(group.row);
+        group.remaining--;
+        group.timer += BOSS_REINFORCEMENT_INTERVAL;
+      }
+      return group.remaining > 0;
+    });
+    return rows;
   }
 
   private pickLane(avoidSame = true): number {

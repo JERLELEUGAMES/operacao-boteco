@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {
   createAgedBotecoWallTexture,
   createAquelaBrejaFreezerHeaderTexture,
@@ -16,6 +17,39 @@ function mat(
   extra?: Partial<THREE.MeshStandardMaterialParameters>
 ): THREE.MeshStandardMaterial {
   return new THREE.MeshStandardMaterial({ color, roughness, metalness, ...extra });
+}
+
+function batchStaticMeshes(group: THREE.Group): void {
+  const batches = new Map<string, THREE.Mesh<THREE.BufferGeometry, THREE.Material>[]>();
+  group.updateMatrixWorld(true);
+  group.traverse((object) => {
+    if (!(object instanceof THREE.Mesh) || object instanceof THREE.InstancedMesh || Array.isArray(object.material)) return;
+    const key = `${object.material.id}:${object.castShadow}:${object.receiveShadow}`;
+    const batch = batches.get(key);
+    if (batch) batch.push(object);
+    else batches.set(key, [object]);
+  });
+
+  const inverse = group.matrixWorld.clone().invert();
+  const transform = new THREE.Matrix4();
+  for (const sources of batches.values()) {
+    if (sources.length < 2) continue;
+    const geometries = sources.map((mesh) =>
+      mesh.geometry.clone().applyMatrix4(transform.multiplyMatrices(inverse, mesh.matrixWorld))
+    );
+    const combined = mergeGeometries(geometries);
+    for (const geometry of geometries) geometry.dispose();
+    if (!combined) continue;
+    const { material, castShadow, receiveShadow } = sources[0];
+    const batch = new THREE.Mesh(combined, material);
+    batch.castShadow = castShadow;
+    batch.receiveShadow = receiveShadow;
+    for (const source of sources) {
+      source.removeFromParent();
+      source.geometry.dispose();
+    }
+    group.add(batch);
+  }
 }
 
 export function createPlasticTableSet(
@@ -109,6 +143,7 @@ export function createPlasticTableSet(
     g.add(chair);
   }
 
+  batchStaticMeshes(g);
   return g;
 }
 
@@ -186,13 +221,13 @@ export function createPottedFern(scale = 1): THREE.Group {
 
   const foliage = new THREE.Group();
   foliage.name = 'foliage';
-  const leafPalette = [0x16a34a, 0x22c55e, 0x15803d];
+  const leafMaterials = [0x16a34a, 0x22c55e, 0x15803d].map((color) => mat(color, 0.6));
   for (let i = 0; i < 12; i++) {
     const angle = (i / 12) * Math.PI * 2;
     const tilt = 0.45 + (i % 3) * 0.25;
     const frond = new THREE.Mesh(
       new THREE.ConeGeometry(0.11, 0.58, 6),
-      mat(leafPalette[i % leafPalette.length], 0.6)
+      leafMaterials[i % leafMaterials.length]
     );
     frond.position.set(Math.cos(angle) * 0.22, 0.55 + (i % 2) * 0.08, Math.sin(angle) * 0.22);
     frond.rotation.z = -Math.cos(angle) * tilt;
@@ -200,6 +235,7 @@ export function createPottedFern(scale = 1): THREE.Group {
     frond.castShadow = true;
     foliage.add(frond);
   }
+  batchStaticMeshes(foliage);
   g.add(foliage);
   g.scale.setScalar(scale);
   return g;
@@ -278,6 +314,7 @@ export function createBarStool(): THREE.Group {
   ring.rotation.x = Math.PI / 2;
   ring.position.y = 0.28;
   g.add(ring);
+  batchStaticMeshes(g);
   return g;
 }
 
@@ -558,6 +595,7 @@ export function createStripedAwning(width: number, depth: number): THREE.Group {
     drop.position.set(-width / 2 + stripeW * (i + 0.5), -0.12, depth / 2);
     g.add(drop);
   }
+  batchStaticMeshes(g);
   return g;
 }
 
@@ -618,14 +656,15 @@ export function createStringLightStrand(
   const bulbGeo = new THREE.SphereGeometry(0.095, 10, 10);
   const socketGeo = new THREE.CylinderGeometry(0.035, 0.035, 0.06, 8);
   const socketMat = mat(0x1f2937);
+  const sockets = new THREE.InstancedMesh(socketGeo, socketMat, Math.max(0, bulbCount - 2));
+  const socketMatrix = new THREE.Matrix4();
+  group.add(sockets);
 
   for (let i = 1; i < bulbCount - 1; i++) {
     const t = i / (bulbCount - 1);
     const pt = curve.getPoint(t);
 
-    const socket = new THREE.Mesh(socketGeo, socketMat);
-    socket.position.set(pt.x, pt.y - 0.04, pt.z);
-    group.add(socket);
+    sockets.setMatrixAt(i - 1, socketMatrix.makeTranslation(pt.x, pt.y - 0.04, pt.z));
 
     const bulb = new THREE.Mesh(
       bulbGeo,
@@ -694,6 +733,7 @@ export function createNeighborhoodHouse(
     g.add(tank);
   }
 
+  batchStaticMeshes(g);
   return g;
 }
 

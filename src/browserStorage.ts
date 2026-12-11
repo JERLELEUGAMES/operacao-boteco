@@ -1,3 +1,4 @@
+import { ORDER_IDS, type OrderId } from './game/Orders';
 import type { AudioSettings } from './audio/SoundManager';
 import { CAMPAIGN } from './config/campaignConfig';
 import { isCheckpoint, type Checkpoint } from './game/Checkpoint';
@@ -80,4 +81,18 @@ export function readPreferences(defaultAudio: AudioSettings) {
 
 export function writePreferences(audio: AudioSettings, tutorialEnabled: boolean): void {
   write(PREFERENCES_KEY, { ...audio, tutorialEnabled });
+}
+
+export const ORDERS_KEY = 'operacao-boteco:comandas:v1';
+
+export function readOrders(): OrderId[] {
+  const saved = read(ORDERS_KEY);
+  return ORDER_IDS.filter(id => saved[id] === true);
+}
+
+export function saveOrder(earned: OrderId, current: readonly string[]): OrderId[] {
+  const obtained = new Set([...current, ...readOrders(), earned]);
+  const orders = ORDER_IDS.filter(id => obtained.has(id));
+  write(ORDERS_KEY, Object.fromEntries(orders.map(id => [id, true])));
+  return orders;
 }

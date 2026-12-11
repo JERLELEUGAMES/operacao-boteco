@@ -1,16 +1,19 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { CAMPAIGN, TRINCA, getTurnHelpers, getTurnStart } from '../config/campaignConfig';
 import { HELPERS_CONFIG } from '../config/helpersConfig';
+import { ORDERS, ORDER_IDS, unlockedOrders, type OrderId } from '../game/Orders';
 import { isSidewalkKind, SIDEWALK_EXPERIMENTS, type SidewalkKind } from '../game/Sidewalk';
 
 interface CampaignModalProps {
+  orders: OrderId[];
+  onOrder: (id: OrderId) => void;
   completedTurns: number;
   trincaUnlocked: boolean;
   onStart: (turnIndex: number, freeLoadout: boolean, sidewalk: SidewalkKind | null) => void;
   onClose: () => void;
 }
 
-export const CampaignModal: React.FC<CampaignModalProps> = ({ completedTurns, trincaUnlocked, onStart, onClose }) => {
+export const CampaignModal: React.FC<CampaignModalProps> = ({ orders, onOrder, completedTurns, trincaUnlocked, onStart, onClose }) => {
   const dialogRef = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
     const dialog = dialogRef.current;
@@ -77,6 +80,18 @@ export const CampaignModal: React.FC<CampaignModalProps> = ({ completedTurns, tr
           )}
           {selectedSidewalk === 'portas' && (
             <p>Quando houver caravana na previsão da próxima onda, ajuste as portas em Calçada.</p>
+          )}
+          {completedTurns > 0 && (
+            <section className="order-shelf">
+              <h3>Comandas do Seu Zé · {orders.length}/{ORDER_IDS.length}</h3>
+              <p>Desafios opcionais. Jogue sem mexer no turno salvo e ganhe porta-copos para a parede.</p>
+              {unlockedOrders(completedTurns).map(id => (
+                <button key={id} type="button" onClick={() => onOrder(id)}>
+                  <span>{ORDERS[id].title}</span>
+                  <strong>{orders.includes(id) ? '✓ ' : ''}{HELPERS_CONFIG[id].shortName}</strong>
+                </button>
+              ))}
+            </section>
           )}
           {completedTurns === CAMPAIGN.length && (
             <label className="setting-row">

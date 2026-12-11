@@ -1,7 +1,7 @@
 import React from 'react';
 import { MAX_PICKUPS_PER_WAVE, PICKUP_VALUE } from '../config/gameConfig';
 import { ENEMIES_CONFIG, type EnemyType } from '../config/enemiesConfig';
-import { HELPER_ORDER, HELPERS_CONFIG } from '../config/helpersConfig';
+import { HELPER_ORDER, HELPERS_CONFIG, HELPER_SPECIALIZATIONS, getHelperSpecializations } from '../config/helpersConfig';
 import { EnemyPortrait, HelperPortrait } from './CharacterIcons';
 
 interface HowToPlayModalProps {
@@ -61,7 +61,19 @@ export const HowToPlayModal: React.FC<HowToPlayModalProps> = ({ onClose }) => {
             </div>
           </div>
 
+          <h3 className="section-heading">COMANDAS DO SEU ZÉ</h3>
+          <p>Os quatro primeiros turnos liberam um desafio de posicionamento por vitória.
+            Acesse pelo botão Escolher turno. Cada comanda rende um porta-copos para a parede
+            e pode ser repetida sem gastar fichas da campanha.</p>
+
+          <h3 className="section-heading">ROTA DA CARAVANA</h3>
+          <p>Na onda 17, compare os caminhos antes de iniciar. Na junção, o corredor 2 desemboca no 3.
+            Na esquina, as torres das quatro primeiras casas do corredor 3 só enxergam até a curva.
+            Conte as casas a partir do balcão.</p>
+
           <h3 className="section-heading">🍻 OS BEBUNS DEFENSORES</h3>
+          <p>Selecione uma torre no tabuleiro para melhorar ou vender. No nível 3, escolha uma das
+            duas especializações e confirme o gasto.</p>
           <div className="guide-grid">
             {HELPER_ORDER.map((type) => {
               const cfg = HELPERS_CONFIG[type];
@@ -74,13 +86,19 @@ export const HowToPlayModal: React.FC<HowToPlayModalProps> = ({ onClose }) => {
                     </div>
                     <div className="guide-role">{cfg.role}</div>
                     <div className="guide-desc">{cfg.description}</div>
+                    <details className="guide-desc">
+                      <summary>Opções do nível 3</summary>
+                      {getHelperSpecializations(type).map(id => (
+                        <p key={id}><strong>{HELPER_SPECIALIZATIONS[id].label}</strong> · {HELPER_SPECIALIZATIONS[id].description}</p>
+                      ))}
+                    </details>
                   </div>
                 </div>
               );
             })}
           </div>
 
-          <h3 className="section-heading">👜 AS INVASORAS DA DUNGEON</h3>
+          <h3 className="section-heading">👜 QUEM VEM PELA RUA</h3>
           <div className="guide-grid">
             {ENEMY_LIST.map((type) => {
               const cfg = ENEMIES_CONFIG[type];
