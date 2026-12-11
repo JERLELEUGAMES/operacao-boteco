@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { GRID_ROWS } from '../config/gameConfig';
-import { BANK_ROW, CARAVAN_GATES, getShotPath, SHOT_END_X, SIDEWALK_EXPERIMENTS, type SidewalkSetup } from '../game/Sidewalk';
+import { BANK_ROW, CARAVAN_GATES, getShotPath, MOSAIC_ROW, MOSAIC_ROWS, SHOT_END_X, SIDEWALK_EXPERIMENTS, type SidewalkSetup } from '../game/Sidewalk';
 
 interface SidewalkPanelProps {
   setup: SidewalkSetup;
@@ -64,7 +64,19 @@ export function SidewalkPanel({ setup, prep, onApply, onClose }: SidewalkPanelPr
   }, []);
 
   const sinuca = setup.kind === 'sinuca';
-  const options = sinuca ? laneRows : CARAVAN_GATES;
+  const doors = setup.kind === 'portas';
+  const options = { sinuca: laneRows, portas: CARAVAN_GATES, mosaico: MOSAIC_ROWS }[setup.kind];
+  const labels = { sinuca: 'Mirar no corredor', portas: 'Entrada da caravana', mosaico: 'Canaleta do mosaico' };
+  const instructions = {
+    sinuca: 'Uma tacada por onda. A bola bate no banco e aciona uma barricada no corredor escolhido.',
+    portas: 'A caravana passa pela porta aberta. Ao abrir uma porta, a outra se fecha.',
+    mosaico: 'Abra uma canaleta para desviar as poças do Copo que caem no azulejo marcado. Ele é a quinta casa do corredor 3, a partir do balcão.',
+  };
+  const applyLabel = {
+    sinuca: prep ? 'Guardar mira' : 'Dar tacada',
+    portas: 'Aplicar posição',
+    mosaico: 'Ajustar canaleta',
+  };
   return (
     <dialog ref={dialogRef} className="campaign-dialog sidewalk-dialog" aria-labelledby="sidewalk-heading" onCancel={(event) => {
       event.preventDefault();
@@ -76,16 +88,16 @@ export function SidewalkPanel({ setup, prep, onApply, onClose }: SidewalkPanelPr
           <button type="button" className="icon-btn" onClick={onClose} aria-label="Fechar">✕</button>
         </div>
         <div className="modal-body sidewalk-body">
-          <p>{sinuca
-            ? 'Uma tacada por onda. A bola bate no banco e aciona uma barricada no corredor escolhido.'
-            : 'A caravana passa pela porta aberta. Ao abrir uma porta, a outra se fecha.'}</p>
+          <p>{instructions[setup.kind]}</p>
           {sinuca && <ShotPreview row={row} />}
           <label className="campaign-picker">
-            {sinuca ? 'Mirar no corredor' : 'Entrada da caravana'}
+            {labels[setup.kind]}
             <select autoFocus value={row} onChange={(event) => setRow(Number(event.target.value))}>
               {options.map((lane) => (
                 <option key={lane} value={lane}>
-                  {sinuca ? lane + 1 : `Abrir corredor ${lane + 1} e fechar o ${CARAVAN_GATES.find((gate) => gate !== lane)! + 1}`}
+                  {sinuca && lane + 1}
+                  {doors && `Abrir corredor ${lane + 1}`}
+                  {setup.kind === 'mosaico' && (lane === MOSAIC_ROW ? 'Manter azulejo fechado' : `Desviar para o corredor ${lane + 1}`)}
                 </option>
               ))}
             </select>
@@ -94,7 +106,7 @@ export function SidewalkPanel({ setup, prep, onApply, onClose }: SidewalkPanelPr
         </div>
         <div className="modal-footer">
           <button type="button" className="btn btn-primary" onClick={() => onApply(row)}>
-            {sinuca ? (prep ? 'Guardar mira' : 'Dar tacada') : 'Aplicar posição'}
+            {applyLabel[setup.kind]}
           </button>
         </div>
       </div>

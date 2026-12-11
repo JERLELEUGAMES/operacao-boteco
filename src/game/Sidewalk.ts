@@ -1,8 +1,13 @@
-import { GRID_ROWS } from '../config/gameConfig';
+import { GRID_ROWS, colToLogicalX } from '../config/gameConfig';
+
+export const MOSAIC_ROW = 2;
+export const MOSAIC_X = colToLogicalX(4);
+export const MOSAIC_ROWS = [MOSAIC_ROW, MOSAIC_ROW - 1, MOSAIC_ROW + 1] as const;
 
 export const SIDEWALK_EXPERIMENTS = {
   sinuca: { title: 'Sinuca de calçada', firstTurn: 0, defaultRow: 2 },
   portas: { title: 'Portas de enrolar em contrapeso', firstTurn: 1, defaultRow: 1 },
+  mosaico: { title: 'Mosaico da calçada', firstTurn: 1, defaultRow: MOSAIC_ROW },
 } as const;
 
 export type SidewalkKind = keyof typeof SIDEWALK_EXPERIMENTS;
@@ -41,5 +46,6 @@ export function isSidewalkKind(value: unknown, turnIndex: number): value is Side
 
 export function isSidewalkRow(kind: SidewalkKind, row: unknown): row is number {
   if (kind === 'portas') return CARAVAN_GATES.some((lane) => lane === row);
+  if (kind === 'mosaico') return MOSAIC_ROWS.some((lane) => lane === row);
   return typeof row === 'number' && Number.isInteger(row) && row >= 0 && row < GRID_ROWS;
 }

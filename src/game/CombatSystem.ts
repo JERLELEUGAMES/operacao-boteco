@@ -8,6 +8,7 @@ import {
 } from '../config/coolerConfig';
 import { BOTECO_LINE_X, ENEMY_SPAWN_X } from '../config/gameConfig';
 import { getHelperLevelStats, LATINHA_TARGETS_PER_CAN } from '../config/helpersConfig';
+import { MOSAIC_ROW, MOSAIC_X } from './Sidewalk';
 import type {
   BeerPuddleEntity,
   CoolerDefense,
@@ -28,6 +29,7 @@ export interface CombatContext {
   puddles: BeerPuddleEntity[];
   coolerDefense: CoolerDefense | null;
   sidewalkBarricade: SidewalkBarricade | null;
+  mosaicExit: number | null;
   nextId: (prefix: string) => string;
   emit: (event: GameEventPayload) => void;
   addBubble: (
@@ -168,8 +170,10 @@ export class CombatSystem {
 
         if (closest) {
           const targetX = Math.min(ENEMY_SPAWN_X - 0.5, Math.max(helper.x + 0.5, closest.x - 0.25));
-          // Cap at 2 puddles per lane
-          const lanePuddles = ctx.puddles.filter((p) => p.row === helper.row);
+          const puddleRow = ctx.mosaicExit !== null && helper.row === MOSAIC_ROW
+            && Math.floor(targetX) === Math.floor(MOSAIC_X) ? ctx.mosaicExit : helper.row;
+          // Cap at 2 puddles per destination lane.
+          const lanePuddles = ctx.puddles.filter((p) => p.row === puddleRow);
           if (lanePuddles.length >= 2) {
             const oldest = lanePuddles[0];
             const idx = ctx.puddles.indexOf(oldest);
@@ -178,7 +182,7 @@ export class CombatSystem {
 
           ctx.puddles.push({
             id: ctx.nextId('puddle'),
-            row: helper.row,
+            row: puddleRow,
             x: targetX,
             radius: 0.72,
             slowPercent: stats.slowPercent ?? 40,
@@ -195,7 +199,7 @@ export class CombatSystem {
           helper.attackAnimTimer = 0.48;
           ctx.emit({
             type: 'puddle_splash',
-            row: helper.row,
+            row: puddleRow,
             x: targetX,
             helperType: 'copo',
           });

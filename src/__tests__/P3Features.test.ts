@@ -148,3 +148,34 @@ describe('Portas em contrapeso', () => {
     );
   });
 });
+
+describe('Mosaico da calçada', () => {
+  it.each([
+    { channel: 1, target: 4.75, destination: 1 },
+    { channel: 3, target: 4.75, destination: 3 },
+    { channel: 3, target: 5.8, destination: 2 },
+    { channel: 2, target: 4.75, destination: 2 },
+  ])('com canaleta $channel e alvo em $target, a poça vai para o corredor $destination', ({
+    channel, target, destination,
+  }) => {
+    const game = new GameEngine();
+    game.completedTurns = 1;
+    game.startNewGame(1, false, 'mosaico');
+    expect(game.playSidewalk(0)).toBe(false);
+    expect(game.playSidewalk(channel)).toBe(true);
+    expect(game.placeHelper(2, 1, 'copo')).toBeTruthy();
+    expect(game.restoreCheckpoint(game.getCheckpoint())).toBe(true);
+    expect(game.startWave()).toBe(true);
+    expect(game.playSidewalk(2)).toBe(false);
+
+    const inFrontOfCopo = game.spawnEnemy('esposa', 2);
+    inFrontOfCopo.x = target;
+    const nextToCopo = game.spawnEnemy('esposa', channel === 2 ? 3 : channel);
+    nextToCopo.x = target;
+    for (let frame = 0; frame < 12 && game.puddles.length === 0; frame++) game.update(0.05);
+
+    expect(game.puddles).toMatchObject([{ row: destination, slowPercent: 40 }]);
+    expect(inFrontOfCopo.slowPercent).toBe(destination === 2 ? 40 : 0);
+    expect(nextToCopo.slowPercent).toBe(destination === 2 ? 0 : 40);
+  });
+});

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { ENEMY_SPAWN_X, GRID_ROWS, TILE_SIZE, logicalToWorldX, rowToWorldZ } from '../config/gameConfig';
-import { BANK_ROW, CARAVAN_GATES, SHOT_END_X } from '../game/Sidewalk';
+import { BANK_ROW, CARAVAN_GATES, MOSAIC_ROW, MOSAIC_X, SHOT_END_X } from '../game/Sidewalk';
 import type { GameEngine } from '../game/GameEngine';
 
 export function buildSidewalkProps() {
@@ -40,7 +40,15 @@ export function buildSidewalkProps() {
     doors.add(frame);
     return { row, shutter, threshold };
   });
-  root.add(sinuca, doors);
+  const mosaic = new THREE.Group();
+  const tile = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.045, 0.66), brass);
+  tile.rotation.y = Math.PI / 4;
+  const drain = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.04, TILE_SIZE), green);
+  const outlet = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.045, 0.38), green);
+  const mosaicX = logicalToWorldX(MOSAIC_X);
+  tile.position.set(mosaicX, 0.08, rowToWorldZ(MOSAIC_ROW));
+  mosaic.add(tile, drain, outlet);
+  root.add(sinuca, doors, mosaic);
 
   return {
     root,
@@ -56,6 +64,14 @@ export function buildSidewalkProps() {
           shutter.position.y = open ? 1.93 : 0.71;
           threshold.visible = open;
         }
+      }
+      mosaic.visible = setup?.kind === 'mosaico';
+      if (mosaic.visible && setup) {
+        const open = setup.row !== MOSAIC_ROW;
+        tile.material = open ? green : brass;
+        drain.visible = outlet.visible = open;
+        drain.position.set(mosaicX, 0.08, rowToWorldZ((MOSAIC_ROW + setup.row) / 2));
+        outlet.position.set(mosaicX, 0.08, rowToWorldZ(setup.row));
       }
       if (!sinuca.visible) return;
       const shot = engine.sidewalkBall;

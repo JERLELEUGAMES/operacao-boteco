@@ -426,6 +426,7 @@ export class GameEngine {
     if (this.sidewalk?.kind === 'portas') {
       return wave.waveState === 'prep' && wave.queue.some((spawn) => spawn.isCaravana);
     }
+    if (this.sidewalk?.kind === 'mosaico') return wave.waveState === 'prep';
     return this.sidewalk !== null && wave.waveState !== 'complete' && this.shotElapsed === null;
   }
 
@@ -694,6 +695,7 @@ export class GameEngine {
     this.updateSidewalk(dt);
     const combatCtx: CombatContext = {
       sidewalkBarricade: this.sidewalkBarricade,
+      mosaicExit: this.sidewalk?.kind === 'mosaico' ? this.sidewalk.row : null,
       helpers: this.helpers,
       enemies: this.enemies,
       projectiles: this.projectiles,
