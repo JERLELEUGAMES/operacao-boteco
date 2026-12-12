@@ -14,6 +14,7 @@ import { BossOverlay } from './ui/BossOverlay';
 import { CampaignModal } from './ui/CampaignModal';
 import { CoolerPanel } from './ui/CoolerPanel';
 import { CutsceneOverlay } from './ui/CutsceneOverlay';
+import { DicaPanel } from './ui/DicaPanel';
 import { EndScreen } from './ui/EndScreen';
 import { HelperBar } from './ui/HelperBar';
 import { HowToPlayModal } from './ui/HowToPlayModal';
@@ -526,6 +527,7 @@ export const App: React.FC = () => {
             muted={audioSettings.muted}
             autoOrbit={autoOrbit}
             onTogglePause={handleTogglePause}
+            onRestart={handleRestart}
             onOpenSidewalk={handleOpenSidewalk}
             onToggleWaveSpeed={() => {
               engineRef.current!.toggleWaveSpeed();
@@ -609,6 +611,8 @@ export const App: React.FC = () => {
               )}
             </HelperBar>
           )}
+
+          {hud.phase === 'playing' && <DicaPanel hud={hud} />}
 
           {hud.phase === 'playing' &&
             hud.selectedHelperData &&

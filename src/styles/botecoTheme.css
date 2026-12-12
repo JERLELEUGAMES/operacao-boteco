@@ -1,48 +1,177 @@
-/* ================= BOTECO WOOD & BRASS THEME (REFERENCE LAYOUT) ================= */
+/* ================= IDENTIDADE VISUAL OFICIAL — MADEIRA, OURO & PARAFUSOS ================= */
+.game-shell {
+  font-family: 'Trebuchet MS', 'Arial Rounded MT Bold', 'Segoe UI', system-ui, sans-serif;
+  --wood-dark: #260f04;
+  --wood-mid: #4a2009;
+  --wood-mahogany: #7c3814;
+  --gold-edge: #e0912c;
+  --gold-bright: #fde047;
+  --cream-text: #fff7ed;
+  --screw-bg:
+    radial-gradient(circle at 8px 8px, #fef08a 0 2px, #b45309 2.3px, #451a03 3.8px, transparent 4.2px),
+    radial-gradient(circle at calc(100% - 8px) 8px, #fef08a 0 2px, #b45309 2.3px, #451a03 3.8px, transparent 4.2px),
+    radial-gradient(circle at 8px calc(100% - 8px), #fef08a 0 2px, #b45309 2.3px, #451a03 3.8px, transparent 4.2px),
+    radial-gradient(circle at calc(100% - 8px) calc(100% - 8px), #fef08a 0 2px, #b45309 2.3px, #451a03 3.8px, transparent 4.2px);
+  --wood-grain: repeating-linear-gradient(
+    90deg,
+    rgba(255, 200, 120, 0.03) 0px,
+    rgba(255, 200, 120, 0.03) 3px,
+    rgba(0, 0, 0, 0.06) 3px,
+    rgba(0, 0, 0, 0.06) 8px
+  );
+}
+
 .in-match {
   background: radial-gradient(circle at 50% 40%, #24130a 0%, #110804 100%);
 }
 
-/* Warm Carved Wood HUD Plaques */
-.in-match .hud-brand,
-.in-match .stat-pill {
-  background: linear-gradient(180deg, #743714 0%, #4d220a 58%, #361605 100%);
-  border: 2px solid #c97b2c;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 222, 160, 0.35),
-    inset 0 -2px 0 rgba(0, 0, 0, 0.45),
-    0 6px 16px rgba(0, 0, 0, 0.55);
+/* ================= BOTÕES FÍSICOS DE MADEIRA E OURO ================= */
+.game-shell .btn {
+  border: 2.5px solid #e0912c;
   border-radius: 12px;
+  font-weight: 900;
+  letter-spacing: 0.03em;
+  text-shadow: 0 2px 0 rgba(30, 10, 2, 0.75);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 236, 179, 0.38),
+    0 4px 0 #3b1604,
+    0 8px 18px rgba(0, 0, 0, 0.55);
+  transition: transform 0.1s ease, filter 0.12s ease, box-shadow 0.1s ease;
+}
+
+.game-shell .btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  filter: brightness(1.08);
+}
+
+.game-shell .btn:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 236, 179, 0.25),
+    0 1px 0 #3b1604,
+    0 3px 8px rgba(0, 0, 0, 0.5);
+}
+
+.game-shell .btn-primary {
+  background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+  border-color: #fef08a;
+  color: #2c1002;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.game-shell .btn-secondary {
+  background: linear-gradient(180deg, #7c3814 0%, #451a03 100%);
+  border-color: #e0912c;
+  color: #fff7ed;
+}
+
+.game-shell .btn-ghost {
+  background: linear-gradient(180deg, #59260c 0%, #331404 100%);
+  border-color: #b4692e;
+  color: #fed7aa;
+}
+
+/* ================= TOP-LEFT LOGO PLAQUE ================= */
+.in-match .hud-brand {
+  background:
+    var(--screw-bg),
+    var(--wood-grain),
+    linear-gradient(180deg, #7c3814 0%, #4d220a 60%, #331404 100%);
+  border: 2.5px solid #e0912c;
+  border-radius: 14px;
+  padding: 6px 14px;
+  align-items: center;
+  text-align: center;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 222, 160, 0.38),
+    0 6px 18px rgba(0, 0, 0, 0.6);
+}
+
+.hud-logo-top {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  line-height: 1;
 }
 
 .in-match .hud-logo {
-  color: #fde047;
-  text-shadow: 0 2px 3px #2b0f03;
+  font-size: 0.72rem;
+  font-weight: 900;
+  color: #fff7ed;
+  letter-spacing: 0.08em;
+  text-shadow: 0 2px 0 #2b0f03;
+}
+
+.hud-logo-beer {
+  font-size: 0.9rem;
+}
+
+.hud-logo-main {
+  font-size: 1.28rem;
+  font-weight: 900;
+  line-height: 0.96;
+  letter-spacing: 0.03em;
+  background: linear-gradient(180deg, #fef08a 0%, #f59e0b 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 2px 0 #3b1604);
+}
+
+.hud-logo-ribbon {
+  margin-top: 2px;
+  padding: 1px 8px;
+  border-radius: 5px;
+  background: linear-gradient(180deg, #dc2626, #991b1b);
+  border: 1px solid #fbbf24;
+  color: #fef08a;
+  font-size: 0.58rem;
+  font-weight: 900;
+  letter-spacing: 0.05em;
 }
 
 .in-match .hud-sub {
+  margin-top: 2px;
+  font-size: 0.6rem;
   color: #fed7aa;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.05em;
+}
+
+/* ================= PAINÉIS SUPERIORES DE MADEIRA ================= */
+.in-match .stat-pill {
+  background:
+    var(--screw-bg),
+    var(--wood-grain),
+    linear-gradient(180deg, #743714 0%, #4d220a 58%, #331404 100%);
+  border: 2.5px solid #e0912c;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 222, 160, 0.38),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.5),
+    0 6px 16px rgba(0, 0, 0, 0.58);
+  border-radius: 13px;
 }
 
 .in-match .stat-label {
   color: #fed7aa;
+  font-weight: 900;
   text-shadow: 0 1px 2px #1c0902;
 }
 
 .in-match .stat-value {
   color: #fde047;
-  text-shadow: 0 2px 3px #2b0f03;
+  font-weight: 900;
+  text-shadow: 0 2px 0 #2b0f03;
 }
 
 .in-match .wave-state-label {
-  color: #fde68a;
+  color: #fef08a;
+  font-weight: 800;
 }
 
 .in-match .wave-progress-track {
-  background: rgba(20, 8, 2, 0.72);
-  border: 1px solid rgba(217, 119, 6, 0.45);
-  height: 9px;
+  background: #1a0a03;
+  border: 1.5px solid #c97b2c;
+  height: 11px;
 }
 
 .in-match .wave-progress-fill {
@@ -52,7 +181,7 @@
 .in-match .wave-tips,
 .in-match .wave-forecast,
 .in-match .wave-reward {
-  color: #ffedd5;
+  color: #fff7ed;
 }
 
 .in-match .stat-wave .btn-skip-prep {
@@ -60,27 +189,36 @@
   color: #2b1104;
   border: 2px solid #fef08a;
   font-weight: 900;
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 3px 0 #451a03;
 }
 
 .in-match .stat-wave .btn-skip-prep:hover {
   background: linear-gradient(180deg, #fde047, #f59e0b);
 }
 
-/* Warm Wooden Top Control Buttons */
+/* Placas de Controle (Pausar, Reiniciar, Som, Config) */
 .in-match .hud-btn {
-  background: linear-gradient(180deg, #7c3b16 0%, #471e08 100%);
-  border: 2px solid #c97b2c;
-  color: #fef3c7;
+  background:
+    var(--wood-grain),
+    linear-gradient(180deg, #7c3b16 0%, #471e08 100%);
+  border: 2px solid #e0912c;
+  color: #fff7ed;
+  font-weight: 900;
   box-shadow:
-    inset 0 1px 0 rgba(255, 222, 160, 0.3),
-    0 4px 10px rgba(0, 0, 0, 0.45);
+    inset 0 1.5px 0 rgba(255, 222, 160, 0.35),
+    0 3px 0 #331404,
+    0 6px 12px rgba(0, 0, 0, 0.5);
   text-shadow: 0 1px 2px #1f0a02;
+  transition: transform 0.1s ease, border-color 0.12s ease;
 }
 
 .in-match .hud-btn:hover {
-  background: linear-gradient(180deg, #92471c 0%, #5a270b 100%);
-  border-color: #fbbf24;
+  transform: translateY(-2px);
+  border-color: #fde047;
+}
+
+.in-match .hud-btn:active {
+  transform: translateY(2px);
 }
 
 .in-match .hud-btn-accent {
@@ -90,17 +228,20 @@
   text-shadow: none;
 }
 
-/* Carved Wood Bottom Card Tray */
+/* ================= BANDEJA INFERIOR & CARTÕES DOS BEBUNS ================= */
 .in-match .helper-bar {
-  background: linear-gradient(180deg, #7a3a15 0%, #4b2109 62%, #331404 100%);
-  border: 3px solid #c97b2c;
+  background:
+    var(--screw-bg),
+    var(--wood-grain),
+    linear-gradient(180deg, #7c3814 0%, #4b2109 62%, #2e1103 100%);
+  border: 3px solid #e0912c;
   border-radius: 16px;
-  padding: 8px 12px;
+  padding: 10px 14px;
   gap: 10px;
   box-shadow:
-    inset 0 2px 0 rgba(255, 220, 160, 0.35),
-    inset 0 -3px 0 rgba(0, 0, 0, 0.5),
-    0 14px 32px rgba(0, 0, 0, 0.65);
+    inset 0 2px 0 rgba(255, 220, 160, 0.4),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.55),
+    0 14px 32px rgba(0, 0, 0, 0.7);
 }
 
 .in-match .helper-card {
@@ -108,39 +249,54 @@
   align-items: center;
   text-align: center;
   min-width: 112px;
-  padding: 6px 8px 13px;
+  padding: 8px 8px 14px;
   gap: 4px;
-  background: linear-gradient(180deg, #431f0c 0%, #261005 100%);
-  border: 2px solid #b4692e;
+  background:
+    var(--screw-bg),
+    var(--wood-grain),
+    linear-gradient(180deg, #59270c 0%, #2a1104 100%);
+  border: 2.5px solid #e0912c;
   border-radius: 12px;
   box-shadow:
-    inset 0 1px 0 rgba(255, 214, 140, 0.22),
-    0 4px 10px rgba(0, 0, 0, 0.45);
+    inset 0 1.5px 0 rgba(255, 214, 140, 0.28),
+    0 4px 0 #1f0a02,
+    0 6px 12px rgba(0, 0, 0, 0.5);
+  transition: transform 0.12s ease, border-color 0.12s ease, filter 0.12s ease;
 }
 
 .in-match .helper-card:hover:not(:disabled) {
-  transform: translateY(-3px);
-  border-color: #fbbf24;
-  background: linear-gradient(180deg, #542810 0%, #2f1406 100%);
+  transform: translateY(-4px);
+  border-color: #fde047;
+  filter: brightness(1.08);
+}
+
+.in-match .helper-card:active:not(:disabled) {
+  transform: translateY(1px);
 }
 
 .in-match .helper-card.selected {
-  border-color: #4ade80;
+  border-color: #fde047;
   box-shadow:
-    0 0 0 2px rgba(74, 222, 128, 0.5),
-    0 8px 20px rgba(0, 0, 0, 0.6);
-  transform: translateY(-4px);
+    0 0 0 2.5px rgba(253, 224, 71, 0.65),
+    0 0 18px rgba(250, 204, 21, 0.45),
+    0 8px 20px rgba(0, 0, 0, 0.65);
+  transform: translateY(-5px);
+}
+
+.in-match .helper-card.unaffordable {
+  opacity: 0.92;
+  filter: brightness(0.62) saturate(0.75);
 }
 
 .in-match .card-portrait {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 48px;
-  height: 48px;
+  width: 50px;
+  height: 50px;
   border-radius: 10px;
-  background: radial-gradient(circle, rgba(251, 191, 36, 0.2), rgba(28, 10, 2, 0.65));
-  border: 1px solid rgba(245, 158, 11, 0.35);
+  background: radial-gradient(circle, rgba(251, 191, 36, 0.28), rgba(28, 10, 2, 0.78));
+  border: 2px solid #c97b2c;
 }
 
 .in-match .card-info {
@@ -149,45 +305,51 @@
 }
 
 .in-match .card-name {
-  color: #fef3c7;
+  color: #fff7ed;
   font-size: 0.78rem;
   font-weight: 900;
-  line-height: 1.12;
+  text-transform: uppercase;
+  line-height: 1.1;
+  text-shadow: 0 1.5px 0 #1c0902;
 }
 
 .in-match .card-role {
-  color: #e7c69c;
-  font-size: 0.63rem;
+  color: #fed7aa;
+  font-size: 0.62rem;
 }
 
 .in-match .card-cost {
-  font-size: 0.85rem;
+  font-size: 0.88rem;
   font-weight: 900;
   margin-top: 1px;
 }
 
 .in-match .card-cost.ok {
   color: #fde047;
-  text-shadow: 0 1px 2px #1c0902;
+  text-shadow: 0 2px 0 #1c0902;
+}
+
+.in-match .card-cost.low {
+  color: #fca5a5;
+  text-shadow: 0 2px 0 #1c0902;
 }
 
 .in-match .card-hotkey {
   top: 4px;
-  right: 6px;
-  color: #fed7aa;
-  opacity: 0.85;
+  right: 7px;
+  color: #fde68a;
+  font-weight: 900;
 }
 
-/* Bottom Green Readiness Bar inside Each Card */
 .card-ready-track {
   position: absolute;
-  left: 6px;
-  right: 6px;
-  bottom: 4px;
+  left: 7px;
+  right: 7px;
+  bottom: 5px;
   height: 5px;
   border-radius: 999px;
-  background: rgba(15, 6, 2, 0.85);
-  border: 1px solid rgba(217, 119, 6, 0.35);
+  background: #140702;
+  border: 1px solid rgba(224, 145, 44, 0.55);
   overflow: hidden;
 }
 
@@ -205,33 +367,159 @@
   background: linear-gradient(90deg, #f59e0b, #fde047);
 }
 
-/* Matching Warm Wood Support Bar */
+/* ================= PAINEL DE DICAS (CANTO INFERIOR DIREITO) ================= */
+.dica-panel {
+  position: absolute;
+  right: 14px;
+  bottom: 10px;
+  width: 210px;
+  padding: 12px 14px;
+  z-index: 21;
+  background:
+    var(--screw-bg),
+    var(--wood-grain),
+    linear-gradient(180deg, #5c280c 0%, #331404 100%);
+  border: 3px solid #e0912c;
+  border-radius: 14px;
+  text-align: center;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 222, 160, 0.35),
+    0 10px 24px rgba(0, 0, 0, 0.65);
+  pointer-events: none;
+}
+
+.dica-title {
+  font-size: 0.92rem;
+  font-weight: 900;
+  color: #fde047;
+  letter-spacing: 0.06em;
+  text-shadow: 0 2px 0 #1f0a02;
+  margin-bottom: 4px;
+}
+
+.dica-text {
+  margin: 0;
+  font-size: 0.76rem;
+  font-weight: 800;
+  line-height: 1.3;
+  color: #fff7ed;
+  text-shadow: 0 1.5px 0 #1c0902;
+}
+
+.dica-highlight {
+  color: #fde047;
+}
+
+@media (max-width: 1220px), (max-height: 640px) {
+  .dica-panel {
+    display: none;
+  }
+}
+
+/* ================= TODAS AS TELAS NA MESMA IDENTIDADE VISUAL ================= */
+.game-shell .menu-card,
+.game-shell .modal-panel,
+.game-shell .pause-box,
+.game-shell .end-card,
+.game-shell .upgrade-popover,
+.game-shell .tutorial-pill,
+.game-shell .task-modal,
+.game-shell .boss-bar-wrap,
+.game-shell .wave-banner,
+.game-shell .owner-shout-box,
+.game-shell .jukebox-panel,
+.game-shell .cooler-panel,
+.game-shell .sidewalk-panel,
+.game-shell .order-modal,
+.game-shell .campaign-modal {
+  background:
+    var(--screw-bg),
+    var(--wood-grain),
+    linear-gradient(180deg, #5e290d 0%, #361605 60%, #240d02 100%) !important;
+  border: 3px solid #e0912c !important;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 222, 160, 0.35),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.55),
+    0 20px 50px rgba(0, 0, 0, 0.78) !important;
+  color: #fff7ed;
+}
+
+.game-shell .modal-header {
+  background: rgba(20, 8, 2, 0.45);
+  border-bottom: 2px solid rgba(224, 145, 44, 0.5);
+}
+
+.game-shell .modal-footer {
+  border-top: 2px solid rgba(224, 145, 44, 0.45);
+}
+
+.game-shell .menu-neon-tag {
+  background: linear-gradient(180deg, #7c3814, #451a03);
+  border: 1.5px solid #fbbf24;
+  color: #fde047;
+}
+
+.game-shell .menu-subtitle {
+  background: linear-gradient(180deg, #dc2626, #991b1b);
+  border: 2px solid #fde047;
+  color: #fef08a;
+}
+
+.game-shell .end-stat,
+.game-shell .upgrade-stats,
+.game-shell .how-card,
+.game-shell .setting-row,
+.game-shell .task-stage,
+.game-shell .turn-card {
+  background: rgba(26, 10, 3, 0.72) !important;
+  border: 1.5px solid rgba(224, 145, 44, 0.55) !important;
+}
+
+.game-shell .task-alert-pill {
+  background:
+    var(--screw-bg),
+    linear-gradient(180deg, #991b1b, #450a0a) !important;
+  border: 2.5px solid #fde047 !important;
+}
+
+.game-shell .tut-btn {
+  border: 1.5px solid #fbbf24;
+  font-weight: 900;
+}
+
+.game-shell .tut-next {
+  background: linear-gradient(180deg, #fbbf24, #d97706);
+  color: #2b1104;
+}
+
+.game-shell .tut-skip {
+  background: linear-gradient(180deg, #7c3814, #451a03);
+  color: #fff7ed;
+}
+
+.game-shell .owner-shout-box {
+  color: #fde047 !important;
+  border-color: #ef4444 !important;
+}
+
 .in-match .support-bar {
-  background: linear-gradient(180deg, #5c2b10, #331505);
-  border: 2px solid #b4692e;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.55);
+  background:
+    var(--wood-grain),
+    linear-gradient(180deg, #5c2b10, #331505);
+  border: 2px solid #e0912c;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.58);
 }
 
 .in-match .support-btn {
   background: linear-gradient(180deg, #4b230d, #2b1205);
-  border-color: #b4692e;
-  color: #fef3c7;
-}
-
-.in-match .wave-banner {
-  background: linear-gradient(180deg, #743714, #3d1806);
-  border: 2px solid #f59e0b;
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.65);
-}
-
-.in-match .banner-title {
-  color: #fde047;
+  border-color: #e0912c;
+  color: #fff7ed;
 }
 
 @media (min-width: 1101px) and (min-height: 641px) {
   .in-match .canvas-host {
-    top: 70px;
-    bottom: 112px;
+    top: 72px;
+    bottom: 116px;
     height: auto;
   }
 }
@@ -298,7 +586,9 @@
   padding: 9px 16px;
   border-radius: 10px;
   border: 2px solid #f59e0b;
-  background: linear-gradient(180deg, #743714, #3d1806);
+  background:
+    var(--wood-grain),
+    linear-gradient(180deg, #743714, #3d1806);
   color: #fde047;
   font-weight: 900;
   font-size: 0.85rem;
@@ -322,8 +612,10 @@
   pointer-events: none;
   padding: 14px 28px;
   border-radius: 16px;
-  background: rgba(24, 10, 3, 0.82);
-  border: 2px solid #f59e0b;
+  background:
+    var(--screw-bg),
+    linear-gradient(180deg, rgba(92, 40, 12, 0.94), rgba(38, 15, 4, 0.94));
+  border: 3px solid #e0912c;
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.75);
 }
 
@@ -347,8 +639,8 @@
   top: 16%;
   right: 5%;
   width: min(320px, 88vw);
-  background: #0f172a;
-  border: 3px solid #38bdf8;
+  background: #260f04;
+  border: 3px solid #e0912c;
   border-radius: 18px;
   padding: 12px 14px;
   z-index: 64;
@@ -361,8 +653,8 @@
   align-items: center;
   font-size: 0.78rem;
   font-weight: 900;
-  color: #fef08a;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.25);
+  color: #fde047;
+  border-bottom: 1px solid rgba(224, 145, 44, 0.35);
   padding-bottom: 6px;
   margin-bottom: 8px;
 }
@@ -379,18 +671,18 @@
 }
 
 .cutscene-phone-bubble {
-  background: #1e293b;
-  color: #f8fafc;
+  background: #4a2009;
+  color: #fff7ed;
   padding: 6px 10px;
   border-radius: 10px;
   font-size: 0.84rem;
-  font-weight: 700;
+  font-weight: 800;
 }
 
 .cutscene-phone-bubble.urgent {
   background: #991b1b;
   color: #fef08a;
-  border: 1px solid #facc15;
+  border: 1.5px solid #fde047;
 }
 
 .cutscene-callout {
@@ -403,7 +695,9 @@
   pointer-events: none;
   padding: 16px 28px;
   border-radius: 16px;
-  background: linear-gradient(180deg, rgba(116, 55, 20, 0.94), rgba(54, 22, 5, 0.94));
+  background:
+    var(--screw-bg),
+    linear-gradient(180deg, rgba(116, 55, 20, 0.96), rgba(54, 22, 5, 0.96));
   border: 3px solid #fbbf24;
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8);
 }
@@ -437,8 +731,8 @@
   display: inline-block;
   padding: 8px 18px;
   border-radius: 12px;
-  background: rgba(12, 6, 2, 0.78);
-  border: 1px solid rgba(245, 158, 11, 0.45);
+  background: rgba(24, 9, 2, 0.88);
+  border: 2px solid #e0912c;
   color: #ffffff;
   font-size: clamp(1.05rem, 2.3vw, 1.48rem);
   font-weight: 900;

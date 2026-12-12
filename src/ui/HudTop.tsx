@@ -13,6 +13,7 @@ interface HudTopProps {
   muted: boolean;
   autoOrbit: boolean;
   onTogglePause: () => void;
+  onRestart?: () => void;
   onToggleWaveSpeed: () => void;
   onOpenSidewalk: () => void;
   onToggleMute: () => void;
@@ -38,6 +39,7 @@ export const HudTop: React.FC<HudTopProps> = ({
   muted,
   autoOrbit,
   onTogglePause,
+  onRestart,
   onToggleWaveSpeed,
   onOpenSidewalk,
   onToggleMute,
@@ -66,9 +68,16 @@ export const HudTop: React.FC<HudTopProps> = ({
       data-task-offer={Boolean(hud.activeTask) || undefined}
       data-boss-active={hud.bossActive || undefined}
     >
-      <div className="hud-brand">
-        <span className="hud-logo">🍺 OPERAÇÃO BOTECO</span>
-        <span className="hud-sub">AQUELA BREJA • {WEATHER_LABELS[hud.weather]}</span>
+      <div className="hud-brand wood-plaque-rivets">
+        <div className="hud-logo-top">
+          <span className="hud-logo">OPERAÇÃO</span>
+          <span className="hud-logo-beer" aria-hidden="true">🍺</span>
+        </div>
+        <div className="hud-logo-main">BOTECO</div>
+        <div className="hud-logo-ribbon">
+          <span aria-hidden="true">🇧🇷</span> SEGURA A PATROA!
+        </div>
+        <span className="hud-sub">{WEATHER_LABELS[hud.weather]}</span>
       </div>
 
       <div className="hud-stats">
@@ -238,6 +247,16 @@ export const HudTop: React.FC<HudTopProps> = ({
         >
           {isPaused ? '▶ RETOMAR' : '⏸ PAUSAR'}
         </button>
+        {onRestart && (
+          <button
+            type="button"
+            className="hud-btn"
+            onClick={onRestart}
+            title="Reiniciar turno atual"
+          >
+            ↻ REINICIAR
+          </button>
+        )}
         {(hud.phase === 'playing' || isPaused) && (
           <button
             type="button"
