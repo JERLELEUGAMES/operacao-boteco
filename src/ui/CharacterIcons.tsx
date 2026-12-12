@@ -10,84 +10,111 @@ export const HelperPortrait: React.FC<{ type: HelperType; size?: number }> = ({
     case 'garrafa':
       return (
         <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
-          <circle cx="32" cy="32" r="29" fill="#064e3b" stroke="#10b981" strokeWidth="3" />
-          <path d="M18 56 C18 42, 46 42, 46 56" fill="#f59e0b" />
-          <circle cx="30" cy="28" r="12" fill="#f1c27d" />
-          <path d="M18 24 Q30 12 42 24 Z" fill="#16a34a" />
-          <rect x="19" y="22" width="24" height="4" rx="2" fill="#15803d" />
-          <circle cx="26" cy="28" r="2" fill="#1f2937" />
-          <circle cx="34" cy="28" r="2" fill="#1f2937" />
-          <circle cx="30" cy="32" r="3" fill="#e07a5f" />
-          <rect x="44" y="26" width="8" height="20" rx="3" fill="#22c55e" stroke="#052e16" strokeWidth="1.5" />
-          <rect x="46" y="20" width="4" height="7" fill="#16a34a" />
+          <defs>
+            <linearGradient id="bgGarrafa" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#92400e" />
+              <stop offset="100%" stopColor="#451a03" />
+            </linearGradient>
+          </defs>
+          <rect x="2" y="2" width="60" height="60" rx="12" fill="url(#bgGarrafa)" stroke="#fbbf24" strokeWidth="3" />
+          <path d="M12 58 C12 42, 50 42, 50 58" fill="#15803d" stroke="#052e16" strokeWidth="2" />
+          <path d="M20 58 C20 46, 42 46, 42 58" fill="#0369a1" />
+          <circle cx="31" cy="29" r="13" fill="#f1c27d" stroke="#78350f" strokeWidth="1.8" />
+          <path d="M17 24 Q31 10 44 24 Z" fill="#1d4ed8" stroke="#1e3a8a" strokeWidth="1.5" />
+          <rect x="18" y="22" width="27" height="4.5" rx="2" fill="#2563eb" />
+          <ellipse cx="27" cy="34" rx="6" ry="2.6" fill="#292524" />
+          <ellipse cx="35" cy="34" rx="6" ry="2.6" fill="#292524" />
+          <circle cx="27" cy="28" r="2.1" fill="#111827" />
+          <circle cx="35" cy="28" r="2.1" fill="#111827" />
+          <circle cx="31" cy="31" r="2.8" fill="#e07a5f" />
+          {/* Two green beer bottles */}
+          <rect x="6" y="26" width="8" height="22" rx="3" fill="#22c55e" stroke="#052e16" strokeWidth="1.5" />
+          <rect x="8" y="20" width="4" height="7" fill="#16a34a" />
+          <rect x="49" y="24" width="8" height="22" rx="3" fill="#22c55e" stroke="#052e16" strokeWidth="1.5" />
+          <rect x="51" y="18" width="4" height="7" fill="#16a34a" />
         </svg>
       );
     case 'pedrada':
       return (
         <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
-          <circle cx="32" cy="32" r="29" fill="#334155" stroke="#94a3b8" strokeWidth="3" />
-          <path d="M16 56 C16 42, 48 42, 48 56" fill="#e2e8f0" />
-          <circle cx="30" cy="27" r="12" fill="#f1c27d" />
-          <path d="M19 22 Q30 14 41 22" fill="#292524" />
-          <ellipse cx="26" cy="32" rx="5" ry="2.4" fill="#292524" />
-          <ellipse cx="34" cy="32" rx="5" ry="2.4" fill="#292524" />
-          <circle cx="26" cy="26" r="2" fill="#1f2937" />
-          <circle cx="34" cy="26" r="2" fill="#1f2937" />
-          <polygon points="44,24 54,28 52,40 42,38" fill="#94a3b8" stroke="#475569" strokeWidth="2" />
+          <rect x="2" y="2" width="60" height="60" rx="12" fill="#5c280c" stroke="#f59e0b" strokeWidth="3" />
+          <path d="M13 58 C13 42, 49 42, 49 58" fill="#57534e" stroke="#1c1917" strokeWidth="2" />
+          <path d="M21 58 C21 46, 41 46, 41 58" fill="#d6d3d1" />
+          <circle cx="31" cy="28" r="12.5" fill="#f1c27d" stroke="#78350f" strokeWidth="1.8" />
+          <path d="M19 22 Q31 12 43 22 Z" fill="#9ca3af" stroke="#4b5563" strokeWidth="1.5" />
+          <ellipse cx="27" cy="33" rx="6" ry="2.5" fill="#4b5563" />
+          <ellipse cx="35" cy="33" rx="6" ry="2.5" fill="#4b5563" />
+          <circle cx="27" cy="27" r="2" fill="#1f2937" />
+          <circle cx="35" cy="27" r="2" fill="#1f2937" />
+          {/* Stones */}
+          <polygon points="46,24 58,28 56,42 44,40" fill="#94a3b8" stroke="#334155" strokeWidth="2" />
+          <polygon points="8,26 17,24 19,34 10,36" fill="#64748b" stroke="#334155" strokeWidth="1.5" />
         </svg>
       );
     case 'trabuco':
       return (
         <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
-          <circle cx="32" cy="32" r="29" fill="#451a03" stroke="#f97316" strokeWidth="3" />
-          <path d="M16 56 C16 42, 44 42, 44 56" fill="#7c2d12" />
-          <circle cx="28" cy="28" r="11" fill="#f1c27d" />
-          <rect x="17" y="18" width="22" height="7" rx="3" fill="#dc2626" />
-          <circle cx="25" cy="28" r="2" fill="#1f2937" />
-          <circle cx="32" cy="28" r="2" fill="#1f2937" />
-          <polygon points="34,36 56,30 56,44 34,40" fill="#d97706" stroke="#78350f" strokeWidth="2" />
-          <circle cx="56" cy="37" r="3.5" fill="#fef08a" />
+          <rect x="2" y="2" width="60" height="60" rx="12" fill="#7c2d12" stroke="#f97316" strokeWidth="3" />
+          <path d="M12 58 C12 42, 48 42, 48 58" fill="#dc2626" stroke="#7f1d1d" strokeWidth="2" />
+          <circle cx="29" cy="28" r="12" fill="#e0a96d" stroke="#78350f" strokeWidth="1.8" />
+          <path d="M17 22 Q29 12 41 22 Z" fill="#78350f" />
+          <rect x="18" y="25" width="9" height="5" rx="1.5" fill="#111827" />
+          <rect x="30" y="25" width="9" height="5" rx="1.5" fill="#111827" />
+          <ellipse cx="29" cy="34" rx="7" ry="2.5" fill="#1c1917" />
+          {/* Shotgun & Cartoon Blaster */}
+          <polygon points="32,39 58,31 58,44 32,43" fill="#475569" stroke="#0f172a" strokeWidth="2" />
+          <polygon points="8,22 20,25 18,35 7,33" fill="#2563eb" stroke="#1e3a8a" strokeWidth="1.5" />
+          <circle cx="58" cy="37" r="3.5" fill="#fef08a" />
         </svg>
       );
     case 'latinha':
       return (
         <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
-          <circle cx="32" cy="32" r="29" fill="#713f12" stroke="#eab308" strokeWidth="3" />
-          <path d="M18 56 C18 42, 46 42, 46 56" fill="#facc15" />
-          <circle cx="32" cy="30" r="11" fill="#f1c27d" />
-          <polygon points="21,21 25,11 32,18 39,11 43,21" fill="#facc15" stroke="#92400e" strokeWidth="2" />
-          <circle cx="28" cy="30" r="2" fill="#1f2937" />
-          <circle cx="36" cy="30" r="2" fill="#1f2937" />
-          <rect x="44" y="28" width="9" height="15" rx="2" fill="#ef4444" stroke="#fef08a" strokeWidth="1.5" />
+          <rect x="2" y="2" width="60" height="60" rx="12" fill="#78350f" stroke="#facc15" strokeWidth="3" />
+          <path d="M14 58 C14 42, 50 42, 50 58" fill="#f1f5f9" stroke="#94a3b8" strokeWidth="2" />
+          <circle cx="32" cy="29" r="12" fill="#f1c27d" stroke="#78350f" strokeWidth="1.8" />
+          <path d="M20 23 Q32 11 44 23 Z" fill="#18181b" />
+          <rect x="19" y="21" width="26" height="4" rx="2" fill="#3f3f46" />
+          <line x1="23" y1="24" x2="29" y2="26" stroke="#18181b" strokeWidth="2.5" />
+          <line x1="41" y1="24" x2="35" y2="26" stroke="#18181b" strokeWidth="2.5" />
+          <circle cx="28" cy="29" r="2" fill="#1f2937" />
+          <circle cx="36" cy="29" r="2" fill="#1f2937" />
+          <rect x="44" y="30" width="11" height="18" rx="3" fill="#f59e0b" stroke="#78350f" strokeWidth="2" />
+          <rect x="44" y="35" width="11" height="6" fill="#dc2626" />
         </svg>
       );
     case 'cadeira':
       return (
         <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
-          <circle cx="32" cy="32" r="29" fill="#7f1d1d" stroke="#facc15" strokeWidth="3" />
-          <path d="M14 56 C14 40, 48 40, 48 56" fill="#dc2626" />
-          <circle cx="29" cy="27" r="12" fill="#c68642" />
-          <line x1="21" y1="22" x2="27" y2="25" stroke="#18181b" strokeWidth="2.5" />
-          <line x1="37" y1="22" x2="31" y2="25" stroke="#18181b" strokeWidth="2.5" />
-          <circle cx="25" cy="27" r="2" fill="#111827" />
-          <circle cx="33" cy="27" r="2" fill="#111827" />
-          <rect x="40" y="24" width="14" height="16" rx="2" fill="#facc15" stroke="#a16207" strokeWidth="2" />
-          <rect x="40" y="38" width="4" height="12" fill="#facc15" />
-          <rect x="50" y="38" width="4" height="12" fill="#facc15" />
+          <rect x="2" y="2" width="60" height="60" rx="12" fill="#7f1d1d" stroke="#fbbf24" strokeWidth="3" />
+          <path d="M10 58 C10 38, 48 38, 48 58" fill="#1d4ed8" stroke="#1e3a8a" strokeWidth="2" />
+          <circle cx="28" cy="26" r="13" fill="#c68642" stroke="#451a03" strokeWidth="1.8" />
+          <rect x="17" y="22" width="10" height="5" rx="1.5" fill="#111827" />
+          <rect x="29" y="22" width="10" height="5" rx="1.5" fill="#111827" />
+          <path d="M18 18 Q28 11 38 18" fill="#18181b" />
+          {/* Red Plastic Chair Shield */}
+          <rect x="38" y="23" width="18" height="20" rx="3" fill="#ef4444" stroke="#7f1d1d" strokeWidth="2" />
+          <rect x="42" y="27" width="10" height="7" rx="1.5" fill="#b91c1c" />
+          <rect x="39" y="42" width="4" height="13" fill="#dc2626" />
+          <rect x="51" y="42" width="4" height="13" fill="#dc2626" />
         </svg>
       );
     case 'copo':
       return (
         <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
-          <circle cx="32" cy="32" r="29" fill="#0c4a6e" stroke="#06b6d4" strokeWidth="3" />
-          <path d="M16 56 C16 42, 46 42, 46 56" fill="#0ea5e9" />
-          <circle cx="28" cy="28" r="11" fill="#f1c27d" />
-          <ellipse cx="24" cy="33" rx="5" ry="2.2" fill="#d1d5db" />
-          <ellipse cx="32" cy="33" rx="5" ry="2.2" fill="#d1d5db" />
-          <circle cx="24" cy="27" r="2" fill="#1f2937" />
-          <circle cx="32" cy="27" r="2" fill="#1f2937" />
-          <rect x="41" y="29" width="12" height="16" rx="2" fill="#f59e0b" stroke="#78350f" strokeWidth="1.5" />
-          <circle cx="47" cy="28" r="7" fill="#ffffff" />
+          <rect x="2" y="2" width="60" height="60" rx="12" fill="#5c280c" stroke="#fbbf24" strokeWidth="3" />
+          <path d="M14 58 C14 42, 46 42, 46 58" fill="#166534" stroke="#052e16" strokeWidth="2" />
+          <circle cx="29" cy="29" r="12" fill="#f1c27d" stroke="#78350f" strokeWidth="1.8" />
+          <path d="M15 22 Q29 10 43 22 Z" fill="#b45309" stroke="#78350f" strokeWidth="1.5" />
+          <rect x="13" y="20" width="32" height="4" rx="2" fill="#d97706" />
+          <ellipse cx="25" cy="34" rx="6" ry="2.8" fill="#e5e7eb" />
+          <ellipse cx="33" cy="34" rx="6" ry="2.8" fill="#e5e7eb" />
+          <circle cx="25" cy="28" r="2" fill="#1f2937" />
+          <circle cx="33" cy="28" r="2" fill="#1f2937" />
+          {/* Green Bottle + Frothy Mug */}
+          <rect x="6" y="27" width="7" height="20" rx="2.5" fill="#16a34a" stroke="#052e16" strokeWidth="1.5" />
+          <rect x="43" y="30" width="13" height="18" rx="3" fill="#f59e0b" stroke="#78350f" strokeWidth="2" />
+          <circle cx="49" cy="28" r="7.5" fill="#ffffff" stroke="#e2e8f0" strokeWidth="1.2" />
         </svg>
       );
   }

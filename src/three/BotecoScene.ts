@@ -68,6 +68,10 @@ export class BotecoScene {
   private hemiLight!: THREE.HemisphereLight;
   private dirLight!: THREE.DirectionalLight;
   private barWarmLight!: THREE.PointLight;
+  private patioFillLight!: THREE.PointLight;
+  private gateWarmLight!: THREE.PointLight;
+  private sidewalkBounceLight!: THREE.PointLight;
+  private warmLightFactor = 1.0;
   private envRenderTarget: THREE.WebGLRenderTarget | null = null;
   private onThunder?: () => void;
 
@@ -214,14 +218,19 @@ export class BotecoScene {
     this.scene.add(this.barWarmLight);
 
     // Warm string-light patio spill
-    const patioFill = new THREE.PointLight(0xffb86c, 5.6, 28);
-    patioFill.position.set(-1.5, 5.2, -3.5);
-    this.scene.add(patioFill);
+    this.patioFillLight = new THREE.PointLight(0xffb86c, 5.6, 28);
+    this.patioFillLight.position.set(-1.5, 5.2, -3.5);
+    this.scene.add(this.patioFillLight);
 
     // Warm entrance gate lantern on the right
-    const gateWarmLight = new THREE.PointLight(0xffb74d, 5.4, 14);
-    gateWarmLight.position.set(9.2, 3.3, 0);
-    this.scene.add(gateWarmLight);
+    this.gateWarmLight = new THREE.PointLight(0xffb74d, 5.4, 14);
+    this.gateWarmLight.position.set(9.2, 3.3, 0);
+    this.scene.add(this.gateWarmLight);
+
+    // Subtle warm bounce on foreground sidewalk & tables
+    this.sidewalkBounceLight = new THREE.PointLight(0xf59e0b, 2.8, 15);
+    this.sidewalkBounceLight.position.set(1.2, 2.2, 5.2);
+    this.scene.add(this.sidewalkBounceLight);
 
   }
 
@@ -618,7 +627,10 @@ export class BotecoScene {
     }
 
     // String lights, churrasqueira fire/embers/smoke, swaying plants, TV soccer & Brazilian flag
-    this.barWarmLight.intensity = 7.4 + Math.sin(this.elapsed * 7.5) * 0.4;
+    this.barWarmLight.intensity = (8.2 + Math.sin(this.elapsed * 7.5) * 0.45) * this.warmLightFactor;
+    this.patioFillLight.intensity = 5.4 * this.warmLightFactor;
+    this.gateWarmLight.intensity = (5.2 + Math.sin(this.elapsed * 5.2) * 0.25) * this.warmLightFactor;
+    this.sidewalkBounceLight.intensity = 2.7 * this.warmLightFactor;
     this.mapHandles.churrasqueiraGlow.intensity = 4.6 + Math.sin(this.elapsed * 13) * 0.9;
     this.mapHandles.flameMeshes.forEach((flame, idx) => {
       flame.scale.y = 0.85 + Math.sin(this.elapsed * 16 + idx * 1.4) * 0.3;
@@ -645,7 +657,8 @@ export class BotecoScene {
     });
     this.mapHandles.stringLights.forEach((bulb, idx) => {
       const mat = bulb.material as THREE.MeshStandardMaterial;
-      mat.emissiveIntensity = 1.55 + Math.sin(this.elapsed * 3.0 + idx * 0.6) * 0.3;
+      mat.emissiveIntensity =
+        (1.45 + Math.sin(this.elapsed * 3.0 + idx * 0.6) * 0.3) * this.warmLightFactor;
     });
     this.mapHandles.flagMesh.rotation.y = Math.sin(this.elapsed * 2.4) * 0.06;
     this.mapHandles.progress.update(
@@ -677,14 +690,15 @@ export class BotecoScene {
 
     if (phase !== 'paused') {
       this.effects.update(dt);
-      this.weatherSystem.update(
+      this.warmLightFactor = this.weatherSystem.update(
         dt,
         phase === 'menu' ? 'noite' : this.engine.weather,
         this.scene,
         this.hemiLight,
         this.dirLight,
         this.mapHandles.paverMats,
-        this.onThunder
+        this.onThunder,
+        this.elapsed
       );
     }
 

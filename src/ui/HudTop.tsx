@@ -289,6 +289,21 @@ export const HudTop: React.FC<HudTopProps> = ({
         </button>
       </div>
       <BossHealth hud={hud} />
+      {hud.waveState === 'prep' && hud.phase === 'playing' && !hud.bossActive && (
+        <button
+          type="button"
+          className="hud-prep-banner wood-plaque-rivets"
+          onClick={onStartWave}
+          title="Clique para chamar a onda agora"
+        >
+          <span className="prep-mug" aria-hidden="true">🍺</span>
+          <span className="prep-label">
+            A PRÓXIMA ONDA ESTÁ PRONTA · <strong>ONDA {hud.turnWave}/5</strong>
+          </span>
+          <span className="prep-cta">INICIAR ▶</span>
+          <span className="prep-mug" aria-hidden="true">🍺</span>
+        </button>
+      )}
     </header>
   );
 };

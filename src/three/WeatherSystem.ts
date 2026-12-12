@@ -145,10 +145,27 @@ export class WeatherSystem {
     hemi: THREE.HemisphereLight,
     dirLight: THREE.DirectionalLight,
     paverMats: THREE.MeshStandardMaterial[],
-    onThunder?: () => void
-  ): void {
+    onThunder?: () => void,
+    gameTime = 0
+  ): number {
     const preset = PRESETS[weather];
     const blend = Math.min(1, dt * 1.8);
+
+    // Dynamic sun/moon celestial arc tied to elapsed game time
+    const arcAngle = gameTime * 0.042;
+    const sunX = Math.cos(arcAngle) * 14.5;
+    const sunY = 16.5 + Math.sin(arcAngle * 0.7) * 5.0;
+    const sunZ = 10.5 + Math.sin(arcAngle) * 3.5;
+    dirLight.position.lerp(new THREE.Vector3(sunX, sunY, sunZ), blend * 0.7);
+
+    // Subtle golden-hour / dusk tint modulation over time
+    const duskWave = Math.sin(arcAngle) * 0.5 + 0.5;
+    const dynamicDirColor = preset.dirColor.clone();
+    if (weather === 'sol') {
+      dynamicDirColor.lerp(new THREE.Color(0xffb76b), duskWave * 0.35);
+    } else if (weather === 'noite') {
+      dynamicDirColor.lerp(new THREE.Color(0xffca80), duskWave * 0.22);
+    }
 
     if (scene.background instanceof THREE.Color) {
       scene.background.lerp(preset.skyColor, blend);
@@ -174,8 +191,9 @@ export class WeatherSystem {
       this.lightningFlash = Math.max(0, this.lightningFlash - dt * 3.8);
     }
 
-    dirLight.color.lerp(preset.dirColor, blend);
-    const targetDirIntensity = preset.dirIntensity + this.lightningFlash * 1.9;
+    dirLight.color.lerp(dynamicDirColor, blend);
+    const targetDirIntensity =
+      preset.dirIntensity * (0.92 + duskWave * 0.14) + this.lightningFlash * 1.9;
     dirLight.intensity += (targetDirIntensity - dirLight.intensity) * Math.min(1, dt * 12);
 
     for (const m of paverMats) {
@@ -186,11 +204,21 @@ export class WeatherSystem {
       weather === 'sol'
         ? 0.85
         : weather === 'chuva'
-        ? 0.74
+        ? 0.76
         : weather === 'tempestade'
-        ? 0.62 + this.lightningFlash * 0.55
-        : 0.52;
+        ? 0.64 + this.lightningFlash * 0.55
+        : 0.56;
     scene.environmentIntensity += (targetEnvIntensity - scene.environmentIntensity) * blend;
+
+    // Practical boteco lights glow brightest at night/storm/dusk and soften during bright sun
+    const warmSpillFactor =
+      weather === 'sol'
+        ? 0.42 + duskWave * 0.35
+        : weather === 'chuva'
+        ? 1.05
+        : weather === 'tempestade'
+        ? 1.15
+        : 0.95 + duskWave * 0.15;
 
     // Rain update
     this.rainMat.opacity += (preset.rainOpacity - this.rainMat.opacity) * blend;
@@ -241,6 +269,8 @@ export class WeatherSystem {
       }
       (this.sunPoints.geometry.attributes.position as THREE.BufferAttribute).needsUpdate = true;
     }
+
+    return warmSpillFactor;
   }
 
   public dispose(): void {

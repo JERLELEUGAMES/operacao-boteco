@@ -85,12 +85,22 @@ export const EndScreen: React.FC<EndScreenProps> = ({
 
         <div className="end-actions">
           {onNextTurn && (
-            <button type="button" className="btn btn-primary btn-lg" onClick={onNextTurn}>
-              Próximo turno
+            <button type="button" className="btn btn-wood-green btn-lg" onClick={onNextTurn}>
+              ▶ PRÓXIMO TURNO (CONTINUAR)
             </button>
           )}
-          <button type="button" className={`btn ${onNextTurn ? 'btn-secondary' : 'btn-primary btn-lg'}`} onClick={onPlayAgain}>
-            {isVictory ? 'Rejogar turno' : 'Tentar turno novamente'}
+          <button
+            type="button"
+            className={`btn ${
+              isVictory
+                ? onNextTurn
+                  ? 'btn-secondary'
+                  : 'btn-wood-green btn-lg'
+                : 'btn-wood-red btn-lg'
+            }`}
+            onClick={onPlayAgain}
+          >
+            {isVictory ? '↻ REJOGAR TURNO' : '🔄 TENTAR NOVAMENTE'}
           </button>
           <button type="button" className="btn btn-secondary" onClick={onBackToMenu}>
             🏠 VOLTAR AO MENU
