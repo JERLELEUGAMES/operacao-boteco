@@ -520,8 +520,26 @@ export class CombatSystem {
         enemy.blockedByHelperId = null;
         enemy.state = 'walking';
         enemy.attackCooldown = Math.min(enemy.attackCooldown, 0.25);
+        const prevX = enemy.x;
         const speedMult = enemy.slowTimer > 0 ? Math.max(0.2, 1 - enemy.slowPercent / 100) : 1;
         enemy.x -= enemy.speed * speedMult * dt;
+
+        // Prevent trailing enemies in the same lane from overtaking / passing through a leading enemy
+        for (const other of ctx.enemies) {
+          if (other === enemy || other.state === 'dying' || other.row !== enemy.row) continue;
+          const minGap =
+            enemy.type === 'mecanico' ||
+            other.type === 'mecanico' ||
+            enemy.type === 'chefe' ||
+            other.type === 'chefe'
+              ? 0.55
+              : 0.24;
+          const minAllowedX = other.x + minGap;
+          if (prevX >= minAllowedX - 0.01 && enemy.x < minAllowedX) {
+            enemy.x = Math.min(ENEMY_SPAWN_X + 0.35, minAllowedX);
+          }
+        }
+
         if (ctx.junction) crossJunction(enemy);
 
         if (enemy.x <= BOTECO_LINE_X) {

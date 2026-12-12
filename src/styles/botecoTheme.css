@@ -252,3 +252,205 @@
     height: 38px;
   }
 }
+
+/* ================= INTRO CUTSCENE CINEMATOGRÁFICA ================= */
+.cutscene-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  pointer-events: auto;
+  overflow: hidden;
+}
+
+.cutscene-black-fade {
+  position: absolute;
+  inset: 0;
+  background: #000;
+  z-index: 65;
+  pointer-events: none;
+}
+
+.cutscene-letterbox-top,
+.cutscene-letterbox-bottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 44px;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.88), rgba(0, 0, 0, 0));
+  pointer-events: none;
+}
+
+.cutscene-letterbox-top {
+  top: 0;
+}
+
+.cutscene-letterbox-bottom {
+  bottom: 0;
+  background: linear-gradient(0deg, rgba(0, 0, 0, 0.92), rgba(0, 0, 0, 0));
+  height: 76px;
+}
+
+.cutscene-skip-btn {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  z-index: 68;
+  padding: 9px 16px;
+  border-radius: 10px;
+  border: 2px solid #f59e0b;
+  background: linear-gradient(180deg, #743714, #3d1806);
+  color: #fde047;
+  font-weight: 900;
+  font-size: 0.85rem;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65);
+}
+
+.cutscene-skip-btn:hover {
+  background: linear-gradient(180deg, #92471c, #5a270b);
+  border-color: #fef08a;
+}
+
+.cutscene-title-card {
+  position: absolute;
+  top: 22%;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  z-index: 66;
+  pointer-events: none;
+  padding: 14px 28px;
+  border-radius: 16px;
+  background: rgba(24, 10, 3, 0.82);
+  border: 2px solid #f59e0b;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.75);
+}
+
+.cutscene-title-kicker {
+  font-size: 0.78rem;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  color: #fed7aa;
+}
+
+.cutscene-title-main {
+  margin: 4px 0 0;
+  font-size: clamp(1.5rem, 3.6vw, 2.3rem);
+  font-weight: 900;
+  color: #fde047;
+  text-shadow: 0 4px 0 #451a03, 0 8px 20px rgba(0, 0, 0, 0.8);
+}
+
+.cutscene-phone-popup {
+  position: absolute;
+  top: 16%;
+  right: 5%;
+  width: min(320px, 88vw);
+  background: #0f172a;
+  border: 3px solid #38bdf8;
+  border-radius: 18px;
+  padding: 12px 14px;
+  z-index: 64;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.8);
+}
+
+.cutscene-phone-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.78rem;
+  font-weight: 900;
+  color: #fef08a;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.25);
+  padding-bottom: 6px;
+  margin-bottom: 8px;
+}
+
+.cutscene-phone-badge {
+  font-size: 0.68rem;
+  color: #4ade80;
+}
+
+.cutscene-phone-msgs {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cutscene-phone-bubble {
+  background: #1e293b;
+  color: #f8fafc;
+  padding: 6px 10px;
+  border-radius: 10px;
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.cutscene-phone-bubble.urgent {
+  background: #991b1b;
+  color: #fef08a;
+  border: 1px solid #facc15;
+}
+
+.cutscene-callout {
+  position: absolute;
+  top: 42%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  z-index: 64;
+  pointer-events: none;
+  padding: 16px 28px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, rgba(116, 55, 20, 0.94), rgba(54, 22, 5, 0.94));
+  border: 3px solid #fbbf24;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8);
+}
+
+.cutscene-callout-title {
+  font-size: clamp(1.25rem, 3vw, 1.9rem);
+  font-weight: 900;
+  color: #fde047;
+  text-shadow: 0 3px 0 #2b0f03;
+}
+
+.cutscene-callout-sub {
+  margin-top: 4px;
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: #ffedd5;
+}
+
+.cutscene-subtitle-wrap {
+  position: absolute;
+  left: 50%;
+  bottom: 26px;
+  transform: translateX(-50%);
+  width: min(860px, 92vw);
+  text-align: center;
+  z-index: 66;
+  pointer-events: none;
+}
+
+.cutscene-subtitle-text {
+  display: inline-block;
+  padding: 8px 18px;
+  border-radius: 12px;
+  background: rgba(12, 6, 2, 0.78);
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  color: #ffffff;
+  font-size: clamp(1.05rem, 2.3vw, 1.48rem);
+  font-weight: 900;
+  line-height: 1.3;
+  text-shadow:
+    -2px -2px 0 #000,
+    2px -2px 0 #000,
+    -2px 2px 0 #000,
+    2px 2px 0 #000,
+    0 3px 8px rgba(0, 0, 0, 0.95);
+}
+
+.cutscene-sub-highlight {
+  color: #fde047;
+}

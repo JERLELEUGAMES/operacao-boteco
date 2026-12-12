@@ -32,8 +32,10 @@ import { buildCoolerProps } from './CoolerProps';
 import { buildPetiscos } from './Petiscos';
 import { EffectsManager } from './EffectsManager';
 import { preloadEsposaModel } from './EsposaModel';
+import { IntroCutsceneDirector, type CutsceneUiState } from './IntroCutscene';
 import { buildLaneMarkers } from './LaneMarkers';
 import { preloadMecanicoModel } from './MecanicoModel';
+import { preloadOwnerModel } from './OwnerModel';
 import { JUNCTION_WAVE, visualRow } from '../game/Junction';
 import { createArmorMarker, createRoutePaint } from './RoutePaint';
 import { buildBotecoMap, type BotecoMapHandles } from './MapBuilder';
@@ -56,6 +58,7 @@ export class BotecoScene {
   private camera: THREE.PerspectiveCamera;
   private mapHandles: BotecoMapHandles;
   private effects = new EffectsManager();
+  private cutscene = new IntroCutsceneDirector();
   private weatherSystem = new WeatherSystem();
   private coolerProps = buildCoolerProps();
   private laneMarkers = buildLaneMarkers();
@@ -154,11 +157,15 @@ export class BotecoScene {
     void preloadMecanicoModel().catch(() => {
       // Keep the placeholder available while the model cannot be loaded.
     });
+    void preloadOwnerModel().catch(() => {
+      // Keep the placeholder available while the model cannot be loaded.
+    });
 
     this.setupLights();
     this.mapHandles = buildBotecoMap();
     this.scene.add(this.mapHandles.root);
     this.scene.add(this.effects.root);
+    this.scene.add(this.cutscene.root);
     this.scene.add(this.weatherSystem.root);
     this.scene.add(this.coolerProps.root, this.laneMarkers.root, this.sidewalkProps.root);
     this.scene.add(this.routePaint.mesh, this.caramelo.root);
@@ -531,6 +538,33 @@ export class BotecoScene {
     return node?.userData.entityId ?? null;
   }
 
+  public startIntroCutscene(muted: boolean, volume: number, onComplete: () => void): void {
+    this.resetCameraView();
+    const gameplayPos = this.camera.position.clone();
+    const gameplayLook = this.orbitTarget.clone();
+    this.cutscene.start(gameplayPos, gameplayLook, muted, volume, () => {
+      this.mapHandles.ownerRig.root.visible = true;
+      this.resetCameraView();
+      onComplete();
+    });
+  }
+
+  public skipIntroCutscene(): void {
+    this.cutscene.skip();
+  }
+
+  public setCutsceneAudio(muted: boolean, volume: number): void {
+    this.cutscene.setAudioSettings(muted, volume);
+  }
+
+  public isIntroCutsceneActive(): boolean {
+    return this.cutscene.active;
+  }
+
+  public getCutsceneUiState(): CutsceneUiState {
+    return this.cutscene.getUiState();
+  }
+
   public handleGameEvent(event: GameEventPayload): void {
     this.effects.handleGameEvent(event);
   }
@@ -555,26 +589,33 @@ export class BotecoScene {
     this.elapsed += dt;
     const phase = this.engine.phase;
 
-    // 360-degree Smooth Camera Orbit + Main Menu Showcase
-    if (phase === 'menu') {
-      this.menuShowcaseGroup.visible = true;
-      this.targetAzimuth = this.defaultAzimuth + Math.sin(this.elapsed * 0.4) * 0.12;
-      this.menuWaiters.forEach((rig, idx) => {
-        rig.body.position.y = Math.sin(this.elapsed * 2.8 + idx) * 0.035;
-        rig.body.rotation.z = Math.sin(this.elapsed * 1.9 + idx) * 0.045;
-      });
-    } else {
+    // 360-degree Smooth Camera Orbit + Main Menu Showcase (or Intro Cutscene)
+    if (this.cutscene.active) {
       this.menuShowcaseGroup.visible = false;
-      if (this.autoOrbit360) {
-        this.targetAzimuth += dt * 0.65;
+      this.mapHandles.ownerRig.root.visible = false;
+      this.cutscene.update(dt, this.camera);
+    } else {
+      this.mapHandles.ownerRig.root.visible = true;
+      if (phase === 'menu') {
+        this.menuShowcaseGroup.visible = true;
+        this.targetAzimuth = this.defaultAzimuth + Math.sin(this.elapsed * 0.4) * 0.12;
+        this.menuWaiters.forEach((rig, idx) => {
+          rig.body.position.y = Math.sin(this.elapsed * 2.8 + idx) * 0.035;
+          rig.body.rotation.z = Math.sin(this.elapsed * 1.9 + idx) * 0.045;
+        });
+      } else {
+        this.menuShowcaseGroup.visible = false;
+        if (this.autoOrbit360) {
+          this.targetAzimuth += dt * 0.65;
+        }
       }
-    }
 
-    const damp = Math.min(1, dt * 10);
-    this.azimuth += (this.targetAzimuth - this.azimuth) * damp;
-    this.polar += (this.targetPolar - this.polar) * damp;
-    this.distance += (this.targetDistance - this.distance) * damp;
-    this.applyCameraSpherical();
+      const damp = Math.min(1, dt * 10);
+      this.azimuth += (this.targetAzimuth - this.azimuth) * damp;
+      this.polar += (this.targetPolar - this.polar) * damp;
+      this.distance += (this.targetDistance - this.distance) * damp;
+      this.applyCameraSpherical();
+    }
 
     // String lights, churrasqueira fire/embers/smoke, swaying plants, TV soccer & Brazilian flag
     this.barWarmLight.intensity = 7.4 + Math.sin(this.elapsed * 7.5) * 0.4;
@@ -827,7 +868,7 @@ export class BotecoScene {
     for (const enemy of this.engine.enemies) {
       let rig = this.enemyRigs.get(enemy.id);
       if (!rig) {
-        rig = createEnemyModel(enemy.type);
+        rig = createEnemyModel(enemy.type, enemy.bossName);
         rig.root.userData.entityId = enemy.id;
         this.scene.add(rig.root);
         this.enemyRigs.set(enemy.id, rig);
@@ -964,6 +1005,7 @@ export class BotecoScene {
     this.routePaint.texture.dispose();
     for (const marker of this.armorMarkers.values()) marker.dispose();
     this.effects.clear();
+    this.cutscene.dispose();
     this.composer?.passes.forEach((pass) => pass.dispose());
     this.composer?.dispose();
     this.mapHandles.progress.dispose();

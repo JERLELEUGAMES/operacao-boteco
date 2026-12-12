@@ -169,6 +169,12 @@ export function updateEnemyAnimation(
   dt: number,
   cameraQuaternion: THREE.Quaternion
 ): void {
+  if (rig.nameTag) {
+    rig.nameTag.visible = entity.state !== 'dying';
+  }
+  if (rig.nameTag) {
+    rig.nameTag.visible = entity.state !== 'dying';
+  }
   if (rig.hpBarBg && rig.hpBarFill) {
     const showHp =
       entity.state !== 'dying' &&
@@ -388,6 +394,38 @@ export function updateOwnerAnimation(
   hasAlert: boolean,
   time: number
 ): void {
+  if (rig.ownerUniforms && rig.hipPivot) {
+    const u = rig.ownerUniforms;
+    u.uIdlePhase.value = time;
+    u.uWipePhase.value = time * 4.5;
+    if (phase === 'victory' || phase === 'victory_anim') {
+      rig.hipPivot.position.y = Math.abs(Math.sin(time * 9)) * 0.28;
+      u.uCheerAmount.value = 1;
+      u.uShockAmount.value = 0;
+      u.uWipeAmp.value = 0;
+      return;
+    }
+    if (phase === 'defeat') {
+      rig.hipPivot.position.y = -0.1;
+      u.uCheerAmount.value = 0;
+      u.uShockAmount.value = 0.4;
+      u.uWipeAmp.value = 0;
+      return;
+    }
+    if (hasAlert) {
+      rig.hipPivot.position.y = Math.abs(Math.sin(time * 14)) * 0.12;
+      u.uShockAmount.value = 1;
+      u.uCheerAmount.value = 0;
+      u.uWipeAmp.value = 0;
+      return;
+    }
+    rig.hipPivot.position.y = Math.sin(time * 2.4) * 0.02;
+    u.uShockAmount.value = 0;
+    u.uCheerAmount.value = 0;
+    u.uWipeAmp.value = 0.75;
+    return;
+  }
+
   if (phase === 'victory' || phase === 'victory_anim') {
     rig.body.position.y = Math.abs(Math.sin(time * 9)) * 0.32;
     rig.leftArm.rotation.x = -2.4;

@@ -9,9 +9,11 @@ import { GameEngine } from './game/GameEngine';
 import type { SidewalkKind } from './game/Sidewalk';
 import type { HudSnapshot } from './game/types';
 import { BotecoScene } from './three/BotecoScene';
+import type { CutsceneUiState } from './three/IntroCutscene';
 import { BossOverlay } from './ui/BossOverlay';
 import { CampaignModal } from './ui/CampaignModal';
 import { CoolerPanel } from './ui/CoolerPanel';
+import { CutsceneOverlay } from './ui/CutsceneOverlay';
 import { EndScreen } from './ui/EndScreen';
 import { HelperBar } from './ui/HelperBar';
 import { HowToPlayModal } from './ui/HowToPlayModal';
@@ -65,6 +67,7 @@ export const App: React.FC = () => {
   const [showSidewalk, setShowSidewalk] = useState(false);
   const [jukeboxOrigin, setJukeboxOrigin] = useState<'playing' | 'paused' | null>(null);
   const [webglError, setWebglError] = useState<string | null>(null);
+  const [cutsceneUi, setCutsceneUi] = useState<CutsceneUiState | null>(null);
   const [preferences] = useState(() => readPreferences(soundRef.current!.getSettings()));
   const [tutorialEnabled, setTutorialEnabled] = useState(preferences.tutorialEnabled);
   const [tutorialDismissed, setTutorialDismissed] = useState(false);
@@ -179,6 +182,9 @@ export const App: React.FC = () => {
         const snap = engine.getSnapshot();
         setHud(snap);
         setAutoOrbit(botecoScene.isAutoOrbiting());
+        setCutsceneUi(
+          botecoScene.isIntroCutsceneActive() ? botecoScene.getCutsceneUiState() : null
+        );
 
         if (snap.selectedHelperData) {
           const pt = botecoScene.projectToScreen(
@@ -228,6 +234,7 @@ export const App: React.FC = () => {
   // Keyboard shortcuts (1-6 cards, Esc deselect/pause, P pause)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (sceneRef.current?.isIntroCutsceneActive()) return;
       const engine = engineRef.current!;
       if (showCooler || showSidewalk || showSettings || jukeboxOrigin || engine.taskSystem.activeTask?.isOpen || e.repeat
         || (e.target instanceof HTMLElement && /INPUT|SELECT|TEXTAREA/.test(e.target.tagName))) return;
@@ -299,7 +306,7 @@ export const App: React.FC = () => {
     if (engine.finishTask(id, won)) setHud(engine.getSnapshot());
   }, []);
 
-  const enterMatch = () => {
+  const enterMatch = (playCutscene = false) => {
     soundRef.current?.unlock();
     soundRef.current?.playClick();
     soundRef.current?.startMusic();
@@ -308,6 +315,25 @@ export const App: React.FC = () => {
     setShowCampaign(false);
     setShowCooler(false);
     setTutorialDismissed(false);
+
+    if (playCutscene && sceneRef.current) {
+      const engine = engineRef.current!;
+      engine.setPaused(true);
+      const audio = soundRef.current?.getSettings();
+      sceneRef.current.startIntroCutscene(
+        audio?.muted ?? false,
+        audio?.masterVolume ?? 0.8,
+        () => {
+          engineRef.current!.setPaused(false);
+          setCutsceneUi(null);
+          syncHudNow();
+        }
+      );
+      setCutsceneUi(sceneRef.current.getCutsceneUiState());
+    } else {
+      setCutsceneUi(null);
+    }
+
     syncHudNow();
   };
 
@@ -327,7 +353,7 @@ export const App: React.FC = () => {
     engine.trincaUnlocked ||= latest.trincaUnlocked === true;
     const previousRun = activeRun.current;
     activeRun.current = { id: createRunId(), replace: true };
-    if (engine.startNewGame(turnIndex, freeLoadout, sidewalk)) enterMatch();
+    if (engine.startNewGame(turnIndex, freeLoadout, sidewalk)) enterMatch(true);
     else activeRun.current = previousRun;
   };
 
@@ -349,6 +375,8 @@ export const App: React.FC = () => {
   const handleBackToMenu = () => {
     soundRef.current?.playClick();
     soundRef.current?.playMenuMusic();
+    sceneRef.current?.skipIntroCutscene();
+    setCutsceneUi(null);
     sceneRef.current?.clearTransientEffects();
     engineRef.current!.returnToMenu();
     setShowCooler(false);
@@ -477,7 +505,17 @@ export const App: React.FC = () => {
         />
       )}
 
-      {!webglError && inMatch && (
+      {!webglError && cutsceneUi?.active && (
+        <CutsceneOverlay
+          state={cutsceneUi}
+          onSkip={() => {
+            soundRef.current?.playClick();
+            sceneRef.current?.skipIntroCutscene();
+          }}
+        />
+      )}
+
+      {!webglError && inMatch && !cutsceneUi?.active && (
         <>
           <HudTop
             hud={hud}

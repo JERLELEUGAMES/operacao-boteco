@@ -551,4 +551,17 @@ describe('Caixa térmica', () => {
     expect(engine.coolerDefense?.crateHp).toBe(0);
     expect(blocked.x).toBeLessThan(COOLER_BARRICADE_X);
   });
+
+  it('prevents faster enemies from passing through slower enemies in the same lane', () => {
+    const engine = new GameEngine();
+    engine.startNewGame();
+
+    const frontSlow = engine.spawnEnemy('sogra', 2);
+    frontSlow.x = 6.0;
+    const backFast = engine.spawnEnemy('amante', 2);
+    backFast.x = 7.0;
+
+    stepEngine(engine, 4.0);
+    expect(backFast.x).toBeGreaterThanOrEqual(frontSlow.x + 0.22);
+  });
 });

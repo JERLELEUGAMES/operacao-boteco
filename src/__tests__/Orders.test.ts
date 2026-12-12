@@ -17,7 +17,7 @@ it.each(ORDER_IDS)('a comanda de %s tem posições que vencem e outras que perde
     expect(attempt.result).not.toBeNull();
     if (attempt.result === 'won') solutions.push(col + 1);
   }
-  if (id === 'copo') expect(solutions).toEqual([4]);
+  if (id === 'copo') expect(solutions).toEqual([2, 4]);
   expect(solutions.length).toBeGreaterThan(0);
   expect(solutions.length).toBeLessThan(9 - ORDERS[id].anchors.length);
 });

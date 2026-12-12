@@ -12,6 +12,11 @@ import {
   createMecanicoUniforms,
   type MecanicoRigUniforms,
 } from './MecanicoModel';
+import {
+  attachOwnerGlbToRig,
+  createOwnerUniforms,
+  type OwnerRigUniforms,
+} from './OwnerModel';
 
 export interface CharacterRig {
   root: THREE.Group;
@@ -19,6 +24,8 @@ export interface CharacterRig {
   hipPivot?: THREE.Group;
   esposaUniforms?: EsposaRigUniforms;
   mecanicoUniforms?: MecanicoRigUniforms;
+  ownerUniforms?: OwnerRigUniforms;
+  nameTag?: THREE.Sprite;
   head: THREE.Group;
   leftArm: THREE.Group;
   rightArm: THREE.Group;
@@ -253,6 +260,50 @@ function attachHpBar(rig: CharacterRig, yOffset: number, width = 0.92): void {
 
   rig.hpBarBg = bg;
   rig.hpBarFill = fill;
+}
+
+const nameTagTextureCache = new Map<string, THREE.CanvasTexture>();
+
+function attachNameTag(rig: CharacterRig, label: string, yOffset: number): void {
+  let tex = nameTagTextureCache.get(label);
+  if (!tex) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 256;
+    canvas.height = 52;
+    const ctx = canvas.getContext('2d')!;
+
+    ctx.fillStyle = 'rgba(42, 17, 5, 0.9)';
+    ctx.beginPath();
+    ctx.roundRect(6, 6, 244, 40, 12);
+    ctx.fill();
+
+    ctx.strokeStyle = '#f59e0b';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    ctx.fillStyle = '#fef3c7';
+    ctx.font = 'bold 21px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, 128, 27, 224);
+
+    tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    nameTagTextureCache.set(label, tex);
+  }
+
+  const mat = new THREE.SpriteMaterial({
+    map: tex,
+    transparent: true,
+    depthTest: false,
+    toneMapped: false,
+  });
+  const sprite = new THREE.Sprite(mat);
+  sprite.position.set(0, yOffset, 0);
+  sprite.scale.set(1.42, 0.3, 1);
+  sprite.userData.sharedTextures = true;
+  rig.nameTag = sprite;
+  rig.root.add(sprite);
 }
 
 function createLevelBadge(): THREE.Group {
@@ -880,10 +931,11 @@ function addNeighborDetails(rig: CharacterRig, type: NeighborType): void {
   }
 }
 
-export function createEnemyModel(type: EnemyType): CharacterRig {
+export function createEnemyModel(type: EnemyType, nameOverride?: string): CharacterRig {
   const root = new THREE.Group();
   const body = new THREE.Group();
   root.add(body);
+  const label = nameOverride ?? ENEMIES_CONFIG[type].name;
 
   const rig: CharacterRig = {
     root,
@@ -925,6 +977,7 @@ export function createEnemyModel(type: EnemyType): CharacterRig {
     });
 
     attachHpBar(rig, 2.05, 0.85);
+    attachNameTag(rig, label, 2.32);
     return rig;
   }
 
@@ -956,6 +1009,7 @@ export function createEnemyModel(type: EnemyType): CharacterRig {
     });
 
     attachHpBar(rig, 1.72, 0.95);
+    attachNameTag(rig, label, 1.98);
     return rig;
   }
 
@@ -1113,6 +1167,7 @@ export function createEnemyModel(type: EnemyType): CharacterRig {
   body.scale.setScalar(scale);
 
   attachHpBar(rig, type === 'chefe' ? 2.65 : 1.85, type === 'chefe' ? 1.45 : 0.85);
+  attachNameTag(rig, label, type === 'chefe' ? 2.94 : 2.12);
   return rig;
 }
 
@@ -1121,9 +1176,22 @@ export function createOwnerModel(): CharacterRig {
   const body = new THREE.Group();
   root.add(body);
 
+  const hipPivot = new THREE.Group();
+  body.add(hipPivot);
+
+  const glbHost = new THREE.Group();
+  hipPivot.add(glbHost);
+
+  const placeholder = new THREE.Group();
+  hipPivot.add(placeholder);
+
+  const uniforms = createOwnerUniforms();
+
   const rig: CharacterRig = {
     root,
     body,
+    hipPivot,
+    ownerUniforms: uniforms,
     head: new THREE.Group(),
     leftArm: new THREE.Group(),
     rightArm: new THREE.Group(),
@@ -1145,7 +1213,7 @@ export function createOwnerModel(): CharacterRig {
     0x0ea5e9
   );
   torso.position.y = 0.72;
-  body.add(torso);
+  placeholder.add(torso);
 
   const apron = registerFlashMesh(
     rig,
@@ -1156,17 +1224,21 @@ export function createOwnerModel(): CharacterRig {
     0xfef3c7
   );
   apron.position.y = 0.65;
-  body.add(apron);
+  placeholder.add(apron);
 
   rig.leftArm = createLimb(0x0ea5e9, 0.075, 0.28, 0xf1c27d, rig);
   rig.leftArm.position.set(-0.32, 0.94, 0);
   rig.rightArm = createLimb(0x0ea5e9, 0.075, 0.28, 0xf1c27d, rig);
   rig.rightArm.position.set(0.32, 0.94, 0);
-  body.add(rig.leftArm, rig.rightArm);
+  placeholder.add(rig.leftArm, rig.rightArm);
 
   rig.head = buildHead(0xf1c27d, createFaceTexture('owner', '#f1c27d'), 0x6b7280, rig, 'none');
   rig.head.position.set(0, 1.24, 0);
-  body.add(rig.head);
+  placeholder.add(rig.head);
+
+  attachOwnerGlbToRig(glbHost, placeholder, uniforms, (mesh) => {
+    rig.flashMeshes.push(mesh);
+  });
 
   return rig;
 }
