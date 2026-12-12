@@ -37,8 +37,9 @@ import {
   type SidewalkKind, type SidewalkSetup,
 } from './Sidewalk';
 import { CoolerSystem, type CoolerLoad } from './CoolerSystem';
-import { createSupport, useSupport, type SupportAction } from './SupportSystem';
-import { TaskSystem } from './TaskSystem';
+import { armBonus, createSupport, useSupport, type SupportAction } from './SupportSystem';
+import { TaskSystem, taskForWave } from './TaskSystem';
+import { TASK_BONUSES } from '../config/supportConfig';
 import type {
   BannerMessage,
   BeerPuddleEntity,
@@ -235,18 +236,32 @@ export class GameEngine {
 
   public finishTask(taskId: string, won: boolean): boolean {
     const task = this.taskSystem.activeTask;
-    if (this.phase !== 'playing' || !task?.isOpen || task.id !== taskId) return false;
-    this.taskSystem.clear();
-
+    if (this.phase !== 'playing' || !task?.isOpen || task.rewardPending || task.id !== taskId) return false;
     if (won) {
+      task.rewardPending = true;
+    } else {
+      this.taskSystem.clear();
+      const timeout = task.timeRemaining !== null && task.timeRemaining <= 1e-10;
+      const message = timeout ? 'Tempo esgotado na sinuca.' : 'Atividade encerrada. Prepare a próxima onda.';
+      this.setBanner(task.title, message, 'wave', 2.8);
+    }
+    this.emit({ type: 'checkpoint_changed' });
+    return true;
+  }
+
+  public chooseTaskReward(taskId: string, choice: 'fichas' | 'bonus'): boolean {
+    const task = this.taskSystem.activeTask;
+    if (this.phase !== 'playing' || !task?.rewardPending || task.id !== taskId) return false;
+    this.taskSystem.clear();
+    if (choice === 'bonus') {
+      armBonus(this.support, task.type);
+      this.setBanner(task.title, `${TASK_BONUSES[task.type].name} na próxima onda!`, 'clear', 2.8);
+    } else {
       this.gorjetas += TASK_REWARD_FICHAS;
       this.totalGorjetasCollected += TASK_REWARD_FICHAS;
       this.setBanner(task.title, `Você ganhou +${TASK_REWARD_FICHAS} fichas!`, 'clear', 2.8);
-      this.emit({ type: 'task_complete', value: TASK_REWARD_FICHAS });
-    } else {
-      this.setBanner(task.title, 'Atividade encerrada. Prepare a próxima onda.', 'wave', 2.8);
     }
-
+    this.emit({ type: 'task_complete', value: choice === 'fichas' ? TASK_REWARD_FICHAS : 0 });
     this.emit({ type: 'checkpoint_changed' });
     return true;
   }
@@ -569,6 +584,7 @@ export class GameEngine {
     const ws = this.waveSystem;
     if ((this.phase !== 'playing' && this.phase !== 'paused') || ws.waveState !== 'prep') return null;
     const { drawn, delivery } = this.coolerSystem.getSnapshot(ws.queue);
+    const task = this.taskSystem.activeTask;
     return {
       version: 1,
       ...(this.sidewalk && { sidewalk: { ...this.sidewalk } }),
@@ -586,7 +602,8 @@ export class GameEngine {
       queue: ws.queue.map((spawn) => ({ ...spawn })),
       coolerDrawn: [...drawn],
       coolerDelivery: delivery ? { ...delivery } : null,
-      taskAvailable: Boolean(this.taskSystem.activeTask),
+      taskAvailable: Boolean(task && !task.rewardPending),
+      taskReward: task?.rewardPending ? 'pending' : this.support.bonus ? 'bonus' : undefined,
       weather: this.weather,
       weatherTimer: this.weatherTimer,
       idSeq: this.idSeq,
@@ -609,7 +626,10 @@ export class GameEngine {
     this.helpers = value.helpers.map((helper) => ({ ...helper }));
     this.coolerSystem.restore(value.coolerDrawn, value.coolerDelivery);
     if (value.coolerDelivery) this.setCoolerDefense(value.coolerDelivery);
-    if (value.taskAvailable) this.taskSystem.offer(value.waveIndex);
+    if (value.taskReward === 'bonus') armBonus(this.support, taskForWave(value.waveIndex).type);
+    if (value.taskAvailable || value.taskReward === 'pending') {
+      this.taskSystem.offer(value.waveIndex, value.taskReward === 'pending');
+    }
     this.weather = value.weather;
     this.weatherIdx = WEATHER_CYCLE.indexOf(value.weather);
     this.weatherTimer = value.weatherTimer;
@@ -749,7 +769,8 @@ export class GameEngine {
     this.updateTransientUI(dt);
     const task = this.taskSystem.activeTask;
     if (task?.isOpen) {
-      if (this.taskSystem.update(dt)) this.finishTask(task.id, false);
+      const outcome = this.taskSystem.update(dt);
+      if (outcome) this.finishTask(task.id, outcome === 'won');
       return;
     }
 

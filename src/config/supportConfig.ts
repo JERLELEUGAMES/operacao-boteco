@@ -13,3 +13,24 @@ export const POWERS = {
   boostDuration: 6,
   boostRate: 1.5,
 };
+
+export const TASK_BONUSES = {
+  sinuca: {
+    name: 'De tabela',
+    description: 'A primeira Pedra contra uma fila também atinge o segundo adversário com metade do dano base.',
+    action: 'pedra',
+    fraction: 0.5,
+  },
+  futebol: {
+    name: 'Camisa 1',
+    description: 'O Caramelo defende os dois primeiros golpes sem perder vida.',
+    action: 'caramelo',
+    saves: 2,
+  },
+  chope: {
+    name: 'Saideira',
+    description: 'A primeira Rodada acelera as torres por 8 segundos em vez de 6.',
+    action: 'rodada',
+    duration: 8,
+  },
+} as const;

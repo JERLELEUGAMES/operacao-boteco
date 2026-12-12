@@ -89,3 +89,15 @@
 @media (orientation: landscape) and (max-width: 670px) {
   .support-btn :is(svg, img) { display: none; }
 }
+
+.support-btn[data-bonus] { border-color: #ffd16c; box-shadow: inset 0 0 0 1px #ffbe55; }
+.support-btn .dog-saves {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  font-size: 11px;
+  padding: 1px;
+  border-radius: 6px;
+  background: #312412;
+  line-height: 1.15;
+}

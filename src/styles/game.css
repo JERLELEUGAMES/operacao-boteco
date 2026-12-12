@@ -1505,16 +1505,45 @@ body,
   margin-bottom: 8px;
 }
 
+.task-modal .tut-btn { min-height: 34px; }
+
 .task-modal-header h3 {
   margin: 0;
   font-size: 1.16rem;
 }
 
 .task-reward {
-  font-size: 0.78rem;
-  font-weight: 800;
-  color: #fde047;
+  display: grid;
+  gap: 3px;
+  margin-top: 12px;
+  font-size: .79rem;
+  line-height: 1.35;
+  color: #cbd5e1;
 }
+.task-reward strong { color: #ffcf71; font-size: .9rem; }
+.task-status strong { font-variant-numeric: tabular-nums; color: #ffcf71; }
+.task-foul { color: #ffacab; font-weight: bold; }
+.task-prize { display: grid; gap: 12px; }
+.task-prize h3, .task-prize p { margin: 0; }
+.task-prize #task-title { outline: none; }
+.task-prize p { color: #cbd5e1; font-size: .85rem; line-height: 1.55; }
+.task-prize button {
+  display: grid;
+  gap: 3px;
+  border: 1px solid #b27d41;
+  border-radius: 12px;
+  padding: 12px;
+  text-align: left;
+  background: #35271f;
+  color: #fff3d8;
+  font: inherit;
+  font-size: .85rem;
+  cursor: pointer;
+}
+.task-prize button strong { font-size: 1rem; color: #ffcf71; }
+.task-prize button:last-child { background: #143932; color: #ddfff6; border-color: #439787; }
+.task-prize button:last-child strong { color: #82f1dc; }
+.task-prize button:hover { filter: brightness(1.2); }
 
 .task-status,
 .task-subtitle {
@@ -1553,11 +1582,12 @@ body,
 
 .minigame-hint {
   font-size: 0.76rem;
-  color: #94a3b8;
+  color: #cbd5e1;
   text-align: center;
 }
 
 .sinuca-canvas {
+  touch-action: none;
   width: 320px;
   max-width: 100%;
   height: auto;
@@ -1608,6 +1638,66 @@ body,
   background: #be123c;
 }
 
+.duel-start {
+  min-height: 34px;
+  border: 1px solid #86bdab;
+  color: #defdf0;
+  border-radius: 8px;
+  font: 700 .8rem system-ui;
+  background: #1f5147;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+.duel-start:hover { background: #236d5d; }
+.football-field[data-defending] .football-keeper { background: #ffd560; border-color: #fffaac; }
+.football-field[data-defending] .football-button span { background: #bd1638; }
+.football-field[data-defending] .football-button { cursor: default; }
+.football-field .rival-aim { height: 14px; background: #ffefbc; }
+.keeper-zones {
+  position: absolute;
+  right: 2%;
+  inset-block: 4%;
+  width: 26%;
+  display: grid;
+  gap: 3px;
+}
+.keeper-zones button {
+  background: #101c29af;
+  border: 1px solid #fef3c7a8;
+  color: white;
+  border-radius: 6px;
+  font: 800 .78rem system-ui;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.keeper-zones button:focus { background: #f9bc32; color: #302219; }
+.keeper-zones:has(:disabled) { visibility: hidden; }
+.football-box {
+  position: absolute;
+  inset: 17% 13% 17% 63%;
+  border: 2px solid #fff6;
+  pointer-events: none;
+}
+.football-defender {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  transform: translate(-50%, -50%);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 2px solid #ffdddc;
+  background: radial-gradient(circle, #bd1638 52%, #750f2b 55%);
+  color: white;
+  font: 900 12px system-ui;
+  box-shadow: 0 2px 3px #111a;
+  z-index: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .football-defender.cut { animation: cortar .28s ease-out .5s; }
+  @keyframes cortar {
+    40% { transform: translate(-40%, -50%) scale(1.15); box-shadow: 0 0 0 5px #ffde7a; }
+  }
+}
 .football-ball {
   aspect-ratio: 1;
   background: radial-gradient(circle at 42% 31%, #253448 0 20%, #f8fafc 23%);
@@ -1674,59 +1764,48 @@ body,
   width: 86px;
 }
 
-.chope-station {
+.chope-order {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: clamp(14px, 6vw, 32px);
+  align-self: stretch;
+  gap: 10px;
+  background: #35271f;
+  border: 1px solid #986636;
+  border-radius: 10px;
+  padding: 7px 12px;
+  color: #fff3d8;
+  font-size: .91rem;
 }
-
-.chope-glass {
-  position: relative;
-  flex: 0 0 76px;
-  height: 126px;
-  overflow: hidden;
-  border: solid #bfd5df;
-  border-width: 2px 3px 5px;
-  border-radius: 4px 4px 16px 16px;
-  background: #253449;
-}
-
-.chope-liquid,
-.chope-foam,
-.chope-mark {
-  position: absolute;
-  inset-inline: 0;
-  bottom: 0;
-}
-
-.chope-foam {
-  background: #fff2d6;
-}
-
-.chope-liquid {
-  background: linear-gradient(90deg, #c77810, #ffa922 58%, #db8616);
-}
-
-.chope-mark {
-  border-top: 2px dashed #fde047;
-  filter: drop-shadow(0 1px 0 #4c2b11);
-}
-
-.chope-controls {
+.chope-order span { font-size: 1.85rem; }
+.chope-order strong { display: block; color: #ffc966; font-size: .75rem; }
+.chope-station {
+  width: 100%;
   display: grid;
-  gap: 5px;
+  grid-template-columns: 45% 1fr;
+  align-items: center;
+  gap: 5%;
 }
-
-.chope-level {
-  color: #e2e8f0;
-  font-size: 0.79rem;
+.chope-glass { width: 100%; max-height: 185px; }
+.chope-controls { display: grid; gap: 12px; }
+.pour-gauge { font-size: .84rem; font-variant-numeric: tabular-nums; }
+.pour-gauge strong { float: right; }
+.pour-track {
+  position: relative;
+  height: 11px;
+  border-radius: 4px;
+  margin: 6px 2px 0;
+  background: #080e1a;
 }
-
-.chope-level[data-near-rim="true"] {
-  color: #fda4af;
+.pour-track span { position: absolute; inset-block: 0; background: #37b88e; border-radius: 3px; }
+.pour-track i {
+  position: absolute;
+  inset-block: -3px;
+  width: 4px;
+  margin-left: -2px;
+  border-radius: 2px;
+  background: white;
+  box-shadow: 0 0 0 1px #0007;
 }
-
 .chope-tap {
   min-height: 44px;
   margin-top: 5px;
@@ -1900,4 +1979,28 @@ body,
 .sidewalk-dialog :focus-visible {
   outline: 2px solid var(--gold);
   outline-offset: 3px;
+}
+
+@media (max-height: 570px) and (min-width: 560px) {
+  .task-modal[open]:has(.task-stage) {
+    width: min(740px, calc(100% - 16px));
+    display: grid;
+    grid-template-columns: minmax(200px, 2fr) 3fr;
+    grid-template-rows: 1fr auto;
+    gap: 10px;
+    padding: 10px;
+  }
+  .task-stage { grid-column: 2; grid-row: 1 / 3; padding: 7px; }
+  .task-modal-header { flex-wrap: wrap; }
+  .task-modal-header h3 { font-size: 1rem; }
+  .task-status { flex-wrap: wrap; }
+  .task-reward { margin-top: 0; }
+  .minigame-box { gap: 4px; }
+  .minigame-hint { font-size: .7rem; line-height: 1.2; }
+  .football-field { width: min(100%, 360px, calc((100dvh - 170px) * 1.6)); }
+  .sinuca-canvas { width: min(100%, 320px, calc((100dvh - 128px) * 1.68)); }
+  .chope-glass { max-height: min(185px, 43dvh); }
+  .chope-order { padding: 4px 8px; }
+  .chope-controls { gap: 7px; }
+  .duel-start { min-height: 30px; }
 }

@@ -1,4 +1,5 @@
 import React from 'react';
+import { TASK_BONUSES } from '../config/supportConfig';
 import { TASK_REWARD_FICHAS } from '../config/gameConfig';
 import { ENEMIES_CONFIG, type EnemyType } from '../config/enemiesConfig';
 import type { HudSnapshot, WeatherType } from '../game/types';
@@ -50,6 +51,7 @@ export const HudTop: React.FC<HudTopProps> = ({
 }) => {
   const caravanaRows = hud.laneForecast.filter((lane) => lane.caravana > 0).map((lane) => lane.row + 1);
   const armoredRows = hud.laneForecast.filter((lane) => lane.armored > 0).map((lane) => lane.row + 1);
+  const bonus = hud.support.bonus && TASK_BONUSES[hud.support.bonus];
   const isPaused = hud.phase === 'paused';
   const panel = React.useRef<HTMLElement>(null);
   React.useLayoutEffect(() => {
@@ -148,7 +150,9 @@ export const HudTop: React.FC<HudTopProps> = ({
                   {hud.junction && <span>{hud.junction === 'esquina' ? 'Visão limitada na casa 4 do corredor 3.' : 'Duas filas juntas a partir da casa 4.'}</span>}
                 </label>
               )}
-              {hud.banner ? (
+              {bonus ? (
+                <span className="wave-clear-note" title={bonus.description}>Bônus desta onda · {bonus.name}</span>
+              ) : hud.banner ? (
                 <span className="wave-clear-note" role="status">{hud.banner.subtitle}</span>
               ) : (
                 <span className="wave-reward">
@@ -183,8 +187,9 @@ export const HudTop: React.FC<HudTopProps> = ({
                   className="task-offer"
                   aria-haspopup="dialog"
                   onClick={onOpenTask}
+                  title={TASK_BONUSES[hud.activeTask.type].description}
                 >
-                  {hud.activeTask.title} opcional <span>+{TASK_REWARD_FICHAS} fichas pela vitória</span>
+                  {hud.activeTask.title} opcional <span>+{TASK_REWARD_FICHAS} fichas ou {TASK_BONUSES[hud.activeTask.type].name}</span>
                 </button>
               )}
             </>
