@@ -20,7 +20,11 @@ const TASK_ROTATION = [
     subtitle: 'Sirva um copo em um só movimento. Acerte o colarinho e evite transbordar.',
     timeRemaining: null,
   },
-] satisfies Array<Omit<ActiveBotecoTask, 'id' | 'isOpen'>>;
+] satisfies Array<Omit<ActiveBotecoTask, 'id' | 'isOpen' | 'rewardPending'>>;
+
+export function taskForWave(completedWave: number) {
+  return TASK_ROTATION[(completedWave - 1) % TASK_ROTATION.length];
+}
 
 export class TaskSystem {
   public activeTask: ActiveBotecoTask | null = null;
@@ -34,11 +38,12 @@ export class TaskSystem {
     this.elapsed = 0;
   }
 
-  public offer(completedWave: number): void {
+  public offer(completedWave: number, rewardPending = false): void {
     this.activeTask = {
-      ...TASK_ROTATION[(completedWave - 1) % TASK_ROTATION.length],
+      ...taskForWave(completedWave),
       id: `task_${this.seq++}`,
-      isOpen: false,
+      isOpen: rewardPending,
+      rewardPending,
     };
   }
 
@@ -51,7 +56,7 @@ export class TaskSystem {
 
   public update(dt: number): 'won' | 'timeout' | null {
     const task = this.activeTask;
-    if (!task?.isOpen || task.timeRemaining === null || !this.table) return null;
+    if (!task?.isOpen || task.rewardPending || task.timeRemaining === null || !this.table) return null;
     this.elapsed += dt;
     while (this.elapsed + 1e-10 >= 1 / 60) {
       this.elapsed -= 1 / 60;

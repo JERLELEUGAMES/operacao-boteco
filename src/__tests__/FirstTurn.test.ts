@@ -99,6 +99,7 @@ describe('Primeiro turno', () => {
           advanceUntil(engine, () => engine.getSnapshot().activeTask === null, (activeTask.timeRemaining ?? 0) + 1);
         } else {
           expect(engine.finishTask(activeTask.id, true)).toBe(true);
+          expect(engine.chooseTaskReward(activeTask.id, 'fichas')).toBe(true);
         }
         expect(engine.getSnapshot().waveState).toBe('prep');
       }

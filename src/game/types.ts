@@ -25,6 +25,7 @@ export interface ActiveBotecoTask {
   subtitle: string;
   timeRemaining: number | null;
   isOpen: boolean;
+  rewardPending: boolean;
 }
 
 export interface HelperEntity {

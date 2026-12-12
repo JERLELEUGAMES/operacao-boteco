@@ -41,7 +41,7 @@ export const HowToPlayModal: React.FC<HowToPlayModalProps> = ({ onClose }) => {
             <div className="howto-step">
               <span className="step-badge">3</span>
               <div>
-                <strong>Minigames opcionais:</strong> Entre ondas, jogue sinuca, futebol de botão ou Tirar Chope por +25 fichas em caso de vitória. Inicie a onda para pular a atividade. A partida e a renda ficam em pausa durante o minigame.
+                <strong>Minigames opcionais.</strong> Vença e escolha 25 fichas ou um bônus para a próxima onda. A sinuca dá um ricochete à Pedra, o futebol protege o Caramelo e o chope prolonga a Rodada. A partida fica em pausa enquanto você joga. Inicie a onda para pular sem perder nada.
               </div>
             </div>
             <div className="howto-step">

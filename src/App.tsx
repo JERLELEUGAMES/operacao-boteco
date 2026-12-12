@@ -545,7 +545,17 @@ export const App: React.FC = () => {
           <SpeechBubbles bubbles={projectedBubbles} />
 
           {hud.phase === 'playing' && hud.activeTask?.isOpen && (
-            <TaskModal key={hud.activeTask.id} task={hud.activeTask} table={engineRef.current.taskSystem.table} wave={hud.currentWave} onFinish={handleTaskFinish} />
+            <TaskModal
+              key={hud.activeTask.id}
+              task={hud.activeTask}
+              hud={hud}
+              table={engineRef.current.taskSystem.table}
+              onFinish={handleTaskFinish}
+              onReward={choice => {
+                engineRef.current!.chooseTaskReward(hud.activeTask!.id, choice);
+                syncHudNow();
+              }}
+            />
           )}
 
           {hud.phase === 'playing' && (

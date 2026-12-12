@@ -75,6 +75,7 @@ it('restaura o planejamento com os mesmos corredores, economia, caixa e atividad
   const task = game.getSnapshot().activeTask!;
   expect(game.openTask()).toBe(true);
   expect(game.finishTask(task.id, true)).toBe(true);
+  expect(game.chooseTaskReward(task.id, 'fichas')).toBe(true);
   game.openCoolerGate(2);
   const before = game.getSnapshot();
   const save = JSON.parse(JSON.stringify(game.getCheckpoint()));

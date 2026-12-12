@@ -1,48 +1,53 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { TASK_REWARD_FICHAS } from '../config/gameConfig';
-import type { ActiveBotecoTask } from '../game/types';
+import { TASK_BONUSES } from '../config/supportConfig';
+import type { ActiveBotecoTask, HudSnapshot } from '../game/types';
 import { chopeOrder } from '../game/Chope';
+import { FOUL_SECONDS, type SinucaTable } from '../game/Sinuca';
 import { ChopeMiniGame } from './ChopeMiniGame';
 import { FootballMiniGame } from './FootballMiniGame';
-import { FOUL_SECONDS, type SinucaTable } from '../game/Sinuca';
 import { SinucaMiniGame } from './SinucaMiniGame';
 
 interface TaskModalProps {
   task: ActiveBotecoTask;
-  wave: number;
+  hud: HudSnapshot;
   table: SinucaTable | null;
   onFinish: (id: string, won: boolean) => void;
+  onReward: (choice: 'fichas' | 'bonus') => void;
 }
 
-export const TaskModal: React.FC<TaskModalProps> = ({ task, table, wave, onFinish }) => {
+export function TaskModal({ task, hud, table, onFinish, onReward }: TaskModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const resultRef = useRef<boolean | null>(null);
-  const resultTimer = useRef<number | undefined>(undefined);
-  const [resolved, setResolved] = useState(false);
+  const [lost, setLost] = useState(false);
+  const [animating, setAnimating] = useState(false);
+  const bonus = TASK_BONUSES[task.type];
+  const choosing = task.rewardPending && !animating;
 
   const finish = useCallback((won: boolean) => {
-    if (resultRef.current !== null) return;
-    resultRef.current = won;
-    if (task.type === 'sinuca') {
-      onFinish(task.id, won);
-      return;
+    if (won) {
+      setAnimating(true);
+      onFinish(task.id, true);
+    } else {
+      setLost(true);
     }
+  }, [task.id, onFinish]);
 
-    setResolved(true);
-    resultTimer.current = window.setTimeout(() => onFinish(task.id, won), 680);
-  }, [onFinish, task.id, task.type]);
-
-  const dismiss = () => onFinish(task.id, resultRef.current ?? false);
+  useEffect(() => {
+    if (!animating) return;
+    const timer = window.setTimeout(() => setAnimating(false), 950);
+    return () => window.clearTimeout(timer);
+  }, [animating]);
 
   useEffect(() => {
     const dialog = dialogRef.current!;
     dialog.showModal();
-    dialog.querySelector<HTMLElement>('[data-task-control]')?.focus();
-    return () => {
-      window.clearTimeout(resultTimer.current);
-      dialog.close();
-    };
+    return () => dialog.close();
   }, []);
+
+  useEffect(() => {
+    const selector = choosing ? '#task-title' : lost ? '.tut-skip' : '[data-task-control]';
+    dialogRef.current?.querySelector<HTMLElement>(selector)?.focus();
+  }, [choosing, lost]);
 
   return (
     <dialog
@@ -50,31 +55,60 @@ export const TaskModal: React.FC<TaskModalProps> = ({ task, table, wave, onFinis
       className="task-modal"
       aria-labelledby="task-title"
       aria-describedby="task-description"
-      onCancel={(event) => {
+      onCancel={event => {
         event.preventDefault();
-        dismiss();
+        if (!task.rewardPending) onFinish(task.id, false);
       }}
     >
-      <div className="task-modal-header">
-        <div>
-          <h3 id="task-title">{task.title}</h3>
-          <span className="task-reward">+{TASK_REWARD_FICHAS} fichas pela vitória</span>
+      {choosing ? (
+        <div className="task-prize">
+          <h3 id="task-title" tabIndex={-1}>Você venceu! Escolha seu prêmio</h3>
+          <p id="task-description">
+            Próxima onda · {hud.waveTitle}<br />
+            {hud.laneForecast.map(lane => `Corredor ${lane.row + 1} (${lane.enemies})`).join(' · ')}
+            {hud.incomingBossRow !== null && ` · Chefe no ${hud.incomingBossRow + 1}`}
+          </p>
+          <button type="button" onClick={() => onReward('fichas')}>
+            <strong>+{TASK_REWARD_FICHAS} fichas</strong>
+            Seu saldo passa de {hud.gorjetas} para {hud.gorjetas + TASK_REWARD_FICHAS}.
+          </button>
+          <button type="button" onClick={() => onReward('bonus')}>
+            <strong>{bonus.name} · só na próxima onda</strong>
+            {bonus.description}
+          </button>
         </div>
-        <button type="button" className="tut-btn tut-skip" onClick={dismiss}>
-          {resolved ? 'Voltar à partida' : 'Desistir'}
-        </button>
-      </div>
-
-      <p className="task-subtitle" id="task-description">{task.subtitle}</p>
-      <div className="task-status">
-        <span role="status">{table?.foulNotice ? `Caiu a branca! −${FOUL_SECONDS} s` : 'Próxima onda em pausa'}</span>
-        {task.timeRemaining !== null && <span>⏱ {Math.ceil(task.timeRemaining)} s</span>}
-      </div>
-      <div className="task-stage">
-        {table && <SinucaMiniGame table={table} />}
-        {task.type === 'futebol' && <FootballMiniGame onResult={finish} />}
-        {task.type === 'chope' && <ChopeMiniGame order={chopeOrder(wave - 1)} onResult={finish} />}
-      </div>
+      ) : (
+        <>
+          <div className="task-info">
+            <div className="task-modal-header">
+              <h3 id="task-title">{task.title}</h3>
+              <button type="button" className="tut-btn tut-skip" disabled={animating} onClick={() => onFinish(task.id, false)}>
+                {lost ? 'Voltar à partida' : animating ? 'Vitória!' : 'Desistir'}
+              </button>
+            </div>
+            <p className="task-subtitle" id="task-description">{task.subtitle}</p>
+            <div className="task-status">
+              <span role="status" className={table?.foulNotice ? 'task-foul' : ''}>
+                {table?.foulNotice ? `Caiu a branca! −${FOUL_SECONDS} s` : 'Próxima onda em pausa'}
+              </span>
+              {task.timeRemaining !== null && <strong>⏱ {Math.ceil(task.timeRemaining)} s</strong>}
+            </div>
+          </div>
+          <div className="task-stage">
+            {table && <SinucaMiniGame table={table} />}
+            {task.type === 'futebol' && <FootballMiniGame onResult={finish} />}
+            {task.type === 'chope' && <ChopeMiniGame order={chopeOrder(hud.currentWave - 1)} onResult={finish} />}
+          </div>
+          <div className="task-reward">
+            {lost ? 'Fim de jogo. Suas vidas e fichas estão a salvo.' : (
+              <>
+                <strong>+{TASK_REWARD_FICHAS} fichas ou {bonus.name}</strong>
+                <span>{bonus.description} Vale só na próxima onda.</span>
+              </>
+            )}
+          </div>
+        </>
+      )}
     </dialog>
   );
-};
+}

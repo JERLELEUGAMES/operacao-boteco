@@ -392,6 +392,7 @@ describe('Operação Boteco — GameEngine, 30 Waves, Bosses, Tasks & Climas', (
       stepEngine(engine, engine.getSnapshot().activeTask!.timeRemaining! + 0.04);
     } else {
       expect(engine.finishTask(task.id, outcome === 'victory')).toBe(true);
+      if (outcome === 'victory') expect(engine.chooseTaskReward(task.id, 'fichas')).toBe(true);
     }
     const after = engine.getSnapshot();
     expect(after.activeTask).toBeNull();

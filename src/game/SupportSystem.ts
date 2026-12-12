@@ -1,8 +1,8 @@
 import { colToLogicalX, GRID_COLS, GRID_ROWS } from '../config/gameConfig';
-import { CARAMELO, POWERS } from '../config/supportConfig';
+import { CARAMELO, POWERS, TASK_BONUSES } from '../config/supportConfig';
 import type { CombatContext } from './CombatSystem';
 import { hasLineOfSight } from './Junction';
-import type { EnemyEntity, HelperEntity } from './types';
+import type { BotecoTaskType, EnemyEntity, HelperEntity } from './types';
 
 export type SupportAction = 'caramelo' | 'pedra' | 'rodada' | 'caipirinha';
 
@@ -25,6 +25,8 @@ export interface SupportState {
   selected: Exclude<SupportAction, 'rodada'> | null;
   cooldown: number;
   boost: number;
+  bonus: BotecoTaskType | null;
+  saves: number;
 }
 
 export function createSupport(): SupportState {
@@ -34,14 +36,19 @@ export function createSupport(): SupportState {
       maxHp: CARAMELO.hp, hp: CARAMELO.hp, respawn: 0,
       attackCooldown: 0, attackAnim: 0, hitFlash: 0,
     },
-    selected: null, cooldown: 0, boost: 0,
+    selected: null, cooldown: 0, boost: 0, bonus: null, saves: 0,
   };
 }
 
-function nearestEnemy(enemies: EnemyEntity[], row: number) {
+export function armBonus(support: SupportState, type: BotecoTaskType) {
+  support.bonus = type;
+  support.saves = type === 'futebol' ? TASK_BONUSES.futebol.saves : 0;
+}
+
+function nearestEnemy(enemies: EnemyEntity[], row: number, exclude?: EnemyEntity) {
   let first: EnemyEntity | undefined;
   for (const enemy of enemies) {
-    if (enemy.row === row && enemy.state !== 'dying' && (!first || enemy.x < first.x)) first = enemy;
+    if (enemy !== exclude && enemy.row === row && enemy.state !== 'dying' && (!first || enemy.x < first.x)) first = enemy;
   }
   return first;
 }
@@ -79,7 +86,8 @@ export function useSupport(
   if (action === 'rodada') {
     const team = helpers.filter(h => !h.dead);
     if (!team.length) return false;
-    support.boost = POWERS.boostDuration;
+    support.boost = support.bonus === 'chope' ? TASK_BONUSES.chope.duration : POWERS.boostDuration;
+    if (support.bonus === 'chope') support.bonus = null;
     for (const h of team) h.upgradeAnimTimer = 0.6;
     ctx.emit({ type: 'team_boost' });
   } else {
@@ -98,8 +106,15 @@ export function useSupport(
     if (action === 'pedra') {
       const enemy = nearestEnemy(enemies, row);
       if (!enemy) return false;
+      const second = support.bonus === 'sinuca' ? nearestEnemy(enemies, row, enemy) : undefined;
       const hit = damage(enemy, POWERS.stoneDamage, ctx);
       ctx.emit({ type: 'projectile_hit', projectileKind: 'stone', row, x: enemy.x, value: hit });
+      if (second) {
+        support.bonus = null;
+        const bounce = damage(second, POWERS.stoneDamage * TASK_BONUSES.sinuca.fraction, ctx);
+        ctx.emit({ type: 'projectile_hit', projectileKind: 'stone', row, x: second.x, value: bounce });
+        ctx.addBubble('De tabela!', second.x, row, 'tip', 1.2);
+      }
     } else if (action === 'caipirinha') {
       const helper = injuredHelper(helpers, row, col);
       if (!helper) return false;
@@ -166,6 +181,11 @@ export function updateSupport(dt: number, ctx: CombatContext, damage: DealDamage
 
 export function hitDog(enemy: EnemyEntity, ctx: CombatContext) {
   const { dog } = ctx.support;
+  if (ctx.support.saves > 0) {
+    if (--ctx.support.saves === 0) ctx.support.bonus = null;
+    ctx.addBubble('Defendeu!', dog.x, dog.row, 'tip', 1);
+    return;
+  }
   dog.hp = Math.max(0, dog.hp - enemy.damage);
   dog.hitFlash = 0.16;
   if (dog.hp > 0) return;

@@ -28,6 +28,7 @@ export interface Checkpoint {
   coolerDrawn: readonly number[];
   coolerDelivery: CoolerLoad | null;
   taskAvailable: boolean;
+  taskReward?: 'pending' | 'bonus';
   weather: WeatherType;
   weatherTimer: number;
   idSeq: number;
@@ -84,7 +85,9 @@ export function isCheckpoint(value: unknown, completedTurns: number): value is C
     && isCount(value.lives, 1, INITIAL_LIVES)
     && ['gorjetas', 'totalDefeated', 'totalGorjetasCollected', 'helpersPlacedCount'].every((key) => isCount(value[key]))
     && typeof value.taskAvailable === 'boolean'
-    && (!value.taskAvailable || value.waveIndex > getTurnStart(value.turnIndex))
+    && (value.taskReward === undefined || (!value.taskAvailable
+      && (value.taskReward === 'pending' || value.taskReward === 'bonus')))
+    && ((!value.taskAvailable && !value.taskReward) || value.waveIndex > getTurnStart(value.turnIndex))
     && ['sol', 'noite', 'chuva', 'tempestade'].some((weather) => value.weather === weather)
     && isTimer(value.weatherTimer) && isCount(value.idSeq, 1)
     && Array.isArray(value.routes) && value.routes.length === GRID_ROWS

@@ -1,4 +1,4 @@
-import { CARAMELO, POWERS } from '../config/supportConfig';
+import { CARAMELO, POWERS, TASK_BONUSES } from '../config/supportConfig';
 import type { SupportAction } from '../game/SupportSystem';
 import type { HudSnapshot } from '../game/types';
 import './support.css';
@@ -50,12 +50,14 @@ function Icon({ id }: { id: SupportAction }) {
 
 export function SupportBar({ hud, onUse }: { hud: HudSnapshot; onUse: (action: SupportAction) => void }) {
   const { selected, dog, cooldown, boost } = hud.support;
+  const bonus = hud.support.bonus && TASK_BONUSES[hud.support.bonus];
+  const duration = hud.support.bonus === 'chope' ? TASK_BONUSES.chope.duration : POWERS.boostDuration;
   const dogStatus = dog.targetRow === null ? 'Chamar'
     : dog.moving ? 'Correndo' : `${dog.hp} PV · F${dog.targetRow + 1}`;
   const captions = {
     caramelo: dogStatus,
     pedra: `${POWERS.stoneDamage} dano`,
-    rodada: `+${(POWERS.boostRate - 1) * 100}% · ${POWERS.boostDuration}s`,
+    rodada: `+${(POWERS.boostRate - 1) * 100}% · ${duration}s`,
     caipirinha: `+${POWERS.heal} PV`,
   };
 
@@ -67,20 +69,23 @@ export function SupportBar({ hud, onUse }: { hud: HudSnapshot; onUse: (action: S
         </span>
       )}
       {tools.map(({ id, key, label, title }) => {
+        const prize = bonus?.action === id ? bonus : null;
         const hero = id === 'caramelo';
         const remaining = hero ? dog.respawn : cooldown;
         const disabled = remaining > 0 || (id === 'rodada' && !hud.hasTeam);
         const active = id === 'rodada' && boost > 0;
         const detail = active ? `Ativa · ${Math.ceil(boost)}s`
           : remaining > 0 ? `${hero ? 'Soneca ' : ''}${Math.ceil(remaining)}s`
-          : captions[id];
+          : prize?.action === 'pedra' ? prize.name : captions[id];
 
         return (
           <button type="button" key={id} className={`support-btn ${id}${active ? ' active' : ''}`}
             aria-pressed={id === 'rodada' ? undefined : selected === id}
-            aria-label={`${label} · ${detail}`} aria-keyshortcuts={key} disabled={disabled} onClick={() => onUse(id)}
-            title={`${title} ${hero ? '' : 'Os três poderes dividem a mesma recarga. '}[${key}]`}>
+            data-bonus={prize?.name}
+            aria-label={`${label} · ${detail}${prize ? ' · ' + prize.name + '. ' + prize.description : ''}`} aria-keyshortcuts={key} disabled={disabled} onClick={() => onUse(id)}
+            title={`${prize?.description ?? title} ${hero ? '' : 'Os três poderes dividem a mesma recarga. '}[${key}]`}>
             <Icon id={id} />
+            {prize?.action === 'caramelo' && <span aria-hidden="true" className="dog-saves">{'🧤'.repeat(hud.support.saves)}</span>}
             <span><strong>{label}</strong><small>{detail}</small></span>
             <kbd>{key}</kbd>
             {remaining > 0 && <i style={{ width: `${100 * (1 - remaining / (hero ? CARAMELO.rest : POWERS.cooldown))}%` }} />}
