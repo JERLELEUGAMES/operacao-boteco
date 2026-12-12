@@ -59,7 +59,7 @@ export const EndScreen: React.FC<EndScreenProps> = ({
           </div>
           <div className="end-stat">
             <div className="end-stat-val">{hud.totalDefeated}</div>
-            <div className="end-stat-label">Inimigas Derrotadas</div>
+            <div className="end-stat-label">Adversários vencidos</div>
           </div>
           <div className="end-stat">
             <div className="end-stat-val">{hud.totalGorjetasCollected}</div>
@@ -67,7 +67,7 @@ export const EndScreen: React.FC<EndScreenProps> = ({
           </div>
         </div>
 
-        <section className="end-routes" aria-label="Rotas das inimigas no turno">
+        <section className="end-routes" aria-label="Rotas dos adversários no turno">
           <h3>Rotas do turno</h3>
           <table>
             <thead>

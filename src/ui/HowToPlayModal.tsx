@@ -1,15 +1,13 @@
 import React from 'react';
 import { PICKUP_LIFETIME, PICKUP_VALUE } from '../config/gameConfig';
 import { CARAMELO, POWERS } from '../config/supportConfig';
-import { ENEMIES_CONFIG, type EnemyType } from '../config/enemiesConfig';
+import { ENEMIES_CONFIG, NEIGHBOR_ABILITIES } from '../config/enemiesConfig';
 import { HELPER_ORDER, HELPERS_CONFIG, HELPER_SPECIALIZATIONS, getHelperSpecializations } from '../config/helpersConfig';
 import { EnemyPortrait, HelperPortrait } from './CharacterIcons';
 
 interface HowToPlayModalProps {
   onClose: () => void;
 }
-
-const ENEMY_LIST: EnemyType[] = ['esposa', 'amante', 'vizinha', 'filho', 'sogra', 'chefe'];
 
 export const HowToPlayModal: React.FC<HowToPlayModalProps> = ({ onClose }) => {
   return (
@@ -28,7 +26,7 @@ export const HowToPlayModal: React.FC<HowToPlayModalProps> = ({ onClose }) => {
               <span className="step-badge">1</span>
               <div>
                 <strong>Junte fichas.</strong> Além da renda anunciada para cada onda, toque nas moedas douradas
-                em até {PICKUP_LIFETIME} segundos para ganhar +{PICKUP_VALUE}. Cada inimiga vencida deixa um petisco de +1.
+                em até {PICKUP_LIFETIME} segundos para ganhar +{PICKUP_VALUE}. Cada adversário vencido deixa um petisco de +1.
                 Toque para receber na hora ou deixe o Seu Zé recolher, inclusive ao fim da onda.
               </div>
             </div>
@@ -72,12 +70,12 @@ export const HowToPlayModal: React.FC<HowToPlayModalProps> = ({ onClose }) => {
             Depois de usar um, aguarde {POWERS.cooldown} segundos de combate para usar qualquer outro.
             O Caramelo continua disponível durante a recarga.</p>
           <ul>
-            <li><strong>Pedra (Z)</strong> causa {POWERS.stoneDamage} de dano à primeira inimiga do corredor, antes da blindagem.</li>
+            <li><strong>Pedra (Z)</strong> causa {POWERS.stoneDamage} de dano ao primeiro adversário do corredor, antes da blindagem.</li>
             <li><strong>Rodada (X)</strong> acelera os ataques de todas as torres em {(POWERS.boostRate - 1) * 100}% por {POWERS.boostDuration} segundos.</li>
             <li><strong>Caipirinha (C)</strong> recupera até {POWERS.heal} PV da torre ferida que você escolher.</li>
           </ul>
           <p>Toque no alvo ou use as teclas 1 a 5 para escolher o corredor.
-            Pelo teclado, o Caramelo intercepta a primeira da fila e a caipirinha vai para quem tem menos vida em porcentagem.
+            Pelo teclado, o Caramelo intercepta quem vem na frente e a caipirinha vai para quem tem menos vida em porcentagem.
             Esc cancela a seleção.</p>
 
           <h3 className="section-heading">COMANDAS DO SEU ZÉ</h3>
@@ -118,9 +116,12 @@ export const HowToPlayModal: React.FC<HowToPlayModalProps> = ({ onClose }) => {
           </div>
 
           <h3 className="section-heading">👜 QUEM VEM PELA RUA</h3>
+          <p>A partir do segundo turno, algumas ondas começam com uma dupla no mesmo corredor.
+            A Professora e o Mecânico ajudam um colega a até {NEIGHBOR_ABILITIES.reach} casas de distância na mesma fila.
+            As chefes ficam de fora. Os PV abaixo são os iniciais e aumentam ao longo da campanha.</p>
           <div className="guide-grid">
-            {ENEMY_LIST.map((type) => {
-              const cfg = ENEMIES_CONFIG[type];
+            {Object.values(ENEMIES_CONFIG).map((cfg) => {
+              const { type } = cfg;
               return (
                 <div key={type} className="guide-item">
                   <EnemyPortrait type={type} size={44} />

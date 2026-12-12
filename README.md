@@ -5,12 +5,13 @@ Defenda o **Aquela Breja** em um tower defense 3D com humor brasileiro. O jogo u
 ## Campanha
 
 - **Seis turnos, 30 ondas.** A previsão indica a pressão em cada corredor. Reserve fichas para a chefe da quinta onda de cada turno. Os avisos antecipam gritos, multas, blindagem e caravanas.
+- **Cobranças do bairro.** Na onda 6, a Professora vem cobrar o material escolar e dá um pique no Tio da Van. Depois chegam a Tia da Rifa, o Cunhado, o Mecânico do Kadett, o Dono do Imóvel, o Eletricista e o Agiota. A preparação mostra o corredor das duplas. Em **Como jogar**, veja cada retrato e a habilidade do adversário.
 - **Seis torres.** Comece com Garrafa e Cadeira. Os quatro primeiros turnos liberam Copo, Pedrada, Latinha e Trabuco, nessa ordem. No nível 3, compare os efeitos das duas especializações antes de confirmar a compra.
 - **Comandas do Seu Zé.** A cada torre liberada, experimente um desafio de posicionamento. Acesse pela tela de vitória ou em **Escolher turno**. Cada desafio rende um porta-copos para a parede. A tentativa usa um tabuleiro separado e preserva o turno salvo.
 - **Caravana.** Na preparação da onda 17, experimente as fileiras retas, a junção do corredor 2 com o 3 ou a esquina com visão limitada. As setas mostram o caminho. As casas são contadas a partir do balcão.
 - **Minigames opcionais.** Entre ondas, vença uma partida de sinuca, futebol de botão ou Tirar Chope para ganhar 25 fichas.
 - **Memórias do boteco.** As vitórias mudam a TV, as fotos, a clientela e a roda de choro no cenário. Vença a Abertura com até três instalações para conquistar a Trinca.
-- **Gorjetas e petiscos.** A primeira moeda de +10 aparece aos 3 segundos. Outras chegam a cada 7,5 segundos de combate, até 15 por onda. Você tem 15 segundos reais para pegar cada uma, inclusive em 2×. Cada inimiga vencida deixa uma coxinha, um pastel ou uma salsicha em conserva de +1. Toque para receber na hora ou deixe o Seu Zé recolher após quatro segundos ou no fim da onda.
+- **Gorjetas e petiscos.** A primeira moeda de +10 aparece aos 3 segundos. Outras chegam a cada 7,5 segundos de combate, até 15 por onda. Você tem 15 segundos reais para pegar cada uma, inclusive em 2×. Cada adversário vencido deixa uma coxinha, um pastel ou uma salsicha em conserva de +1. Toque para receber na hora ou deixe o Seu Zé recolher após quatro segundos ou no fim da onda.
 - **Caramelo.** Durante a onda, chame o cachorro e escolha uma casa. Ele bloqueia a fila e pode proteger uma torre na mesma casa. Redirecione-o quando precisar. Se cair, ele descansa 14 segundos e volta ao mesmo lugar com a vida cheia.
 - **Poderes.** A Pedra causa 100 de dano antes da blindagem. A Rodada acelera as torres em 50% por seis segundos. A Caipirinha restaura até 120 PV de uma torre. Os três dividem uma recarga de 20 segundos de combate. O Caramelo age de forma independente. Cada onda começa com tudo pronto.
 
@@ -24,7 +25,7 @@ O botão ♫ abre a jukebox e pausa o combate. A roda automática sorteia os tem
 
 - Clique ou toque para escolher uma carta, colocar uma torre, recolher uma ficha ou gerenciar uma torre já instalada.
 - Use as teclas de 1 a 6 para selecionar cartas. Esc cancela a seleção ou pausa a partida. P alterna a pausa.
-- Durante o combate, D chama o Caramelo, Z seleciona a Pedra, X ativa a Rodada e C seleciona a Caipirinha. Toque no alvo ou pressione 1 a 5 para escolher uma faixa. Pelo teclado, a cura vai para a torre com menor percentual de vida na faixa, e o Caramelo corre à frente da primeira inimiga.
+- Durante o combate, D chama o Caramelo, Z seleciona a Pedra, X ativa a Rodada e C seleciona a Caipirinha. Toque no alvo ou pressione 1 a 5 para escolher uma faixa. Pelo teclado, a cura vai para a torre com menor percentual de vida na faixa, e o Caramelo corre à frente do primeiro adversário.
 - Arraste ou use Q e E para girar a câmera. Faça pinça ou use a roda do mouse para ajustar o zoom. R restaura a visão inicial.
 - O botão 1× ou 2× muda a velocidade do combate.
 

@@ -2,6 +2,7 @@ import React from 'react';
 import { TASK_REWARD_FICHAS } from '../config/gameConfig';
 import { ENEMIES_CONFIG, type EnemyType } from '../config/enemiesConfig';
 import type { HudSnapshot, WeatherType } from '../game/types';
+import { EnemyPortrait } from './CharacterIcons';
 import { BossHealth } from './BossOverlay';
 import { JUNCTION_WAVE, type JunctionMode } from '../game/Junction';
 
@@ -116,13 +117,26 @@ export const HudTop: React.FC<HudTopProps> = ({
           {hud.waveState === 'prep' && hud.phase === 'playing' && (
             <>
               <span className="wave-forecast">
-                {hud.laneForecast.length === 1 ? 'Corredor' : 'Corredores'} (inimigas) ·{' '}
+                {hud.laneForecast.length === 1 ? 'Corredor' : 'Corredores'} (pessoas) ·{' '}
                 {hud.laneForecast.map(({ row, enemies }) => `${row + 1} (${enemies})`).join(', ')}
                 {hud.incomingBossRow !== null && ` · Chefe no ${hud.incomingBossRow + 1}`}
                 {caravanaRows.length > 0 && ` · Caravana em ${caravanaRows.join(', ')}`}
                 {armoredRows.length > 0 && ` · Blindadas em ${armoredRows.join(', ')}`}
                 {hud.armor > 0 && ` (−${hud.armor} por acerto)`}
               </span>
+              {hud.openingPair && (
+                <span className="wave-pair wave-brief">
+                  <span className="pair-portraits">
+                    {hud.openingPair.types.map(type => (
+                      <EnemyPortrait key={type} type={type} size={32} />
+                    ))}
+                  </span>
+                  <span>
+                    <strong>{hud.waveTitle} no corredor {hud.openingPair.row + 1}</strong>
+                    {hud.waveSubtitle}
+                  </span>
+                </span>
+              )}
               {hud.incomingBossStrategy && <span className="wave-brief">{hud.incomingBossStrategy}</span>}
               {hud.currentWave === JUNCTION_WAVE && (
                 <label className="junction-picker">Rota
@@ -143,7 +157,7 @@ export const HudTop: React.FC<HudTopProps> = ({
               )}
               {hud.incomingTypes && (
                 <details className="wave-intel">
-                  <summary>Inimigas previstas</summary>
+                  <summary>Quem vem pela rua</summary>
                   <ul>
                     {Object.entries(hud.incomingTypes).map(([type, count]) => (
                       <li key={type}>{count} × {ENEMIES_CONFIG[type as EnemyType].name}</li>
