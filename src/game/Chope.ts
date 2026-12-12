@@ -24,6 +24,6 @@ export function stepChope(state: ChopeState, pouring: boolean, dt: number): Chop
   }
 
   const foam = Math.max(0, state.foam - FOAM_SETTLE_RATE * dt);
-  const ready = state.liquid >= CHOPE_MARK;
+  const ready = state.liquid >= CHOPE_MARK - 1e-10;
   return { liquid: state.liquid, foam, result: ready ? 'ready' : 'serving' };
 }

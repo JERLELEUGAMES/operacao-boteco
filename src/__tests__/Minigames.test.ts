@@ -35,6 +35,12 @@ describe('Tirar Chope', () => {
     expect(stepChope(nearRim, false, 1 / 60).result).toBe('ready');
   });
 
+  it.each([30, 60, 120])('accepts exactly 72%% after nine pours at %i FPS', (fps) => {
+    const pours = Array.from({ length: 9 }, () => [[0.4, true], [0.8, false]] as const).flat();
+    expect(runAt(fps, pours).result).toBe('ready');
+    expect(stepChope({ ...INITIAL_CHOPE, liquid: 0.71999 }, false, 1 / fps).result).toBe('serving');
+  });
+
   it.each([30, 60, 120])('needs alternating pours and rests at %i FPS', (fps) => {
     expect(runAt(fps, [[60, false]])).toEqual(INITIAL_CHOPE);
     const spilled = runAt(fps, [[4, true]]);
