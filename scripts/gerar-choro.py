@@ -108,8 +108,8 @@ MELODIES = [
 
 def midi(note):
     pitch_classes = {
-        "C": 0, "C#": 1, "Db": 1, "D": 2, "Eb": 3, "E": 4, "F": 5, "F#": 6,
-        "G": 7, "G#": 8, "Ab": 8, "A": 9, "Bb": 10, "B": 11,
+        "C": 0, "C#": 1, "Db": 1, "D": 2, "D#": 3, "Eb": 3, "E": 4, "F": 5, "F#": 6,
+        "G": 7, "G#": 8, "Ab": 8, "A": 9, "A#": 10, "Bb": 10, "B": 11,
     }
     return 12 * (int(note[-1]) + 1) + pitch_classes[note[:-1]]
 
@@ -128,8 +128,8 @@ def strum(chord, voicing, transpose, take):
     root_length = 2 if len(chord) > 1 and chord[1] in "#b" else 1
     root = (midi(chord[:root_length] + "4") + transpose) % 12
     quality = chord[root_length:]
-    if quality == "m7b5":
-        # Esta posição usa cordas de violão para preservar a quinta diminuta.
+    if quality in ("dim", "m7b5"):
+        # Os acordes com quinta diminuta usam as notas individuais do violão.
         sound = np.zeros(round(0.135 * RATE))
         for string, note in enumerate(voicing.split()):
             add(sound, string * 108, 0.46 * INSTRUMENTOS.note("violao", midi(note) + transpose, 0.11))
@@ -205,11 +205,17 @@ CLASSIC_CHORDS = {
     "B7": ("B2", "F#3", "A4 B4 Eb5"),
     "Bm": ("B2", "F#3", "F#4 B4 D5"),
     "C#7": ("C#3", "G#2", "G#4 B4 F5"),
+    "C#dim": ("C#3", "G2", "G4 C#5 E5"),
     "D": ("D3", "A2", "A4 D5 F#5"),
     "Bb7": ("Bb2", "F3", "Ab4 Bb4 D5"),
+    "Bb": ("Bb2", "F3", "Bb4 D5 F5"),
     "Bbm": ("Bb2", "F3", "F4 Bb4 Db5"),
+    "Em": ("E3", "B2", "G4 B4 E5"),
     "Em7b5": ("E3", "Bb2", "G4 Bb4 D5"),
+    "F7": ("F2", "C3", "A4 Eb5 F5"),
+    "F#7": ("F#2", "C#3", "A#4 C#5 E5"),
     "F#m": ("F#2", "C#3", "A4 C#5 F#5"),
+    "G": ("G2", "D3", "G4 B4 D5"),
     "Gm": ("G2", "D3", "G4 Bb4 D5"),
 }
 
@@ -218,6 +224,7 @@ RHYTHMS = {
     "tango": ((0, 2, 3, 4, 6, 7), (1, 3, 5, 7), (1, 3, 4, 6)),
     "maxixe": ((0, 3, 4, 7), (1, 2, 3, 6), (1, 3, 5, 7)),
     "polca": ((0, 4), (2, 6), (2, 3, 6, 7)),
+    "polca-nazareth": ((0, 4, 6), (0, 2, 3, 4, 6), (0, 2, 4, 5, 7)),
 }
 
 

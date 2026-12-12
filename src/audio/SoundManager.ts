@@ -29,6 +29,7 @@ export class SoundManager {
   private masterGain: GainNode | null = null;
   private sfxGain: GainNode | null = null;
   private musicGain: GainNode | null = null;
+  private bankDecoder: OfflineAudioContext | null = null;
   private noiseBuffer: AudioBuffer | null = null;
 
   private media: HTMLAudioElement | null = null;
@@ -243,7 +244,18 @@ export class SoundManager {
         signal: download.signal,
       });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const buffer = await context.decodeAudioData(await response.arrayBuffer());
+      // Both banks are mono at 32 kHz. Decoding them at the device rate would
+      // expand the resident buffers by 50% on a 48 kHz output.
+      const data = await response.arrayBuffer();
+      clearTimeout(timeout);
+      if (context.sampleRate > 32_000 && typeof OfflineAudioContext !== 'undefined') {
+        try {
+          this.bankDecoder ??= new OfflineAudioContext(1, 1, 32_000);
+        } catch {
+          // Some browsers only support the hardware sample rate.
+        }
+      }
+      const buffer = await (this.bankDecoder ?? context).decodeAudioData(data);
       this.banks[id] = readChoroBank(buffer, BANK_DURATION[id]);
     } catch (error) {
       this.unavailableBanks.add(id);
@@ -262,8 +274,14 @@ export class SoundManager {
   }
 
   public startMusic(): void {
+    // Next turn and retry stay in the same roda, including the player's own pause.
+    if (this.activeTrack === 'game' && !this.unavailableBanks.size) {
+      this.setGamePaused(false);
+      return;
+    }
     this.stopMusic();
     this.activeTrack = 'game';
+    this.unavailableBanks.clear();
     this.chooseMusicSeed();
     this.tryResumeCurrentTrack();
   }
@@ -286,8 +304,16 @@ export class SoundManager {
     };
   }
 
+  public navigateRotation(step: -1 | 1): boolean {
+    if (this.musicSelection !== 'auto' || !this.choro) return false;
+    this.choro.navigate(step);
+    return true;
+  }
+
   public selectMusic(selection: MusicSelection): void {
-    if (this.musicSelection !== selection) {
+    // A manual selection also retries banks that timed out earlier in the game.
+    if (this.musicSelection !== selection || this.unavailableBanks.size > 0) {
+      this.unavailableBanks.clear();
       this.musicSelection = selection;
       if (this.activeTrack === 'game') {
         this.resetPlayback();
@@ -335,6 +361,18 @@ export class SoundManager {
       case 'click':
         this.playClick();
         break;
+      case 'dog_call': {
+        const ctx = this.ensureContext();
+        if (ctx && this.sfxGain) {
+          this.playTone(890, 'sine', ctx.currentTime, 0.09, 0.12, this.sfxGain, 1390);
+          this.playTone(1280, 'sine', ctx.currentTime + 0.09, 0.13, 0.11, this.sfxGain, 810);
+        }
+        break;
+      }
+      case 'team_boost':
+        this.playUpgrade();
+        break;
+      case 'heal_helper':
       case 'tip_collect':
         this.playCollectTip();
         break;

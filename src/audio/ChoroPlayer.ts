@@ -24,8 +24,7 @@ export function readChoroBank(buffer: AudioBuffer, duration = CHORO_BANK_SECONDS
 }
 
 interface PlaybackPosition {
-  bank: ChoroBank;
-  song: Song;
+  cycle: BankCycle;
   segment: ChoroSegment;
   offset: number;
 }
@@ -47,7 +46,9 @@ const START_LEAD_TIME = 0.03;
 export class ChoroPlayer {
   private scheduled: ScheduledSegment[] = [];
   private positions: PlaybackPosition[] = [];
-  private cycle: BankCycle | null = null;
+  // Keep references to arrangements, never copies of the decoded audio.
+  private history: BankCycle[] = [];
+  private cursor = -1;
   private playing = false;
 
   constructor(
@@ -64,16 +65,16 @@ export class ChoroPlayer {
 
   getCurrentSong(): Song | undefined {
     const now = this.context.currentTime;
-    return this.scheduled.find(({ end }) => now < end)?.song ?? this.positions[0]?.song;
+    return this.scheduled.find(({ end }) => now < end)?.cycle.song ?? this.positions[0]?.cycle.song;
   }
 
   pause(): void {
     if (!this.playing) return;
     this.playing = false;
     const now = this.context.currentTime;
-    this.positions = this.scheduled.flatMap(({ start, end, bank, song, segment, offset }) =>
-      now < end ? [{ bank, song, segment, offset: offset + Math.max(0, now - start) }] : [],
-    );
+    this.positions = this.scheduled.flatMap(({ start, end, cycle, segment, offset }) =>
+      now < end ? [{ cycle, segment, offset: offset + Math.max(0, now - start) }] : [],
+    ).concat(this.positions);
 
     for (const { sources } of this.scheduled) {
       for (const source of sources) {
@@ -85,12 +86,32 @@ export class ChoroPlayer {
     this.scheduled = [];
   }
 
-  private nextPosition(): PlaybackPosition {
-    if (this.positions.length > 0) return this.positions.shift()!;
-    if (!this.cycle || this.cycle.segments.length === 0) {
-      this.cycle = this.nextCycle();
+  navigate(step: -1 | 1): void {
+    const playing = this.playing;
+    this.pause();
+    // The next song may already be scheduled while the previous one is still audible.
+    const current = this.positions[0]?.cycle;
+    const index = current ? this.history.indexOf(current) : this.cursor;
+    this.queueCycle(Math.max(0, index + step));
+    if (playing) this.resume();
+  }
+
+  private queueCycle(index: number): void {
+    this.cursor = index;
+    if (!this.history[index]) {
+      this.history.push(this.nextCycle());
+      if (this.history.length > 16) {
+        this.history.shift();
+        this.cursor--;
+      }
     }
-    return { bank: this.cycle.bank, song: this.cycle.song, segment: this.cycle.segments.shift()!, offset: 0 };
+    const cycle = this.history[this.cursor];
+    this.positions = cycle.segments.map(segment => ({ cycle, segment, offset: 0 }));
+  }
+
+  private nextPosition(): PlaybackPosition {
+    if (this.positions.length === 0) this.queueCycle(this.cursor + 1);
+    return this.positions.shift()!;
   }
 
   private startClip(bank: ChoroBank, index: number, start: number, offset: number): AudioBufferSourceNode {
@@ -111,7 +132,7 @@ export class ChoroPlayer {
         this.context.currentTime + START_LEAD_TIME,
         previous?.end ?? 0,
       );
-      const { bank, segment, offset } = position;
+      const { cycle: { bank }, segment, offset } = position;
       const sources = [this.startClip(bank, segment.melody, start, offset)];
       if (segment.backing !== undefined) {
         sources.push(this.startClip(bank, segment.backing, start, offset));
