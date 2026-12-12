@@ -12,6 +12,8 @@ import {
   PICKUP_LIFETIME,
   PICKUP_SPAWN_INTERVAL,
   PICKUP_VALUE,
+  SNACK_LIFETIME,
+  SNACKS,
   SELL_REFUND_RATIO,
   TASK_REWARD_FICHAS,
   VICTORY_ANIM_DURATION,
@@ -408,8 +410,7 @@ export class GameEngine {
 
     const pickup = this.pickups[idx];
     pickup.collected = true;
-    this.gorjetas += pickup.value;
-    this.totalGorjetasCollected += pickup.value;
+    this.creditTips(pickup.value);
     this.pickups.splice(idx, 1);
 
     this.addBubble(`+${pickup.value}`, pickup.x, pickup.row, 'tip', 0.9);
@@ -577,14 +578,15 @@ export class GameEngine {
     return true;
   }
 
-  public spawnPickup(x?: number, row?: number): GorjetaPickup {
+  public spawnPickup(x?: number, row?: number, kind: GorjetaPickup['kind'] = 'ficha'): GorjetaPickup {
     const pickup: GorjetaPickup = {
       id: this.nextId('tip'),
+      kind,
       x: x ?? 1.2 + Math.random() * (GRID_COLS - 2.4),
       row: row ?? Math.floor(Math.random() * GRID_ROWS),
-      value: PICKUP_VALUE,
+      value: kind === 'ficha' ? PICKUP_VALUE : 1,
       age: 0,
-      lifetime: PICKUP_LIFETIME,
+      lifetime: kind === 'ficha' ? PICKUP_LIFETIME : SNACK_LIFETIME,
       collected: false,
     };
     this.pickups.push(pickup);
@@ -753,7 +755,9 @@ export class GameEngine {
         this.setBanner('REFORÇOS DA CHEFE', text, 'caravana', BOSS_REINFORCEMENT_WARNING);
         this.emit({ type: 'caravana_alert', row: group.row, x: ENEMY_SPAWN_X });
       },
-      onEnemyDefeated: () => {
+      onEnemyDefeated: (enemy) => {
+        const snack = SNACKS[this.totalDefeated % SNACKS.length];
+        this.spawnPickup(Math.max(0.35, Math.min(GRID_COLS - 0.35, enemy.x)), enemy.row, snack);
         this.totalDefeated++;
         this.waveSystem.markEnemyDefeatedOrPassed();
       },
@@ -821,11 +825,17 @@ export class GameEngine {
     }
   }
 
+  private creditTips(value: number): void {
+    this.gorjetas += value;
+    this.totalGorjetasCollected += value;
+  }
+
   private updateEconomy(dt: number): void {
     for (let i = this.pickups.length - 1; i >= 0; i--) {
       const p = this.pickups[i];
-      p.age += dt;
+      p.age += dt / this.waveSpeed;
       if (p.age >= p.lifetime) {
+        if (p.kind !== 'ficha') this.creditTips(p.value);
         this.pickups.splice(i, 1);
       }
     }
@@ -889,6 +899,10 @@ export class GameEngine {
     this.sidewalkBarricade = null;
     this.projectiles = [];
     this.puddles = [];
+    // Credit the last snack before saving the next preparation, including on boss waves.
+    for (const pickup of this.pickups) {
+      if (pickup.kind !== 'ficha') this.creditTips(pickup.value);
+    }
     this.pickups = [];
 
     if (clearedWave === getTurnStart(this.turnIndex + 1)) {

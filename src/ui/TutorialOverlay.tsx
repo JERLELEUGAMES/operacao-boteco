@@ -16,7 +16,7 @@ export const TutorialOverlay: React.FC<TutorialOverlayProps> = ({ hud, onDismiss
       ? 'A Garrafa ataca no próprio corredor. Quando sua defesa estiver pronta, inicie a onda.'
       : 'Escolha Garrafa na barra e toque ou clique em um ladrilho do corredor 3.';
   } else if (hud.turnWave === 2) {
-    tip = `Use fichas para colocar ou melhorar torres. A próxima vitória rende mais ${hud.waveIncome}. Cada ficha no chão vale +${PICKUP_VALUE}.`;
+    tip = `Toque nas moedas para ganhar +${PICKUP_VALUE}. Cada petisco vale +1 e o Seu Zé recolhe se você não pegar.`;
   } else if (hud.turnWave === 3) {
     tip = 'Selecione uma torre para comparar alcance, dano e custo do upgrade.';
   } else {

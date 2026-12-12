@@ -1,5 +1,5 @@
 import React from 'react';
-import { MAX_PICKUPS_PER_WAVE, PICKUP_VALUE } from '../config/gameConfig';
+import { PICKUP_LIFETIME, PICKUP_VALUE } from '../config/gameConfig';
 import { ENEMIES_CONFIG, type EnemyType } from '../config/enemiesConfig';
 import { HELPER_ORDER, HELPERS_CONFIG, HELPER_SPECIALIZATIONS, getHelperSpecializations } from '../config/helpersConfig';
 import { EnemyPortrait, HelperPortrait } from './CharacterIcons';
@@ -26,7 +26,9 @@ export const HowToPlayModal: React.FC<HowToPlayModalProps> = ({ onClose }) => {
             <div className="howto-step">
               <span className="step-badge">1</span>
               <div>
-                <strong>Junte Fichas:</strong> Cada turno tem fichas iniciais e cada onda concluída antes da chefe rende um valor fixo. Durante o combate, podem aparecer até {MAX_PICKUPS_PER_WAVE} fichas no chão, valendo +{PICKUP_VALUE} cada.
+                <strong>Junte fichas.</strong> Além da renda anunciada para cada onda, toque nas moedas douradas
+                em até {PICKUP_LIFETIME} segundos para ganhar +{PICKUP_VALUE}. Cada inimiga vencida deixa um petisco de +1.
+                Toque para receber na hora ou deixe o Seu Zé recolher, inclusive ao fim da onda.
               </div>
             </div>
             <div className="howto-step">

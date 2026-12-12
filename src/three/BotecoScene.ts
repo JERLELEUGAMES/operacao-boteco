@@ -27,6 +27,7 @@ import {
   type CharacterRig,
 } from './CharacterModels';
 import { buildCoolerProps } from './CoolerProps';
+import { buildPetiscos } from './Petiscos';
 import { EffectsManager } from './EffectsManager';
 import { preloadEsposaModel } from './EsposaModel';
 import { buildLaneMarkers } from './LaneMarkers';
@@ -68,6 +69,7 @@ export class BotecoScene {
   private enemyRigs = new Map<string, CharacterRig>();
   private projectileMeshes = new Map<string, THREE.Group>();
   private puddleMeshes = new Map<string, THREE.Group>();
+  private petiscos = buildPetiscos();
   private pickupMeshes = new Map<string, THREE.Group>();
 
   private ghostPreview: CharacterRig | null = null;
@@ -868,21 +870,20 @@ export class BotecoScene {
     for (const pickup of this.engine.pickups) {
       let mesh = this.pickupMeshes.get(pickup.id);
       if (!mesh) {
-        mesh = createGorjetaModel(pickup.id);
+        mesh = pickup.kind === 'ficha'
+          ? createGorjetaModel(pickup.id)
+          : this.petiscos.create(pickup.kind, pickup.id);
         this.scene.add(mesh);
         this.pickupMeshes.set(pickup.id, mesh);
       }
-      const bob = Math.sin(this.elapsed * 3.8 + pickup.x) * 0.14;
-      mesh.position.set(logicalToWorldX(pickup.x), 0.08 + bob, rowToWorldZ(pickup.row));
-      mesh.rotation.y += dt * 2.2;
-
-      // Blink when close to disappearing (last 2.5s)
-      const timeLeft = pickup.lifetime - pickup.age;
-      if (timeLeft < 2.5) {
-        mesh.visible = Math.floor(this.elapsed * 10) % 2 === 0;
-      } else {
-        mesh.visible = true;
-      }
+      const bob = Math.sin(pickup.age * 3.8 + pickup.x) * 0.1;
+      const isCoin = pickup.kind === 'ficha';
+      const hop = Math.sin(Math.min(1, pickup.age / 0.48) * Math.PI);
+      const y = isCoin ? 0.13 : 0.93 + 0.62 * hop;
+      mesh.position.set(logicalToWorldX(pickup.x), y + bob, rowToWorldZ(pickup.row));
+      if (isCoin) mesh.rotation.y += dt * 2.2;
+      const remaining = pickup.lifetime - pickup.age;
+      mesh.scale.setScalar(remaining < 1.5 ? 0.88 + Math.sin(remaining * 9) * 0.14 : 1);
     }
   }
 
@@ -918,6 +919,7 @@ export class BotecoScene {
     dom.removeEventListener('contextmenu', this.onContextMenu);
     this.resizeObserver?.disconnect();
     this.weatherSystem.dispose();
+    this.petiscos.dispose();
     this.routePaint.texture.dispose();
     for (const marker of this.armorMarkers.values()) marker.dispose();
     this.effects.clear();

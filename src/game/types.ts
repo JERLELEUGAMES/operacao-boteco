@@ -123,7 +123,10 @@ export interface CoolerDefense {
   icedEnemies: Set<string>;
 }
 
+export type PickupKind = 'ficha' | typeof import('../config/gameConfig').SNACKS[number];
+
 export interface GorjetaPickup {
+  kind: PickupKind;
   id: string;
   x: number;
   row: number;

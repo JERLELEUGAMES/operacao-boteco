@@ -10,10 +10,12 @@ export const ENEMY_SPAWN_X = 9.4;
 export const INITIAL_GORJETAS = 200;
 export const INITIAL_LIVES = 3;
 
-export const PICKUP_VALUE = 25;
-export const PICKUP_SPAWN_INTERVAL = 6.5; // seconds
-export const PICKUP_LIFETIME = 9.5; // seconds
-export const MAX_PICKUPS_PER_WAVE = 3;
+export const PICKUP_VALUE = 10;
+export const PICKUP_SPAWN_INTERVAL = 7.5; // seconds
+export const PICKUP_LIFETIME = 15; // real seconds of play, also at 2×
+export const MAX_PICKUPS_PER_WAVE = 15;
+export const SNACK_LIFETIME = 4;
+export const SNACKS = ['coxinha', 'pastel', 'conserva'] as const;
 
 export const TASK_REWARD_FICHAS = 25;
 export const SELL_REFUND_RATIO = 0.6;
