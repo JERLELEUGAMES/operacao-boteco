@@ -21,6 +21,14 @@
 .in-match .card-insufficient-tag { left: 4px; bottom: 2px; right: auto; background: #231721; }
 .in-match .helper-card { padding-right: 16px; }
 .wave-brief, .junction-picker { font-size: .76rem; line-height: 1.25; color: #e2f3ff; }
+.wave-pair { display: flex; align-items: center; gap: 7px; }
+.wave-pair strong { display: block; color: var(--gold); }
+.pair-portraits { display: flex; flex-shrink: 0; }
+.pair-portraits svg + svg { margin-left: -6px; }
+@media (orientation: landscape) and (max-width: 1100px), (orientation: landscape) and (max-height: 640px) {
+  .wave-pair { display: block; }
+  .pair-portraits { float: left; margin: 0 6px 2px 0; }
+}
 .junction-picker { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; }
 .junction-picker select {
   min-height: 34px;
@@ -170,7 +178,9 @@
   .in-match .hud-controls { max-width: 100%; gap: 4px; width: 100%; justify-content: center; }
   .in-match .hud-btn { padding: 4px 6px; min-height: 36px; font-size: .7rem; }
   .in-match .boss-bar-wrap { position: static; transform: none; width: 100%; order: -1; }
-  .in-match > .wave-banner { top: 24%; width: 90vw; }
+  .in-match > :is(.wave-banner, .owner-shout-box) {
+    top: 24%; left: 50%; width: 90vw; transform: translateX(-50%);
+  }
   .in-match .helper-bar-wrap { bottom: 4px; gap: 4px; }
   .in-match .card-role, .in-match .card-insufficient-tag, .in-match .camera-hint { display: none; }
   .in-match .helper-bar { padding: 5px; gap: 4px; justify-content: center; flex-wrap: wrap; }
@@ -206,6 +216,20 @@
   .in-match .canvas-host { top: 22%; height: 59%; }
   .in-match:has(.support-bar) .helper-card { min-height: 33px; }
   .in-match:has(.support-bar) .support-btn :is(svg, img) { display: none; }
+}
+@media (orientation: landscape) and (max-height: 480px) {
+  .in-match > .banner-wave {
+    left: calc(var(--rail) + 6px);
+    transform: none;
+    max-width: max(150px, calc(100% - var(--rail) - 190px));
+  }
+  .in-match .bubble-enemy, .in-match .bubble-warning {
+    max-width: 172px;
+    font-size: .62rem;
+    line-height: 1.16;
+    padding: 2px 5px;
+    border-width: 1px;
+  }
 }
 /* Keep speech bubbles clear of Caramelo and the target cells on small screens. */
 @media (max-width: 540px) {

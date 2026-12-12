@@ -1,7 +1,7 @@
 import { POWERS } from '../config/supportConfig';
 import { dogGuards, hitDog, updateSupport, type SupportState } from './SupportSystem';
 import type { BossReinforcement } from '../config/wavesConfig';
-import { ENEMIES_CONFIG } from '../config/enemiesConfig';
+import { ENEMIES_CONFIG, NEIGHBOR_ABILITIES } from '../config/enemiesConfig';
 import { crossJunction, hasLineOfSight, limitKnockbackX, type JunctionMode } from './Junction';
 import {
   COOLER_BARRICADE_X,
@@ -365,6 +365,38 @@ export class CombatSystem {
     enemy.slowPercent = percent;
   }
 
+  private updateNeighbor(enemy: EnemyEntity, ctx: CombatContext): void {
+    if (enemy.usedAbility) return;
+    const { reach, interestSpeedBonus, repair, classSpeedBonus } = NEIGHBOR_ABILITIES;
+    if (enemy.type === 'agiota' && enemy.x <= (ENEMY_SPAWN_X + BOTECO_LINE_X) / 2) {
+      enemy.speed *= 1 + interestSpeedBonus / 100;
+      enemy.usedAbility = true;
+      ctx.addBubble(`Juros +${interestSpeedBonus}%`, enemy.x, enemy.row, 'warning', 1.2);
+    }
+    if (enemy.type !== 'mecanico' && enemy.type !== 'professora') return;
+
+    const repairVisit = enemy.type === 'mecanico';
+    let target: EnemyEntity | undefined;
+    for (const ally of ctx.enemies) {
+      if (ally === enemy || ally.row !== enemy.row || ally.type === 'chefe' || ally.state === 'dying') continue;
+      if (repairVisit ? ally.hp >= ally.maxHp : ally.inspired) continue;
+      const distance = Math.abs(ally.x - enemy.x);
+      if (distance > reach || (target && distance >= Math.abs(target.x - enemy.x))) continue;
+      target = ally;
+    }
+    if (!target) return;
+    enemy.usedAbility = true;
+    if (repairVisit) {
+      const points = Math.min(repair, target.maxHp - target.hp);
+      target.hp += points;
+      ctx.addBubble(`Revisão +${points} PV`, target.x, target.row, 'warning', 1.2);
+    } else {
+      target.speed *= 1 + classSpeedBonus / 100;
+      target.inspired = true;
+      ctx.addBubble(`Pique +${classSpeedBonus}%`, target.x, target.row, 'warning', 1.2);
+    }
+  }
+
   private updateEnemies(dt: number, ctx: CombatContext): void {
     for (let i = ctx.enemies.length - 1; i >= 0; i--) {
       const enemy = ctx.enemies[i];
@@ -392,6 +424,8 @@ export class CombatSystem {
         }
         continue;
       }
+
+      this.updateNeighbor(enemy, ctx);
 
       // Boss scream ability
       if (enemy.bossCombat && updateBoss(enemy, dt, ctx)) continue;
@@ -455,6 +489,11 @@ export class CombatSystem {
           const damage = this.getHelperDamage(enemy.damage, blocker);
           blocker.hp -= damage;
           blocker.hitFlashTimer = 0.18;
+          if (enemy.type === 'eletricista' && !enemy.usedAbility) {
+            enemy.usedAbility = true;
+            blocker.stunTimer = Math.max(blocker.stunTimer, NEIGHBOR_ABILITIES.blackout);
+            ctx.addBubble('Caiu a luz!', blocker.x, blocker.row, 'warning', 1.2);
+          }
           ctx.emit({
             type: 'helper_hit',
             row: blocker.row,

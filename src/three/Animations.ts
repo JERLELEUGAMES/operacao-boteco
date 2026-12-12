@@ -287,16 +287,8 @@ export function updateEnemyAnimation(
     rig.body.position.y = damp(rig.body.position.y, swing * 0.06, 16, dt);
     rig.body.rotation.x = damp(rig.body.rotation.x, swing * 0.16, 16, dt);
   } else {
-    const baseFreq =
-      entity.type === 'amante'
-        ? 12.5
-        : entity.type === 'filho'
-        ? 11.2
-        : entity.type === 'vizinha'
-        ? 10.2
-        : entity.type === 'chefe'
-        ? 5.5
-        : 8.2;
+    // Match the stride to both the original pace and mid-wave speed boosts.
+    const baseFreq = entity.type === 'chefe' ? 5.5 : 3 + 13 * entity.speed;
     const walkFreq = entity.slowTimer > 0 ? baseFreq * 0.58 : baseFreq;
     const phase = time * walkFreq + entity.row * 1.3;
     const stride = Math.sin(phase);
