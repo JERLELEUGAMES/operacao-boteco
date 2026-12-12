@@ -1665,59 +1665,48 @@ body,
   width: 86px;
 }
 
-.chope-station {
+.chope-order {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: clamp(14px, 6vw, 32px);
+  align-self: stretch;
+  gap: 10px;
+  background: #35271f;
+  border: 1px solid #986636;
+  border-radius: 10px;
+  padding: 7px 12px;
+  color: #fff3d8;
+  font-size: .91rem;
 }
-
-.chope-glass {
-  position: relative;
-  flex: 0 0 76px;
-  height: 126px;
-  overflow: hidden;
-  border: solid #bfd5df;
-  border-width: 2px 3px 5px;
-  border-radius: 4px 4px 16px 16px;
-  background: #253449;
-}
-
-.chope-liquid,
-.chope-foam,
-.chope-mark {
-  position: absolute;
-  inset-inline: 0;
-  bottom: 0;
-}
-
-.chope-foam {
-  background: #fff2d6;
-}
-
-.chope-liquid {
-  background: linear-gradient(90deg, #c77810, #ffa922 58%, #db8616);
-}
-
-.chope-mark {
-  border-top: 2px dashed #fde047;
-  filter: drop-shadow(0 1px 0 #4c2b11);
-}
-
-.chope-controls {
+.chope-order span { font-size: 1.85rem; }
+.chope-order strong { display: block; color: #ffc966; font-size: .75rem; }
+.chope-station {
+  width: 100%;
   display: grid;
-  gap: 5px;
+  grid-template-columns: 45% 1fr;
+  align-items: center;
+  gap: 5%;
 }
-
-.chope-level {
-  color: #e2e8f0;
-  font-size: 0.79rem;
+.chope-glass { width: 100%; max-height: 185px; }
+.chope-controls { display: grid; gap: 12px; }
+.pour-gauge { font-size: .84rem; font-variant-numeric: tabular-nums; }
+.pour-gauge strong { float: right; }
+.pour-track {
+  position: relative;
+  height: 11px;
+  border-radius: 4px;
+  margin: 6px 2px 0;
+  background: #080e1a;
 }
-
-.chope-level[data-near-rim="true"] {
-  color: #fda4af;
+.pour-track span { position: absolute; inset-block: 0; background: #37b88e; border-radius: 3px; }
+.pour-track i {
+  position: absolute;
+  inset-block: -3px;
+  width: 4px;
+  margin-left: -2px;
+  border-radius: 2px;
+  background: white;
+  box-shadow: 0 0 0 1px #0007;
 }
-
 .chope-tap {
   min-height: 44px;
   margin-top: 5px;

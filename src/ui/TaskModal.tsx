@@ -1,16 +1,18 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { TASK_REWARD_FICHAS } from '../config/gameConfig';
 import type { ActiveBotecoTask } from '../game/types';
+import { chopeOrder } from '../game/Chope';
 import { ChopeMiniGame } from './ChopeMiniGame';
 import { FootballMiniGame } from './FootballMiniGame';
 import { SinucaMiniGame } from './SinucaMiniGame';
 
 interface TaskModalProps {
   task: ActiveBotecoTask;
+  wave: number;
   onFinish: (id: string, won: boolean) => void;
 }
 
-export const TaskModal: React.FC<TaskModalProps> = ({ task, onFinish }) => {
+export const TaskModal: React.FC<TaskModalProps> = ({ task, wave, onFinish }) => {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const resultRef = useRef<boolean | null>(null);
   const resultTimer = useRef<number | undefined>(undefined);
@@ -69,7 +71,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({ task, onFinish }) => {
       <div className="task-stage">
         {task.type === 'sinuca' && <SinucaMiniGame onResult={finish} />}
         {task.type === 'futebol' && <FootballMiniGame onResult={finish} />}
-        {task.type === 'chope' && <ChopeMiniGame onResult={finish} />}
+        {task.type === 'chope' && <ChopeMiniGame order={chopeOrder(wave - 1)} onResult={finish} />}
       </div>
     </dialog>
   );

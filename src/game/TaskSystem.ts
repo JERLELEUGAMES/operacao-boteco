@@ -16,7 +16,7 @@ const TASK_ROTATION = [
   {
     type: 'chope',
     title: 'Tirar Chope',
-    subtitle: 'Sirva até a marca dourada. Solte a torneira para a espuma baixar sem transbordar.',
+    subtitle: 'Sirva um copo em um só movimento. Acerte o colarinho e evite transbordar.',
     timeRemaining: null,
   },
 ] satisfies Array<Omit<ActiveBotecoTask, 'id' | 'isOpen'>>;

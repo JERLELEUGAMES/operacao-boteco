@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getKeeperPosition, getFootballShot, FOOTBALL_ATTEMPTS } from '../game/Football';
-import { INITIAL_CHOPE, CHOPE_MARK, stepChope } from '../game/Chope';
+import { INITIAL_CHOPE, CHOPE_MARK, CHOPE_ORDERS, chopeOrder, serveChope, stepChope } from '../game/Chope';
 
 describe('Futebol de botão', () => {
   it('requires enough force to reach the goal and a direction that hits the ball', () => {
@@ -19,38 +19,38 @@ describe('Futebol de botão', () => {
 });
 
 describe('Tirar Chope', () => {
-  function runAt(frameRate: number, schedule: ReadonlyArray<readonly [number, boolean]>) {
-    let state = INITIAL_CHOPE;
-    for (const [seconds, pouring] of schedule) {
-      const frames = Math.round(seconds * frameRate);
-      for (let frame = 0; frame < frames; frame++) {
-        state = stepChope(state, pouring, seconds / frames);
+  const [low, high] = CHOPE_ORDERS;
+  it('alterna pedidos mesmo quando a onda 15 pula o intervalo', () => {
+    expect([3, 6, 9, 12, 18, 21, 24, 27].map(chopeOrder)).toEqual([low, high, low, high, low, high, low, high]);
+  });
+
+  it.each([30, 60, 120])('exige gestos diferentes para o mesmo volume a %i FPS', fps => {
+    function pour(until: number, end: number) {
+      let state = INITIAL_CHOPE;
+      for (let frame = 0; frame < Math.round(fps * end); frame++) {
+        state = stepChope(state, frame < Math.round(fps * until) ? 0 : 1, 1 / fps);
       }
+      return state;
     }
-    return state;
-  }
+    const little = pour(4.4, 4.7);
+    const tall = pour(3.2, 4.7);
+    expect(little.foam).toBeCloseTo(.08);
+    expect(tall.foam).toBeCloseTo(.212);
+    expect(serveChope(little, low).result).toBe('ready');
+    expect(serveChope(little, high).result).toBe('tooLittle');
+    expect(serveChope(tall, high).result).toBe('ready');
+    expect(serveChope(tall, low).result).toBe('tooMuch');
+    expect(serveChope(pour(4.7, 4.7), low).result).toBe('tooLittle');
+    expect(serveChope(pour(0, 4.7), high).result).toBe('tooMuch');
 
-  it('serves a glass filled above the mark and below the rim', () => {
-    const nearRim = { liquid: 0.95, foam: 0.04, result: 'serving' } as const;
-    expect(stepChope(nearRim, false, 1 / 60).result).toBe('ready');
-  });
-
-  it.each([30, 60, 120])('accepts exactly 72%% after nine pours at %i FPS', (fps) => {
-    const pours = Array.from({ length: 9 }, () => [[0.4, true], [0.8, false]] as const).flat();
-    expect(runAt(fps, pours).result).toBe('ready');
-    expect(stepChope({ ...INITIAL_CHOPE, liquid: 0.71999 }, false, 1 / fps).result).toBe('serving');
-  });
-
-  it.each([30, 60, 120])('needs alternating pours and rests at %i FPS', (fps) => {
-    expect(runAt(fps, [[60, false]])).toEqual(INITIAL_CHOPE);
-    const spilled = runAt(fps, [[4, true]]);
-    expect(spilled.result).toBe('spill');
-    expect(spilled.liquid).toBeCloseTo(0.2 / 0.72, 6);
-    const largePours = Array.from({ length: 4 }, () => [[0.75, true], [1.25, false]] as const).flat();
-    const won = runAt(fps, [...largePours, [0.375, true], [0.75, false], [0.375, true], [0.75, false]]);
-    expect(won.result).toBe('ready');
-    expect(won.liquid).toBeCloseTo(0.75, 6);
-    expect(won.liquid).toBeGreaterThanOrEqual(CHOPE_MARK);
-    expect(won.liquid + won.foam).toBeLessThan(1);
+    // Regressão #75. Acumular exatamente até a marca não pode mudar o resultado.
+    expect(serveChope(pour(4.1, 4.5), low).result).toBe('ready');
+    expect(serveChope({ ...little, volume: CHOPE_MARK - .00001 }, low).result).toBe('short');
+    expect(serveChope(pour(4.4, 5), low).result).toBe('spill');
+    for (const foam of [low.min, low.max]) {
+      const won = serveChope({ ...little, foam }, low);
+      expect(won.result).toBe('ready');
+      expect(stepChope(won, 1, 4)).toBe(won);
+    }
   });
 });
