@@ -72,9 +72,9 @@ export function preloadEsposaModel(): Promise<CachedEsposaAsset> {
         baseMaterial.metalness = Math.min(baseMaterial.metalness ?? 0, 0.22);
         baseMaterial.roughness = Math.max(baseMaterial.roughness ?? 0.65, 0.58);
         baseMaterial.envMapIntensity = 1.05;
-        // DoubleSide fills decimation micro-gaps; FrontSide shadowSide prevents self-shadow acne
-        baseMaterial.side = THREE.DoubleSide;
-        baseMaterial.shadowSide = THREE.FrontSide;
+        // The mesh is sealed (0 open edges), so render front faces only:
+        // DoubleSide would expose dark interior faces wherever the rig bends.
+        baseMaterial.side = THREE.FrontSide;
         baseMaterial.transparent = false;
         baseMaterial.alphaTest = 0;
 
