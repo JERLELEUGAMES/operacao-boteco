@@ -743,7 +743,8 @@ export class GameEngine {
     this.updateTransientUI(dt);
     const task = this.taskSystem.activeTask;
     if (task?.isOpen) {
-      if (this.taskSystem.update(dt)) this.finishTask(task.id, false);
+      const outcome = this.taskSystem.update(dt);
+      if (outcome) this.finishTask(task.id, outcome === 'won');
       return;
     }
 

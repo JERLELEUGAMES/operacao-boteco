@@ -1,3 +1,4 @@
+import { TaskSystem } from '../game/TaskSystem';
 import { describe, expect, it } from 'vitest';
 import { DEFENSES, drawDefenses, footballOutcome, getFootballShot, MAX_PULL } from '../game/Football';
 import { INITIAL_CHOPE, CHOPE_MARK, CHOPE_ORDERS, chopeOrder, serveChope, stepChope } from '../game/Chope';
@@ -74,5 +75,44 @@ describe('Tirar Chope', () => {
       expect(won.result).toBe('ready');
       expect(stepChope(won, 1, 4)).toBe(won);
     }
+  });
+});
+
+describe('Sinuca', () => {
+  function start() {
+    const tasks = new TaskSystem();
+    tasks.offer(1);
+    tasks.open();
+    return tasks;
+  }
+
+  it.each([30, 60, 120])('cobra só uma falta e repõe a branca em local livre a %i FPS', fps => {
+    const tasks = start();
+    const table = tasks.table!;
+    Object.assign(table.balls[1], { x: 75, y: 95 });
+    Object.assign(table.balls[2], { x: 18, y: 18 });
+    Object.assign(table.balls[0], { x: 160, y: 18 });
+    for (let i = 0; i < fps; i++) expect(tasks.update(1 / fps)).toBeNull();
+    expect(tasks.activeTask!.timeRemaining).toBeCloseTo(32);
+    expect(table.potted).toBe(1);
+    expect(table.balls[0]).toMatchObject({ x: 120, y: 95, sunk: false });
+    expect(table.foulNotice).toBeGreaterThan(0);
+  });
+
+  it.each([0, 2])('resolve a falta antes do prêmio mesmo quando a branca cai %i quadros depois', delay => {
+    const tasks = start();
+    const table = tasks.table!;
+    table.balls.slice(1).forEach((b, i) => Object.assign(b, { x: [18, 160, 302][i], y: 172 }));
+    Object.assign(table.balls[0], { x: 160, y: 18 + 7 * delay, vy: -5 });
+    tasks.activeTask!.timeRemaining = 3;
+    expect(tasks.update(.1)).toBe('timeout');
+    expect(table.potted).toBe(3);
+  });
+
+  it('a falta não cancela a vitória quando ainda há tempo', () => {
+    const tasks = start();
+    tasks.table!.balls.forEach((b, i) => Object.assign(b, { x: i % 2 ? 18 : 302, y: i < 2 ? 18 : 172 }));
+    expect(tasks.update(.05)).toBe('won');
+    expect(tasks.activeTask!.timeRemaining).toBeCloseTo(33 - 1 / 60);
   });
 });

@@ -1,10 +1,11 @@
+import { FOUL_SECONDS, SinucaTable } from './Sinuca';
 import type { ActiveBotecoTask } from './types';
 
 const TASK_ROTATION = [
   {
     type: 'sinuca',
     title: 'Sinuca',
-    subtitle: 'Encaçape as três bolas coloridas antes que o tempo acabe.',
+    subtitle: `Encaçape as três coloridas. Se a branca cair, você perde ${FOUL_SECONDS} segundos.`,
     timeRemaining: 36,
   },
   {
@@ -24,9 +25,13 @@ const TASK_ROTATION = [
 export class TaskSystem {
   public activeTask: ActiveBotecoTask | null = null;
   private seq = 1;
+  public table: SinucaTable | null = null;
+  private elapsed = 0;
 
   public clear(): void {
     this.activeTask = null;
+    this.table = null;
+    this.elapsed = 0;
   }
 
   public offer(completedWave: number): void {
@@ -40,12 +45,22 @@ export class TaskSystem {
   public open(): boolean {
     if (!this.activeTask || this.activeTask.isOpen) return false;
     this.activeTask.isOpen = true;
+    if (this.activeTask.type === 'sinuca') this.table = new SinucaTable();
     return true;
   }
 
-  public update(dt: number): boolean {
-    if (!this.activeTask?.isOpen || this.activeTask.timeRemaining === null) return false;
-    this.activeTask.timeRemaining -= dt;
-    return this.activeTask.timeRemaining <= 0;
+  public update(dt: number): 'won' | 'timeout' | null {
+    const task = this.activeTask;
+    if (!task?.isOpen || task.timeRemaining === null || !this.table) return null;
+    this.elapsed += dt;
+    while (this.elapsed + 1e-10 >= 1 / 60) {
+      this.elapsed -= 1 / 60;
+      // Stop the clock at the last color, but resolve the cue before awarding the win.
+      if (this.table.potted < 3) task.timeRemaining -= 1 / 60;
+      if (this.table.step()) task.timeRemaining -= FOUL_SECONDS;
+      if (task.timeRemaining <= 1e-10) return 'timeout';
+      if (this.table.potted === 3 && !this.table.moving) return 'won';
+    }
+    return null;
   }
 }

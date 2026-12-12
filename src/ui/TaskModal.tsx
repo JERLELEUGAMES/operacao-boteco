@@ -4,15 +4,17 @@ import type { ActiveBotecoTask } from '../game/types';
 import { chopeOrder } from '../game/Chope';
 import { ChopeMiniGame } from './ChopeMiniGame';
 import { FootballMiniGame } from './FootballMiniGame';
+import { FOUL_SECONDS, type SinucaTable } from '../game/Sinuca';
 import { SinucaMiniGame } from './SinucaMiniGame';
 
 interface TaskModalProps {
   task: ActiveBotecoTask;
   wave: number;
+  table: SinucaTable | null;
   onFinish: (id: string, won: boolean) => void;
 }
 
-export const TaskModal: React.FC<TaskModalProps> = ({ task, wave, onFinish }) => {
+export const TaskModal: React.FC<TaskModalProps> = ({ task, table, wave, onFinish }) => {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const resultRef = useRef<boolean | null>(null);
   const resultTimer = useRef<number | undefined>(undefined);
@@ -65,11 +67,11 @@ export const TaskModal: React.FC<TaskModalProps> = ({ task, wave, onFinish }) =>
 
       <p className="task-subtitle" id="task-description">{task.subtitle}</p>
       <div className="task-status">
-        <span>Próxima onda em pausa</span>
+        <span role="status">{table?.foulNotice ? `Caiu a branca! −${FOUL_SECONDS} s` : 'Próxima onda em pausa'}</span>
         {task.timeRemaining !== null && <span>⏱ {Math.ceil(task.timeRemaining)} s</span>}
       </div>
       <div className="task-stage">
-        {task.type === 'sinuca' && <SinucaMiniGame onResult={finish} />}
+        {table && <SinucaMiniGame table={table} />}
         {task.type === 'futebol' && <FootballMiniGame onResult={finish} />}
         {task.type === 'chope' && <ChopeMiniGame order={chopeOrder(wave - 1)} onResult={finish} />}
       </div>
