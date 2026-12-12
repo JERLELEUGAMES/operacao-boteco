@@ -31,16 +31,37 @@ type Defense = typeof DEFENSES[number];
 export const FOOTBALL_ATTEMPTS = DEFENSES.length;
 export const GOAL_TARGET = 2;
 
-export function drawDefenses(): Defense[] {
-  const defenses = [...DEFENSES];
-  for (let i = defenses.length - 1; i > 0; i--) {
+export function shuffle<T>(items: readonly T[]): T[] {
+  const order = [...items];
+  for (let i = order.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
-    [defenses[i], defenses[j]] = [defenses[j], defenses[i]];
+    [order[i], order[j]] = [order[j], order[i]];
   }
-  return defenses;
+  return order;
 }
 
-export function footballOutcome(attempts: number, goals: number): boolean | null {
+export const SECTORS = ['Alto', 'Meio', 'Baixo'] as const;
+export type Sector = typeof SECTORS[number];
+
+export function sectorY(sector: Sector) {
+  return FIELD_HEIGHT / 2 + (SECTORS.indexOf(sector) - 1) * 29;
+}
+
+// The rival commits to the indicated line before the player moves the keeper.
+export function rivalShot(target: Sector, keeper: Sector): FootballShot {
+  const slope = (sectorY(target) - BALL_START.y) / (GOAL_X - BALL_START.x);
+  const saved = Math.abs(BALL_START.y + slope * (KEEPER_X - BALL_START.x) - sectorY(keeper))
+    <= KEEPER_HALF_HEIGHT + BALL_RADIUS;
+  const x = saved ? KEEPER_X : GOAL_X;
+  return {
+    result: saved ? 'save' : 'goal',
+    button: { x: BALL_START.x - BALL_RADIUS - BUTTON_RADIUS, y: BALL_START.y },
+    ball: { x, y: BALL_START.y + slope * (x - BALL_START.x) },
+  };
+}
+
+export function footballOutcome(attempts: number, goals: number, rivals = 0): boolean | null {
+  if (rivals >= GOAL_TARGET) return false;
   if (goals >= GOAL_TARGET) return true;
   if (goals + FOOTBALL_ATTEMPTS - attempts < GOAL_TARGET) return false;
   return null;

@@ -1505,6 +1505,8 @@ body,
   margin-bottom: 8px;
 }
 
+.task-modal .tut-btn { min-height: 34px; }
+
 .task-modal-header h3 {
   margin: 0;
   font-size: 1.16rem;
@@ -1636,6 +1638,40 @@ body,
   background: #be123c;
 }
 
+.duel-start {
+  min-height: 34px;
+  border: 1px solid #86bdab;
+  color: #defdf0;
+  border-radius: 8px;
+  font: 700 .8rem system-ui;
+  background: #1f5147;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+.duel-start:hover { background: #236d5d; }
+.football-field[data-defending] .football-keeper { background: #ffd560; border-color: #fffaac; }
+.football-field[data-defending] .football-button span { background: #bd1638; }
+.football-field[data-defending] .football-button { cursor: default; }
+.football-field .rival-aim { height: 14px; background: #ffefbc; }
+.keeper-zones {
+  position: absolute;
+  right: 2%;
+  inset-block: 4%;
+  width: 26%;
+  display: grid;
+  gap: 3px;
+}
+.keeper-zones button {
+  background: #101c29af;
+  border: 1px solid #fef3c7a8;
+  color: white;
+  border-radius: 6px;
+  font: 800 .78rem system-ui;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.keeper-zones button:focus { background: #f9bc32; color: #302219; }
+.keeper-zones:has(:disabled) { visibility: hidden; }
 .football-box {
   position: absolute;
   inset: 17% 13% 17% 63%;
@@ -1960,8 +1996,11 @@ body,
   .task-status { flex-wrap: wrap; }
   .task-reward { margin-top: 0; }
   .minigame-box { gap: 4px; }
-  .football-field { width: min(100%, 360px, calc((100dvh - 162px) * 1.6)); }
+  .minigame-hint { font-size: .7rem; line-height: 1.2; }
+  .football-field { width: min(100%, 360px, calc((100dvh - 170px) * 1.6)); }
   .sinuca-canvas { width: min(100%, 320px, calc((100dvh - 128px) * 1.68)); }
-  .chope-glass { max-height: min(185px, 47dvh); }
+  .chope-glass { max-height: min(185px, 43dvh); }
   .chope-order { padding: 4px 8px; }
+  .chope-controls { gap: 7px; }
+  .duel-start { min-height: 30px; }
 }

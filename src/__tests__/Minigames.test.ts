@@ -1,6 +1,6 @@
 import { TaskSystem } from '../game/TaskSystem';
 import { describe, expect, it } from 'vitest';
-import { DEFENSES, drawDefenses, footballOutcome, getFootballShot, MAX_PULL } from '../game/Football';
+import { DEFENSES, shuffle, SECTORS, rivalShot, footballOutcome, getFootballShot, MAX_PULL } from '../game/Football';
 import { INITIAL_CHOPE, CHOPE_MARK, CHOPE_ORDERS, chopeOrder, serveChope, stepChope } from '../game/Chope';
 
 describe('Futebol de botão', () => {
@@ -14,7 +14,7 @@ describe('Futebol de botão', () => {
   });
 
   it('oferece cada setor uma vez e aceita a mira do teclado nos três', () => {
-    expect(new Set(drawDefenses())).toEqual(new Set(DEFENSES));
+    expect(new Set(shuffle(DEFENSES))).toEqual(new Set(DEFENSES));
     for (const [i, defense] of DEFENSES.entries()) {
       const angle = (i - 1) * .16;
       const push = { x: Math.cos(angle) * .85 * MAX_PULL, y: Math.sin(angle) * .85 * MAX_PULL };
@@ -28,6 +28,18 @@ describe('Futebol de botão', () => {
       const goals = DEFENSES.filter(defense => getFootballShot(push, defense)?.result === 'goal');
       expect(goals.length).toBeLessThan(2);
     }
+  });
+
+  it('no duelo, exige defender o setor anunciado antes de atacar e encerra no segundo gol', () => {
+    for (const target of SECTORS) {
+      for (const keeper of SECTORS) {
+        expect(rivalShot(target, keeper).result).toBe(target === keeper ? 'save' : 'goal');
+      }
+    }
+    expect(footballOutcome(1, 1, 2)).toBe(false);
+    expect(footballOutcome(2, 1, 1)).toBeNull();
+    expect(footballOutcome(2, 2, 1)).toBe(true);
+    expect(footballOutcome(3, 1, 0)).toBe(false);
   });
 
   it('encerra após dois gols ou dois erros', () => {

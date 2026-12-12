@@ -11,7 +11,7 @@ const TASK_ROTATION = [
   {
     type: 'futebol',
     title: 'Futebol de botão',
-    subtitle: 'Faça dois gols em até três palhetadas. Procure o espaço entre o zagueiro e o goleiro.',
+    subtitle: 'Faça dois gols em até três palhetadas. Mire onde a defesa deixar espaço.',
     timeRemaining: null,
   },
   {
