@@ -91,3 +91,24 @@ it('mantém a escolha e a pausa da jukebox quando um carregamento anterior termi
   expect(playedTracks).toHaveLength(3);
   expect(sound.getJukeboxState()).toEqual({ selection: 'classica', song: 'classica', paused: false });
 });
+
+it('permite tentar a roda novamente depois de um erro de rede sem recarregar a página', async () => {
+  vi.spyOn(console, 'warn').mockImplementationOnce(() => {});
+  const { sound, fetchBank } = setupSlowBank();
+  await vi.advanceTimersByTimeAsync(4_000);
+  expect(sound.getJukeboxState().song).toBe('classica');
+  sound.selectMusic('auto');
+  expect(fetchBank).toHaveBeenCalledTimes(2);
+  expect(sound.getJukeboxState().song).toBeUndefined();
+});
+
+it('continua a música entre turnos sem desfazer uma pausa da jukebox', () => {
+  const { sound, playedTracks } = setupSlowBank();
+  sound.selectMusic('classica');
+  sound.startMusic();
+  expect(playedTracks).toHaveLength(2);
+  sound.setJukeboxPaused(true);
+  sound.startMusic();
+  expect(playedTracks).toHaveLength(2);
+  expect(sound.getJukeboxState().paused).toBe(true);
+});

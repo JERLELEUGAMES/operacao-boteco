@@ -6,6 +6,9 @@ export const repertoire = [
   { id: 'odeon', title: 'Odeon', composer: 'Ernesto Nazareth' },
   { id: 'corta-jaca', title: 'Gaúcho (Corta-jaca)', composer: 'Chiquinha Gonzaga' },
   { id: 'flor-amorosa', title: 'Flor Amorosa', composer: 'Joaquim Callado' },
+  { id: 'atraente', title: 'Atraente', composer: 'Chiquinha Gonzaga' },
+  { id: 'querida-por-todos', title: 'Querida por todos', composer: 'Joaquim Callado' },
+  { id: 'apanhei-te-cavaquinho', title: 'Apanhei-te, cavaquinho', composer: 'Ernesto Nazareth' },
 ] as const;
 const CLIPS_PER_CLASSIC = 5;
 export const REPERTOIRE_BANK_SECONDS = repertoire.length * CLIPS_PER_CLASSIC * CHORO_CLIP_SECONDS;

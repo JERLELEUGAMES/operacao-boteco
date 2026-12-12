@@ -122,4 +122,79 @@ PECAS = (
         F#51 E51 D52 A42 C52 / B41 D51 F52 D52 B42
         """,
     ), ganho=1.11),
+    # Atraente — tema da polca e motivo do Grasioso da edição Lyra de Apollo.
+    Peca("polca", ("flauta", "piano"), (
+        "C7 C7 F C7:Fm C7 G7 C7 F",
+        "C7 C7 F G7 F G7:C7 F F",
+        "A7 A7 Dm Dm:F7 Bb Gm F C7",
+    ), (
+        """
+        Bb43 A51 G54 / -1 Bb41 C51 E51 A51 G51 E51 Bb41 /
+        A43 G51 F54 / -1 G#41 A41 C51 G51 F51 C51 Ab41 /
+        G42 C51 E51 G51 C51 E51 G51 / A51 G51 G51 F#51 F#51 F51 F51 E51 /
+        E61 C61 C61 Bb51 Bb51 G51 G51 E51 / E51 Bb41 C51 E51 A51 G51 E51 C51
+        """,
+        """
+        Bb43 A51 G54 / -1 Bb41 C51 E51 A51 G51 E51 C51 /
+        A43 G51 F54 / -1 C#51 D51 G51 C61 Bb51 Db51 Bb51 /
+        Bb51 A51 A51 C51 C54 / -1 B41 B41 A51 A51 G51 G51 E51 /
+        F51 A41 F51 C51 A51 F51 C61 A51 / F56 C51 F51
+        """,
+        """
+        Bb51 C#51 E51 Bb51 Bb51 C#51 E51 Bb51 / Bb51 C#51 E51 Bb51 Bb51 C#51 E51 Bb51 /
+        A51 D51 F51 A51 A51 D51 F51 A51 / A51 D51 F51 A51 A51 Ab51 A51 G51 /
+        F51 D51 Bb42 D51 F51 Bb52 / G51 D51 Bb42 D51 G51 A52 /
+        C61 A51 F52 C52 A42 / G41 Bb41 C52 E52 G52
+        """,
+    ), ganho=1.10),
+    # Querida por todos — melodia superior do piano e início do trio em dó.
+    Peca("polca", ("bandolim", "flauta"), (
+        "B7:D7 G:Gm D7 G B7:D7 G:Gm D7 G",
+        "B7 Em D7 G B7 Em Am:D7 G",
+        "C C7 F C C A7:Dm G7 D7",
+    ), (
+        """
+        -2 A42 -2 A42 / -1 B41 G41 D41 B42 -2 /
+        -1 C51 F#41 D41 -2 C52 / -1 B41 G41 D41 B42 -2 /
+        -2 A42 -2 A42 / -1 B41 G41 D41 B42 -2 /
+        -1 C51 F#41 D41 -2 C52 / B42 D52 G54
+        """,
+        """
+        C51 B42 A#41 B42 F#52 / F#51 E52 D#51 E52 G52 /
+        G51 F#52 F51 F#52 C62 / C62 B52 A#52 B52 /
+        C62 B52 A52 G52 / -1 E51 D52 B42 E52 /
+        C52 B42 F#52 A52 / G52 D52 B52 G52
+        """,
+        """
+        G42 A42 B42 C52 / C52 B42 F52 A42 /
+        A42 G42 D52 F42 / F42 E42 E42 G42 /
+        E52 D#52 E52 F52 / E52 D52 A42 D52 /
+        B42 G42 F42 G42 / A42 C52 D52 F#52
+        """,
+    ), ganho=1.13),
+    # Apanhei-te, cavaquinho — primeira parte e motivo em mi menor da segunda.
+    Peca("polca-nazareth", ("flauta", "bandolim"), (
+        "D7 G B7 Em Am:C#dim G D7 G",
+        "D7 G B7 Em Am:C#dim G D7 G",
+        "Em F#7 B7 Em Em Bm F#7 B7:D7",
+    ), (
+        """
+        F#51 E51 D#51 E51 G51 F#51 E51 D51 / D51 C51 B41 C51 F#51 E51 D51 C51 /
+        B41 A41 G#41 A41 E51 D51 C51 B41 / A41 G41 F#41 G41 C51 B41 A41 G41 /
+        F#41 E41 D#41 E41 A41 G41 F#41 E41 / E41 D41 C#41 D41 E41 F#41 G41 A41 /
+        B41 C51 C#51 D51 F#51 E51 D51 C51 / A#41 B41 E51 D51 -1 G51 F#51 E51
+        """,
+        """
+        F#51 E51 D#51 E51 G51 F#51 E51 D51 / D51 C51 B41 C51 F#51 E51 D51 C51 /
+        B41 A41 G#41 A41 E51 D51 C51 B41 / A41 G41 F#41 G41 C51 B41 A41 G41 /
+        F#41 E41 D#41 E41 A41 G41 F#41 E41 / E41 D41 C#41 D41 E41 F#41 G41 A41 /
+        B41 C51 C#51 D51 D#51 E51 F51 F#51 / G54 D52 G52
+        """,
+        """
+        A#41 B41 E51 F#51 G51 B41 G51 B41 / G51 A#41 C#51 F#51 F#51 A#41 F#51 A#41 /
+        G51 A41 B41 F#51 F#51 A41 F#51 A41 / F#51 G41 B41 E51 -1 B41 C51 B41 /
+        A#41 B41 E51 F#51 G51 B41 G51 B41 / G51 B41 F#51 B41 E51 B41 D51 B41 /
+        D51 E41 F#41 C#51 C#51 E41 C#51 E41 / C51 D#41 F#41 B41 A41 C51 E51 D51
+        """,
+    ), ganho=1.11),
 )

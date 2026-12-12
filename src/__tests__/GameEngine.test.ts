@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   INITIAL_GORJETAS,
   INITIAL_LIVES,
+  MAX_PICKUPS_PER_WAVE,
   PICKUP_LIFETIME,
   PICKUP_VALUE,
 } from '../config/gameConfig';
@@ -68,13 +69,13 @@ describe('Operação Boteco — GameEngine, 30 Waves, Bosses, Tasks & Climas', (
     const engine = new GameEngine();
     engine.startNewGame();
     engine.startWave();
-    engine.waveSystem.spawnTimer = 120;
+    engine.waveSystem.spawnTimer = 180;
 
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < 20; i++) {
       stepEngine(engine, 7);
       for (const pickup of [...engine.pickups]) engine.collectGorjeta(pickup.id);
     }
-    expect(engine.gorjetas - INITIAL_GORJETAS).toBe(75);
+    expect(engine.gorjetas - INITIAL_GORJETAS).toBe(MAX_PICKUPS_PER_WAVE * PICKUP_VALUE);
 
     engine.waveSystem.waveState = 'clearing';
     engine.update(0.05);

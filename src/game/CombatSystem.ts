@@ -1,3 +1,5 @@
+import { POWERS } from '../config/supportConfig';
+import { dogGuards, hitDog, updateSupport, type SupportState } from './SupportSystem';
 import type { BossReinforcement } from '../config/wavesConfig';
 import { ENEMIES_CONFIG } from '../config/enemiesConfig';
 import { crossJunction, hasLineOfSight, limitKnockbackX, type JunctionMode } from './Junction';
@@ -35,6 +37,7 @@ const RANGED_ATTACKS = {
 } as const;
 
 export interface CombatContext {
+  support: SupportState;
   junction: JunctionMode | null;
   helpers: HelperEntity[];
   enemies: EnemyEntity[];
@@ -64,12 +67,14 @@ export class CombatSystem {
 
   public update(dt: number, ctx: CombatContext): void {
     this.updateHelpers(dt, ctx);
+    updateSupport(dt, ctx, CombatSystem.damageEnemy);
     this.updateProjectiles(dt, ctx);
     this.updatePuddles(dt, ctx);
     this.updateEnemies(dt, ctx);
   }
 
   private updateHelpers(dt: number, ctx: CombatContext): void {
+    const attackDt = ctx.support.boost > 0 ? dt * POWERS.boostRate : dt;
     for (const helper of ctx.helpers) {
       if (helper.dead) {
         helper.deathTimer = Math.max(0, helper.deathTimer - dt);
@@ -92,7 +97,7 @@ export class CombatSystem {
         ? HELPER_SPECIALIZATIONS.rajada_concentrada.burstInterval : 0.16;
 
       if (ranged && helper.burstRemaining > 0) {
-        helper.burstTimer -= dt;
+        helper.burstTimer -= attackDt;
         if (helper.burstTimer <= 0) {
           this.spawnProjectile(helper, ranged.kind, ranged.speed, stats.damage, ctx);
           helper.burstRemaining--;
@@ -104,7 +109,7 @@ export class CombatSystem {
       if (stats.attackInterval <= 0) continue;
 
       if (helper.attackCooldown > 0) {
-        helper.attackCooldown = Math.max(0, helper.attackCooldown - dt);
+        helper.attackCooldown = Math.max(0, helper.attackCooldown - attackDt);
       }
 
       if (helper.attackCooldown > 0) continue;
@@ -136,7 +141,7 @@ export class CombatSystem {
         }
 
         if (closest) {
-          const damage = this.damageEnemy(closest, stats.damage, ctx);
+          const damage = CombatSystem.damageEnemy(closest, stats.damage, ctx);
           helper.attackCooldown = stats.attackInterval;
           helper.attackAnimTimer = 0.38;
           ctx.emit({
@@ -186,7 +191,7 @@ export class CombatSystem {
           });
 
           if (stats.damage > 0) {
-            this.damageEnemy(closest, stats.damage, ctx);
+            CombatSystem.damageEnemy(closest, stats.damage, ctx);
           }
 
           helper.attackCooldown = stats.attackInterval;
@@ -275,7 +280,7 @@ export class CombatSystem {
         const attackDamage = this.getProjectileDamage(proj, hitEnemy, ctx);
         hitEnemyIds?.add(hitEnemy.id);
         hitsRemaining--;
-        const damage = this.damageEnemy(hitEnemy, attackDamage, ctx);
+        const damage = CombatSystem.damageEnemy(hitEnemy, attackDamage, ctx);
         if (proj.specialization === 'quebra_armadura' && hitEnemy.type === 'sogra' && hitEnemy.hp > 0 && hitEnemy.armor > 0) {
           const armorBreak = Math.min(HELPER_SPECIALIZATIONS.quebra_armadura.armorBreak, hitEnemy.armor);
           hitEnemy.armor -= armorBreak;
@@ -423,6 +428,12 @@ export class CombatSystem {
         continue;
       }
 
+      // Caramelo covers a teammate on the same tile, but cannot block while running.
+      if (dogGuards(ctx.support.dog, enemy, ctx)) {
+        if (this.attackBarricade(enemy, dt)) hitDog(enemy, ctx);
+        continue;
+      }
+
       // Check for blocking helper on same row
       let blocker: HelperEntity | null = null;
       let blockerX = -Infinity;
@@ -509,7 +520,7 @@ export class CombatSystem {
     return true;
   }
 
-  private damageEnemy(enemy: EnemyEntity, amount: number, ctx: CombatContext): number {
+  static damageEnemy(enemy: EnemyEntity, amount: number, ctx: CombatContext): number {
     if (enemy.state === 'dying') return 0;
     const damage = Math.max(1, amount - enemy.armor);
     const previousHp = enemy.hp;

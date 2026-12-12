@@ -1149,6 +1149,7 @@ export function createGorjetaModel(pickupId: string): THREE.Group {
     new THREE.SphereGeometry(0.55, 10, 10),
     new THREE.MeshBasicMaterial({ visible: false })
   );
+  hitMesh.position.y = 0.56;
   hitMesh.userData = { kind: 'pickup', id: pickupId };
   group.add(hitMesh);
 
@@ -1163,6 +1164,7 @@ export function createGorjetaModel(pickupId: string): THREE.Group {
   );
   halo.rotation.x = -Math.PI / 2;
   halo.position.y = 0.06;
+  halo.userData = { kind: 'pickup', id: pickupId };
   group.add(halo);
 
   // Boteco Ficha (golden-red poker/arcade token)

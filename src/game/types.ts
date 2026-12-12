@@ -123,7 +123,10 @@ export interface CoolerDefense {
   icedEnemies: Set<string>;
 }
 
+export type PickupKind = 'ficha' | typeof import('../config/gameConfig').SNACKS[number];
+
 export interface GorjetaPickup {
+  kind: PickupKind;
   id: string;
   x: number;
   row: number;
@@ -145,6 +148,9 @@ export interface SpeechBubbleEvent {
 
 export type GameEventType =
   | 'click'
+  | 'dog_call'
+  | 'team_boost'
+  | 'heal_helper'
   | 'tip_collect'
   | 'place_helper'
   | 'upgrade_helper'
@@ -190,6 +196,9 @@ export interface BannerMessage {
 }
 
 export interface HudSnapshot {
+  hasTeam: boolean;
+  waveTips: { coins: number; snacks: number };
+  support: import('./SupportSystem').SupportState;
   junction: import('./Junction').JunctionMode | null;
   armor: number;
   phase: GamePhase;

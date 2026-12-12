@@ -20,7 +20,8 @@ export function Jukebox({ sound, settings, onChangeAudio, onClose }: JukeboxProp
   const status = paused ? 'Música pausada'
     : !song ? 'Carregando a trilha…'
     : fallback ? (selectedTrack ? `${selectedTrack.title} indisponível` : 'Roda automática indisponível')
-    : settings.muted ? 'Som do jogo silenciado' : 'Tocando agora';
+    : settings.muted ? 'Som do jogo silenciado'
+    : selection === 'auto' ? 'Tocando na roda' : 'Repetindo esta faixa';
 
   useEffect(() => {
     const dialog = dialogRef.current!;
@@ -42,6 +43,10 @@ export function Jukebox({ sound, settings, onChangeAudio, onClose }: JukeboxProp
   };
 
   const skip = (step: -1 | 1) => {
+    if (sound.navigateRotation(step)) {
+      setPlayback(sound.getJukeboxState());
+      return;
+    }
     const index = jukeboxTracks.findIndex(({ id }) => id === (selectedTrack?.id ?? song));
     const start = index < 0 && step === -1 ? 0 : index;
     const next = (start + step + jukeboxTracks.length) % jukeboxTracks.length;

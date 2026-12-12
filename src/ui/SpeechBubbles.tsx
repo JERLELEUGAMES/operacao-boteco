@@ -19,7 +19,8 @@ export const SpeechBubbles: React.FC<SpeechBubblesProps> = ({ bubbles }) => {
         const floatUp = b.variant === 'damage' || b.variant === 'tip'
           ? (1 - b.ttl / b.maxTtl) * 26
           : 0;
-        const clampedX = Math.min(Math.max(115, b.screenX), maxW - 115);
+        const halfWidth = b.variant === 'damage' || b.variant === 'tip' ? 32 : Math.min(115, maxW * 0.22);
+        const clampedX = Math.min(Math.max(halfWidth, b.screenX), maxW - halfWidth);
         return (
           <div
             key={b.id}

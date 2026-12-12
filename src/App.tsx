@@ -21,6 +21,7 @@ import { MainMenu } from './ui/MainMenu';
 import { SettingsModal } from './ui/SettingsModal';
 import { SidewalkPanel } from './ui/SidewalkPanel';
 import { SpeechBubbles, type ProjectedBubble } from './ui/SpeechBubbles';
+import { SupportBar, supportShortcut } from './ui/SupportBar';
 import { TaskModal } from './ui/TaskModal';
 import { TutorialOverlay } from './ui/TutorialOverlay';
 import { UpgradePopover } from './ui/UpgradePopover';
@@ -232,7 +233,15 @@ export const App: React.FC = () => {
         || (e.target instanceof HTMLElement && /INPUT|SELECT|TEXTAREA/.test(e.target.tagName))) return;
       if (engine.phase !== 'playing' && engine.phase !== 'paused') return;
 
-      if (e.key >= '1' && e.key <= '6') {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      const action = supportShortcut(e.key);
+      if (action) {
+        if (engine.selectSupport(action)) soundRef.current?.playClick();
+        setHud(engine.getSnapshot());
+      } else if (engine.support.selected && e.key >= '1' && e.key <= '5') {
+        engine.aimSupport(Number(e.key) - 1);
+        setHud(engine.getSnapshot());
+      } else if (e.key >= '1' && e.key <= '6') {
         const idx = Number(e.key) - 1;
         const card = engine.availableHelpers[idx];
         if (card) {
@@ -243,6 +252,8 @@ export const App: React.FC = () => {
       } else if (e.key === 'Escape') {
         if (engine.phase === 'paused') {
           engine.setPaused(false);
+        } else if (engine.support.selected) {
+          engine.selectSupport(null);
         } else if (engine.selectedCard) {
           engine.selectCard(null);
         } else if (engine.selectedHelperId) {
@@ -539,6 +550,12 @@ export const App: React.FC = () => {
 
           {hud.phase === 'playing' && (
             <HelperBar hud={hud} onSelectCard={handleSelectCard}>
+              {(hud.waveState === 'spawning' || hud.waveState === 'clearing') && (
+                <SupportBar hud={hud} onUse={action => {
+                  if (engineRef.current!.selectSupport(action)) soundRef.current?.playClick();
+                  syncHudNow();
+                }} />
+              )}
               {tutorialEnabled && !tutorialDismissed && (
                 <TutorialOverlay hud={hud} onDismiss={() => setTutorialDismissed(true)} />
               )}
