@@ -10,7 +10,7 @@ const TASK_ROTATION = [
   {
     type: 'futebol',
     title: 'Futebol de botão',
-    subtitle: 'Marque um gol em até três palhetadas. O goleiro muda de posição a cada jogada.',
+    subtitle: 'Faça dois gols em até três palhetadas. Procure o espaço entre o zagueiro e o goleiro.',
     timeRemaining: null,
   },
   {

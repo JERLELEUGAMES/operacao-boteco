@@ -1,20 +1,42 @@
 import { describe, expect, it } from 'vitest';
-import { getKeeperPosition, getFootballShot, FOOTBALL_ATTEMPTS } from '../game/Football';
+import { DEFENSES, drawDefenses, footballOutcome, getFootballShot, MAX_PULL } from '../game/Football';
 import { INITIAL_CHOPE, CHOPE_MARK, CHOPE_ORDERS, chopeOrder, serveChope, stepChope } from '../game/Chope';
 
 describe('Futebol de botão', () => {
-  it('requires enough force to reach the goal and a direction that hits the ball', () => {
-    expect(getFootballShot({ x: 9, y: 0 }, 1)).toBeNull();
-    expect(getFootballShot({ x: 23, y: 0 }, 1)?.result).toBe('short');
-    expect(getFootballShot({ x: 52, y: 32 }, 1)?.result).toBe('miss');
+  it('distingue força insuficiente, erro, corte e defesa', () => {
+    const defense = DEFENSES[0];
+    expect(getFootballShot({ x: 9, y: 0 }, defense)).toBeNull();
+    expect(getFootballShot({ x: 23, y: 0 }, defense)?.result).toBe('short');
+    expect(getFootballShot({ x: 52, y: 32 }, defense)?.result).toBe('miss');
+    expect(getFootballShot({ x: 56, y: 0 }, defense)?.result).toBe('save');
+    expect(getFootballShot({ x: 56, y: 10 }, defense)?.result).toBe('block');
   });
 
-  it('can score when aimed away from the keeper, who moves between all three shots', () => {
-    expect(FOOTBALL_ATTEMPTS).toBe(3);
-    expect(new Set([0, 1, 2].map(getKeeperPosition)).size).toBe(FOOTBALL_ATTEMPTS);
-    expect(getFootballShot({ x: 56, y: 0 }, 0)?.result).toBe('save');
-    expect(getFootballShot({ x: 56, y: 10 }, 0)?.result).toBe('goal');
-    expect(getFootballShot({ x: 56, y: 0 }, 1)?.result).toBe('goal');
+  it('oferece cada setor uma vez e aceita a mira do teclado nos três', () => {
+    expect(new Set(drawDefenses())).toEqual(new Set(DEFENSES));
+    for (const [i, defense] of DEFENSES.entries()) {
+      const angle = (i - 1) * .16;
+      const push = { x: Math.cos(angle) * .85 * MAX_PULL, y: Math.sin(angle) * .85 * MAX_PULL };
+      expect(getFootballShot(push, defense)?.result).toBe('goal');
+    }
+  });
+
+  it('repetir a direção nunca basta para vencer, mesmo com força máxima', () => {
+    for (let step = -500; step <= 500; step++) {
+      const push = { x: Math.cos(step / 1000) * MAX_PULL, y: Math.sin(step / 1000) * MAX_PULL };
+      const goals = DEFENSES.filter(defense => getFootballShot(push, defense)?.result === 'goal');
+      expect(goals.length).toBeLessThan(2);
+    }
+  });
+
+  it('encerra após dois gols ou dois erros', () => {
+    expect(footballOutcome(1, 0)).toBeNull();
+    expect(footballOutcome(1, 1)).toBeNull();
+    expect(footballOutcome(2, 0)).toBe(false);
+    expect(footballOutcome(2, 2)).toBe(true);
+    expect(footballOutcome(2, 1)).toBeNull();
+    expect(footballOutcome(3, 1)).toBe(false);
+    expect(footballOutcome(3, 2)).toBe(true);
   });
 });
 

@@ -13,7 +13,10 @@ import {
   KEEPER_X,
   MAX_PULL,
   getFootballShot,
-  getKeeperPosition,
+  DEFENDER_X,
+  GOAL_TARGET,
+  drawDefenses,
+  footballOutcome,
   type FootballPoint,
   type FootballShot,
 } from '../game/Football';
@@ -22,7 +25,8 @@ const SHOT_FEEDBACK: Record<FootballShot['result'], string> = {
   miss: 'O botão passou longe da bola.',
   short: 'A bola ficou curta. Puxe mais para ganhar força.',
   wide: 'A bola saiu pela lateral do gol.',
-  save: 'O goleiro defendeu. Tente o outro canto.',
+  save: 'O goleiro defendeu!',
+  block: 'O zagueiro cortou!',
   goal: 'Gol!',
 };
 
@@ -46,36 +50,42 @@ export const FootballMiniGame: React.FC<{ onResult: (won: boolean) => void }> = 
   const [aim, setAim] = useState(0);
   const [power, setPower] = useState(0.85);
   const [pull, setPull] = useState<FootballPoint | null>(null);
+  const [defenses] = useState(drawDefenses);
+  const [goals, setGoals] = useState(0);
   const [attempt, setAttempt] = useState(0);
   const [shot, setShot] = useState<FootballShot | null>(null);
   const [feedback, setFeedback] = useState('');
 
+  const defense = defenses[attempt];
   const keyboardPush = {
     x: Math.cos(aim) * power * MAX_PULL,
     y: Math.sin(aim) * power * MAX_PULL,
   };
 
   useEffect(() => {
-    if (!shot || shot.result === 'goal' || attempt + 1 >= FOOTBALL_ATTEMPTS) return;
+    if (!shot || footballOutcome(attempt + 1, goals) !== null) return;
     const timer = window.setTimeout(() => {
       setShot(null);
+      setFeedback('');
+      setAim(0);
       setAttempt(attempt + 1);
-    }, 680);
+    }, 1050);
     return () => window.clearTimeout(timer);
-  }, [attempt, shot]);
+  }, [attempt, shot, goals]);
 
   const fire = (push: FootballPoint) => {
     if (shot) return;
-    const next = getFootballShot(push, attempt);
+    const next = getFootballShot(push, defense);
     if (!next) {
       setFeedback('Puxe o botão para preparar a palhetada.');
       return;
     }
     setShot(next);
     setFeedback(SHOT_FEEDBACK[next.result]);
-    if (next.result === 'goal' || attempt + 1 >= FOOTBALL_ATTEMPTS) {
-      onResult(next.result === 'goal');
-    }
+    const score = goals + Number(next.result === 'goal');
+    setGoals(score);
+    const outcome = footballOutcome(attempt + 1, score);
+    if (outcome !== null) onResult(outcome);
   };
 
   const pointerPush = (event: React.PointerEvent<HTMLButtonElement>) => {
@@ -83,7 +93,7 @@ export const FootballMiniGame: React.FC<{ onResult: (won: boolean) => void }> = 
     const field = fieldRef.current!.getBoundingClientRect();
     return {
       x: (start.x - event.clientX) / field.width * FIELD_WIDTH,
-      y: (start.y - event.clientY) / field.height * FIELD_HEIGHT,
+      y: (start.y - event.clientY) / field.height * FIELD_HEIGHT * 0.5,
     };
   };
 
@@ -94,11 +104,15 @@ export const FootballMiniGame: React.FC<{ onResult: (won: boolean) => void }> = 
 
   const preview = pull ?? keyboardPush;
   const strength = Math.min(1, Math.hypot(preview.x, preview.y) / MAX_PULL);
-  const trajectory = shot ? null : getFootballShot(preview, attempt);
+  const trajectory = shot ? null : getFootballShot(preview, defense);
+  const guide = trajectory && trajectory.result !== 'miss' ? {
+    x: BALL_START.x + 100 * preview.x / Math.hypot(preview.x, preview.y),
+    y: BALL_START.y + 100 * preview.y / Math.hypot(preview.x, preview.y),
+  } : null;
 
   return (
     <div className="minigame-box">
-      <div className="minigame-progress">Palhetada {attempt + 1} de {FOOTBALL_ATTEMPTS}</div>
+      <div className="minigame-progress">Gols {goals}/{GOAL_TARGET} · Palhetada {attempt + 1} de {FOOTBALL_ATTEMPTS}</div>
       <div ref={fieldRef} className={shot ? 'football-field is-shooting' : 'football-field'}>
         <div
           className="football-goal"
@@ -112,11 +126,17 @@ export const FootballMiniGame: React.FC<{ onResult: (won: boolean) => void }> = 
         <div
           className="football-keeper"
           style={{
-            ...pointStyle({ x: KEEPER_X, y: getKeeperPosition(attempt) }),
+            ...pointStyle({ x: KEEPER_X, y: defense.keeperY }),
             height: `${KEEPER_HALF_HEIGHT * 2 / FIELD_HEIGHT * 100}%`,
           }}
           aria-hidden="true"
         />
+        <div className="football-box" aria-hidden="true" />
+        <div
+          className={shot?.result === 'block' ? 'football-defender cut' : 'football-defender'}
+          style={{ ...pointStyle({ x: DEFENDER_X, y: defense.defenderY }), width: 2 * BUTTON_RADIUS / FIELD_WIDTH * 100 + '%' }}
+          aria-hidden="true"
+        >4</div>
         {trajectory && (
           <>
             <div
@@ -124,11 +144,11 @@ export const FootballMiniGame: React.FC<{ onResult: (won: boolean) => void }> = 
               style={trajectoryStyle(BUTTON_START, trajectory.button)}
               aria-hidden="true"
             />
-            <div
+            {guide && <div
               className="football-aim football-ball-aim"
-              style={trajectoryStyle(BALL_START, trajectory.ball)}
+              style={trajectoryStyle(BALL_START, guide)}
               aria-hidden="true"
-            />
+            />}
           </>
         )}
         <div
@@ -141,7 +161,7 @@ export const FootballMiniGame: React.FC<{ onResult: (won: boolean) => void }> = 
           className="football-button"
           data-task-control
           style={pointStyle(shot?.button ?? BUTTON_START)}
-          aria-label="Botão de futebol"
+          aria-label={`Botão de futebol. Goleiro ${defense.keeperY === 100 ? 'no meio' : 'em cima'}, zagueiro ${defense.defenderY > 100 ? 'embaixo' : 'em cima'}.`}
           aria-describedby="football-controls"
           aria-disabled={shot !== null}
           onPointerDown={(event) => {

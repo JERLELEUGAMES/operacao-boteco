@@ -1599,6 +1599,32 @@ body,
   background: #be123c;
 }
 
+.football-box {
+  position: absolute;
+  inset: 17% 13% 17% 63%;
+  border: 2px solid #fff6;
+  pointer-events: none;
+}
+.football-defender {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  transform: translate(-50%, -50%);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 2px solid #ffdddc;
+  background: radial-gradient(circle, #bd1638 52%, #750f2b 55%);
+  color: white;
+  font: 900 12px system-ui;
+  box-shadow: 0 2px 3px #111a;
+  z-index: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .football-defender.cut { animation: cortar .28s ease-out .5s; }
+  @keyframes cortar {
+    40% { transform: translate(-40%, -50%) scale(1.15); box-shadow: 0 0 0 5px #ffde7a; }
+  }
+}
 .football-ball {
   aspect-ratio: 1;
   background: radial-gradient(circle at 42% 31%, #253448 0 20%, #f8fafc 23%);
