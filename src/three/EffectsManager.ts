@@ -58,6 +58,13 @@ export class EffectsManager {
         this.spawnBurst(wx, 0.25, wz, 0xf59e0b, 10, 2.8);
         this.spawnRing(wx, 0.08, wz, 0xfacc15, 1.4, 0.45);
         break;
+      case 'dog_call':
+        this.spawnRing(wx, 0.08, wz, 0x42ffcb, 1.25, 0.5);
+        break;
+      case 'heal_helper':
+        this.spawnBurst(wx, 0.95, wz, 0xa2ff54, 12, 2.8);
+        this.spawnRing(wx, 0.1, wz, 0x66ff72, 1.3, 0.5);
+        break;
       case 'tip_collect':
         this.spawnBurst(wx, 0.85, wz, 0xfacc15, 10, 3.0);
         break;

@@ -26,6 +26,8 @@ import {
   createProjectileModel,
   type CharacterRig,
 } from './CharacterModels';
+import { validSupportTarget } from '../game/SupportSystem';
+import { buildCarameloModel } from './CarameloModel';
 import { buildCoolerProps } from './CoolerProps';
 import { buildPetiscos } from './Petiscos';
 import { EffectsManager } from './EffectsManager';
@@ -69,6 +71,7 @@ export class BotecoScene {
   private enemyRigs = new Map<string, CharacterRig>();
   private projectileMeshes = new Map<string, THREE.Group>();
   private puddleMeshes = new Map<string, THREE.Group>();
+  private caramelo = buildCarameloModel();
   private petiscos = buildPetiscos();
   private pickupMeshes = new Map<string, THREE.Group>();
 
@@ -154,7 +157,7 @@ export class BotecoScene {
     this.scene.add(this.effects.root);
     this.scene.add(this.weatherSystem.root);
     this.scene.add(this.coolerProps.root, this.laneMarkers.root, this.sidewalkProps.root);
-    this.scene.add(this.routePaint.mesh);
+    this.scene.add(this.routePaint.mesh, this.caramelo.root);
 
     this.buildMenuShowcase();
     this.scene.add(this.menuShowcaseGroup);
@@ -397,7 +400,7 @@ export class BotecoScene {
     // Check pickups first for cursor hint
     const pickupTargets = Array.from(this.pickupMeshes.values());
     const pickupHits = this.raycaster.intersectObjects(pickupTargets, true);
-    if (pickupHits.length > 0) {
+    if (!this.engine.support.selected && pickupHits.length > 0) {
       this.renderer.domElement.style.cursor = 'pointer';
       this.hoveredTile = null;
       return;
@@ -408,7 +411,7 @@ export class BotecoScene {
     if (hits.length > 0) {
       const { row, col } = hits[0].object.userData as { row: number; col: number };
       this.hoveredTile = { row, col };
-      this.renderer.domElement.style.cursor = this.engine.selectedCard
+      this.renderer.domElement.style.cursor = this.engine.selectedCard || this.engine.support.selected
         ? 'crosshair'
         : this.engine.getHelperAt(row, col)
         ? 'pointer'
@@ -459,6 +462,30 @@ export class BotecoScene {
     this.updatePointerNDC(e);
     this.raycaster.setFromCamera(this.pointerNDC, this.camera);
 
+    // Aiming takes precedence over rewards. A character's head can project onto
+    // another row, so accept a hit on the model as well as on its floor tile.
+    const action = this.engine.support.selected;
+    if (action) {
+      const [tile] = this.raycaster.intersectObjects(this.mapHandles.tileMeshes.flat(), false);
+      if (action === 'caipirinha') {
+        const id = this.hitCharacter(this.helperRigs);
+        const ally = id && this.engine.helpers.find(h => h.id === id);
+        if (ally && this.engine.aimSupport(ally.row, ally.col)) return;
+      } else if (action === 'pedra') {
+        const id = this.hitCharacter(this.enemyRigs);
+        const foe = id && this.engine.enemies.find(e => e.id === id && e.state !== 'dying');
+        if (foe && this.engine.aimSupport(foe.row)) return;
+      }
+      if (tile) {
+        const { row, col } = tile.object.userData;
+        if (!this.engine.aimSupport(row, col)) {
+          const hint = action === 'caipirinha' ? 'Escolha uma torre ferida' : 'Corredor vazio';
+          this.engine.addBubble(hint, col + 0.5, row, 'warning', 1);
+        }
+      }
+      return;
+    }
+
     // Priority 1: Click collectible Gorjeta
     const pickupTargets = Array.from(this.pickupMeshes.values());
     const pickupHits = this.raycaster.intersectObjects(pickupTargets, true);
@@ -489,22 +516,16 @@ export class BotecoScene {
       return;
     }
 
-    // Priority 3: Direct click on a placed helper mesh
-    const helperRoots = Array.from(this.helperRigs.values()).map((r) => r.root);
-    const helperHits = this.raycaster.intersectObjects(helperRoots, true);
-    if (helperHits.length > 0) {
-      let curr: THREE.Object3D | null = helperHits[0].object;
-      while (curr && !curr.userData?.helperId) {
-        curr = curr.parent;
-      }
-      if (curr?.userData?.helperId) {
-        this.engine.selectPlacedHelper(curr.userData.helperId as string);
-        return;
-      }
-    }
-
-    this.engine.selectPlacedHelper(null);
+    this.engine.selectPlacedHelper(this.hitCharacter(this.helperRigs));
   };
+
+  private hitCharacter(rigs: Map<string, CharacterRig>): string | null {
+    const roots = Array.from(rigs.values(), r => r.root);
+    const [hit] = this.raycaster.intersectObjects(roots, true);
+    let node: THREE.Object3D | null = hit?.object ?? null;
+    while (node && !node.userData.entityId) node = node.parent;
+    return node?.userData.entityId ?? null;
+  }
 
   public handleGameEvent(event: GameEventPayload): void {
     this.effects.handleGameEvent(event);
@@ -623,6 +644,11 @@ export class BotecoScene {
     }
 
     this.syncEntities(phase === 'paused' ? 0 : dt);
+    const dog = this.engine.support.dog;
+    this.caramelo.root.visible = dog.targetRow !== null;
+    if (this.caramelo.root.visible) {
+      this.caramelo.update(dog, phase === 'paused' ? 0 : dt, this.camera.quaternion);
+    }
     this.syncCoolerProps();
     this.syncLaneMarkers();
     this.sidewalkProps.update(this.engine);
@@ -669,7 +695,7 @@ export class BotecoScene {
       label.position.x = labelX;
       const threatened = chargingBoss?.row === row;
       const targeted = incoming.includes(row);
-      label.visible = incoming.length > 0 || threatened;
+      label.visible = incoming.length > 0 || threatened || this.engine.support.selected !== null;
       label.material.color.setHex(threatened ? 0xfda4af : targeted ? 0xfcd34d : 0xe2e8f0);
       label.material.opacity = targeted || threatened ? 1 : 0.55;
     });
@@ -707,6 +733,16 @@ export class BotecoScene {
       if (this.ghostPreview) {
         this.ghostPreview.root.visible = false;
       }
+    }
+
+    const action = this.engine.support.selected;
+    if (action && this.hoveredTile && this.engine.phase === 'playing') {
+      const { row, col } = this.hoveredTile;
+      const marker = this.mapHandles.hoverHighlight;
+      const valid = validSupportTarget(action, row, col, this.engine.enemies, this.engine.helpers);
+      marker.visible = true;
+      marker.position.set(logicalToWorldX(col + 0.5), 0.04, rowToWorldZ(row));
+      (marker.material as THREE.MeshBasicMaterial).color.setHex(valid ? 0x53e5c7 : 0xef4444);
     }
 
     // Selected placed helper ring
@@ -764,7 +800,7 @@ export class BotecoScene {
       let rig = this.helperRigs.get(helper.id);
       if (!rig) {
         rig = createHelperModel(helper.type);
-        rig.root.userData.helperId = helper.id;
+        rig.root.userData.entityId = helper.id;
         this.scene.add(rig.root);
         this.helperRigs.set(helper.id, rig);
       }
@@ -788,6 +824,7 @@ export class BotecoScene {
       let rig = this.enemyRigs.get(enemy.id);
       if (!rig) {
         rig = createEnemyModel(enemy.type);
+        rig.root.userData.entityId = enemy.id;
         this.scene.add(rig.root);
         this.enemyRigs.set(enemy.id, rig);
       }

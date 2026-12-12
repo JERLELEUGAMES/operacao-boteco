@@ -37,6 +37,7 @@ import {
   type SidewalkKind, type SidewalkSetup,
 } from './Sidewalk';
 import { CoolerSystem, type CoolerLoad } from './CoolerSystem';
+import { createSupport, useSupport, type SupportAction } from './SupportSystem';
 import { TaskSystem } from './TaskSystem';
 import type {
   BannerMessage,
@@ -70,6 +71,7 @@ export class GameEngine {
   public selectedHelperId: string | null = null;
   public weather: WeatherType = 'noite';
 
+  public support = createSupport();
   public helpers: HelperEntity[] = [];
   public enemies: EnemyEntity[] = [];
   public projectiles: ProjectileEntity[] = [];
@@ -117,6 +119,7 @@ export class GameEngine {
   private sidewalk: SidewalkSetup | null = null;
   private shotElapsed: number | null = null;
   private routes = Array.from({ length: GRID_ROWS }, () => ({ spawned: 0, leaked: 0 }));
+  private waveTips = { coins: 0, snacks: 0 };
   private pickupSpawnTimer = 3;
   private pickupsSpawnedThisWave = 0;
   private weatherTimer = 45.0;
@@ -159,6 +162,7 @@ export class GameEngine {
 
   private resetTurn(turnIndex: number, freeLoadout: boolean): void {
     this.elapsedWaveTime = 0;
+    this.support = createSupport();
     this.junctionMode = null;
     this.turnIndex = turnIndex;
     this.freeLoadout = freeLoadout;
@@ -178,6 +182,7 @@ export class GameEngine {
     this.coolerDefense = null;
     this.coolerSystem.reset();
     this.pickups = [];
+    this.waveTips = { coins: 0, snacks: 0 };
     this.bubbles = [];
     this.banner = null;
     this.ownerAlertText = null;
@@ -258,6 +263,7 @@ export class GameEngine {
     if (this.phase !== 'playing') return;
     if (type !== null) {
       if (!this.availableHelpers.includes(type)) return;
+      this.support.selected = null;
       this.selectedHelperId = null;
       this.selectedCard = this.selectedCard === type ? null : type;
     } else {
@@ -273,9 +279,38 @@ export class GameEngine {
     }
     const found = this.helpers.find((h) => h.id === helperId && !h.dead);
     if (found) {
+      this.support.selected = null;
       this.selectedCard = null;
       this.selectedHelperId = found.id;
     }
+  }
+
+  private get inCombat(): boolean {
+    const state = this.waveSystem.waveState;
+    return this.phase === 'playing' && (state === 'spawning' || state === 'clearing');
+  }
+
+  public selectSupport(action: SupportAction | null): boolean {
+    if (!this.inCombat) return false;
+    if (action === null || this.support.selected === action) {
+      this.support.selected = null;
+      return true;
+    }
+    if (action === 'caramelo' ? this.support.dog.respawn > 0 : this.support.cooldown > 0) return false;
+    if (action === 'rodada') {
+      if (!useSupport(action, this.combatContext(), CombatSystem.damageEnemy)) return false;
+    } else {
+      this.support.selected = action;
+    }
+    this.selectedCard = null;
+    this.selectedHelperId = null;
+    return true;
+  }
+
+  public aimSupport(row: number, col?: number): boolean {
+    const action = this.support.selected;
+    if (!this.inCombat || !action) return false;
+    return useSupport(action, this.combatContext(), CombatSystem.damageEnemy, row, col);
   }
 
   public getHelperAt(row: number, col: number): HelperEntity | undefined {
@@ -410,7 +445,7 @@ export class GameEngine {
 
     const pickup = this.pickups[idx];
     pickup.collected = true;
-    this.creditTips(pickup.value);
+    this.creditTip(pickup);
     this.pickups.splice(idx, 1);
 
     this.addBubble(`+${pickup.value}`, pickup.x, pickup.row, 'tip', 0.9);
@@ -490,6 +525,7 @@ export class GameEngine {
 
     this.emit({ type: 'checkpoint_changed' });
     this.taskSystem.clear();
+    this.waveTips = { coins: 0, snacks: 0 };
     this.pickupSpawnTimer = 3;
     this.pickupsSpawnedThisWave = 0;
     this.elapsedWaveTime = 0;
@@ -736,7 +772,19 @@ export class GameEngine {
     if (this.updateWaves(dt)) return false;
 
     this.updateSidewalk(dt);
-    const combatCtx: CombatContext = {
+    this.combatSystem.update(dt, this.combatContext());
+
+    for (let i = this.helpers.length - 1; i >= 0; i--) {
+      if (this.helpers[i].dead && this.helpers[i].deathTimer <= 0) {
+        this.helpers.splice(i, 1);
+      }
+    }
+    return this.phase === 'playing';
+  }
+
+  private combatContext(): CombatContext {
+    return {
+      support: this.support,
       junction: this.junction,
       sidewalkBarricade: this.sidewalkBarricade,
       mosaicExit: this.sidewalk?.kind === 'mosaico' ? this.sidewalk.row : null,
@@ -782,15 +830,6 @@ export class GameEngine {
         }
       },
     };
-
-    this.combatSystem.update(dt, combatCtx);
-
-    for (let i = this.helpers.length - 1; i >= 0; i--) {
-      if (this.helpers[i].dead && this.helpers[i].deathTimer <= 0) {
-        this.helpers.splice(i, 1);
-      }
-    }
-    return this.phase === 'playing';
   }
 
   private updateWeather(dt: number): void {
@@ -825,7 +864,8 @@ export class GameEngine {
     }
   }
 
-  private creditTips(value: number): void {
+  private creditTip({ value, kind }: GorjetaPickup): void {
+    this.waveTips[kind === 'ficha' ? 'coins' : 'snacks'] += value;
     this.gorjetas += value;
     this.totalGorjetasCollected += value;
   }
@@ -835,7 +875,7 @@ export class GameEngine {
       const p = this.pickups[i];
       p.age += dt / this.waveSpeed;
       if (p.age >= p.lifetime) {
-        if (p.kind !== 'ficha') this.creditTips(p.value);
+        if (p.kind !== 'ficha') this.creditTip(p);
         this.pickups.splice(i, 1);
       }
     }
@@ -893,6 +933,7 @@ export class GameEngine {
     const ws = this.waveSystem;
     const clearedWave = ws.currentWaveNumber;
     const turn = CAMPAIGN[this.turnIndex];
+    this.support = createSupport();
     this.coolerDefense = null;
     this.coolerSystem.delivery = null;
     this.shotElapsed = null;
@@ -901,7 +942,7 @@ export class GameEngine {
     this.puddles = [];
     // Credit the last snack before saving the next preparation, including on boss waves.
     for (const pickup of this.pickups) {
-      if (pickup.kind !== 'ficha') this.creditTips(pickup.value);
+      if (pickup.kind !== 'ficha') this.creditTip(pickup);
     }
     this.pickups = [];
 
@@ -929,7 +970,8 @@ export class GameEngine {
       helper.hitFlashTimer = 0;
     }
     for (const type of HELPER_ORDER) this.cardCooldowns[type] = 0;
-    this.setBanner(`ONDA ${clearedWave} CONCLUÍDA!`, `+${income} fichas para preparar a próxima onda.`, 'clear', 3.2);
+    const { coins, snacks } = this.waveTips;
+    this.setBanner(`ONDA ${clearedWave} CONCLUÍDA!`, `Onda +${income} · Moedas +${coins} · Petiscos +${snacks}`, 'clear', 3.2);
     this.taskSystem.offer(clearedWave);
     ws.prepareWaveConfig(ws.currentWaveIndex + 1);
     this.emit({ type: 'wave_clear', waveNumber: clearedWave });
@@ -984,6 +1026,9 @@ export class GameEngine {
 
     return {
       phase: this.phase,
+      waveTips: { ...this.waveTips },
+      hasTeam: this.helpers.some(h => !h.dead),
+      support: { ...this.support, dog: { ...this.support.dog } },
       gorjetas: this.gorjetas,
       lives: this.lives,
       maxLives: INITIAL_LIVES,

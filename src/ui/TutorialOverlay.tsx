@@ -13,7 +13,7 @@ export const TutorialOverlay: React.FC<TutorialOverlayProps> = ({ hud, onDismiss
   let tip: string;
   if (hud.turnWave === 1) {
     tip = hud.helpersPlacedCount > 0
-      ? 'A Garrafa ataca no próprio corredor. Quando sua defesa estiver pronta, inicie a onda.'
+      ? 'Inicie a onda e chame o Caramelo. Toque na casa onde ele vai segurar a fila.'
       : 'Escolha Garrafa na barra e toque ou clique em um ladrilho do corredor 3.';
   } else if (hud.turnWave === 2) {
     tip = `Toque nas moedas para ganhar +${PICKUP_VALUE}. Cada petisco vale +1 e o Seu Zé recolhe se você não pegar.`;

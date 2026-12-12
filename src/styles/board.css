@@ -144,7 +144,7 @@
 }
 @media (orientation: portrait) {
   .in-match .hud-brand { display: none; }
-  .in-match .canvas-host { top: 38%; height: 44%; width: 100%; }
+  .in-match .canvas-host { top: 23%; height: 64%; width: 100%; }
   .in-match .hud-top {
     top: 0; left: 0; right: 0; padding: 6px;
     gap: 4px; flex-wrap: wrap;
@@ -193,4 +193,30 @@
   .in-match .hud-controls .hud-btn { font-size: .65rem; padding: 3px 4px; }
   .in-match .card-portrait svg { width: 24px; height: 24px; }
   .in-match .helper-card { padding: 2px 3px; gap: 2px; }
+}
+
+.in-match .wave-tips {
+  grid-column: 1 / -1;
+  color: #ffe3a0;
+  font-size: .72rem;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+@media (orientation: portrait) and (max-height: 560px) {
+  .in-match .canvas-host { top: 22%; height: 59%; }
+  .in-match:has(.support-bar) .helper-card { min-height: 33px; }
+  .in-match:has(.support-bar) .support-btn :is(svg, img) { display: none; }
+}
+/* Keep speech bubbles clear of Caramelo and the target cells on small screens. */
+@media (max-width: 540px) {
+  .in-match .speech-bubble {
+    max-width: 44vw;
+    white-space: normal;
+    text-align: center;
+    font-size: .61rem;
+    line-height: 1.18;
+    padding: 2px 5px;
+    border-width: 1px;
+  }
+  .in-match .bubble-damage { font-size: .75rem; }
 }

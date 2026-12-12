@@ -101,7 +101,7 @@ export const HudTop: React.FC<HudTopProps> = ({
             <span className="wave-state-label">
               {hud.waveState === 'prep'
                 ? 'Preparação'
-                : `${hud.enemiesRemainingInWave} restantes`}
+                : `${hud.enemiesRemainingInWave} ${hud.enemiesRemainingInWave === 1 ? 'restante' : 'restantes'}`}
             </span>
           </div>
           <div className="wave-progress-track">
@@ -110,6 +110,9 @@ export const HudTop: React.FC<HudTopProps> = ({
               style={{ width: `${Math.round(hud.waveProgress * 100)}%` }}
             />
           </div>
+          {(hud.waveState === 'spawning' || hud.waveState === 'clearing') && (
+            <span className="wave-tips">Moedas +{hud.waveTips.coins} · Petiscos +{hud.waveTips.snacks}</span>
+          )}
           {hud.waveState === 'prep' && hud.phase === 'playing' && (
             <>
               <span className="wave-forecast">

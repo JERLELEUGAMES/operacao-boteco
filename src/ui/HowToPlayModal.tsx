@@ -1,5 +1,6 @@
 import React from 'react';
 import { PICKUP_LIFETIME, PICKUP_VALUE } from '../config/gameConfig';
+import { CARAMELO, POWERS } from '../config/supportConfig';
 import { ENEMIES_CONFIG, type EnemyType } from '../config/enemiesConfig';
 import { HELPER_ORDER, HELPERS_CONFIG, HELPER_SPECIALIZATIONS, getHelperSpecializations } from '../config/helpersConfig';
 import { EnemyPortrait, HelperPortrait } from './CharacterIcons';
@@ -62,6 +63,22 @@ export const HowToPlayModal: React.FC<HowToPlayModalProps> = ({ onClose }) => {
               </div>
             </div>
           </div>
+
+          <h3 className="section-heading">NA HORA DO APERTO</h3>
+          <p><strong>Caramelo (D)</strong> corre para a casa escolhida, late e segura a fila.
+            Pode proteger uma torre na mesma casa. Chame de novo para mudar de lugar.
+            Se cair, descansa {CARAMELO.rest} segundos e volta sozinho com a vida cheia.</p>
+          <p>Durante a onda, escolha um dos três poderes sem gastar fichas.
+            Depois de usar um, aguarde {POWERS.cooldown} segundos de combate para usar qualquer outro.
+            O Caramelo continua disponível durante a recarga.</p>
+          <ul>
+            <li><strong>Pedra (Z)</strong> causa {POWERS.stoneDamage} de dano à primeira inimiga do corredor, antes da blindagem.</li>
+            <li><strong>Rodada (X)</strong> acelera os ataques de todas as torres em {(POWERS.boostRate - 1) * 100}% por {POWERS.boostDuration} segundos.</li>
+            <li><strong>Caipirinha (C)</strong> recupera até {POWERS.heal} PV da torre ferida que você escolher.</li>
+          </ul>
+          <p>Toque no alvo ou use as teclas 1 a 5 para escolher o corredor.
+            Pelo teclado, o Caramelo intercepta a primeira da fila e a caipirinha vai para quem tem menos vida em porcentagem.
+            Esc cancela a seleção.</p>
 
           <h3 className="section-heading">COMANDAS DO SEU ZÉ</h3>
           <p>Os quatro primeiros turnos liberam um desafio de posicionamento por vitória.

@@ -27,6 +27,7 @@ describe('Petiscos e gorjetas', () => {
     advance(game, PICKUP_LIFETIME - 4);
     expect(game.collectGorjeta(coin.id)).toBe(true);
     expect(game.gorjetas - balance).toBe(PICKUP_VALUE);
+    expect(game.getSnapshot().waveTips).toEqual({ coins: PICKUP_VALUE, snacks: 0 });
   });
 
   it('dá um petisco por inimiga, só uma vez, com ou sem toque', () => {
@@ -46,6 +47,7 @@ describe('Petiscos e gorjetas', () => {
     advance(game, SNACK_LIFETIME + 1);
     expect(game.gorjetas - balance).toBe(3);
     expect(game.totalGorjetasCollected).toBe(3);
+    expect(game.getSnapshot().waveTips).toEqual({ coins: 0, snacks: 3 });
     expect(game.collectGorjeta(snacks[1].id)).toBe(false);
   });
 
