@@ -137,7 +137,7 @@ export class BotecoScene {
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.shadowMap.autoUpdate = false;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.18;
+    this.renderer.toneMappingExposure = 1.12;
     container.appendChild(this.renderer.domElement);
 
     // Subtle PBR environment light for GLB characters + async preloading
@@ -170,7 +170,7 @@ export class BotecoScene {
       this.composer = new EffectComposer(this.renderer);
       this.composer.setPixelRatio(1);
       this.composer.addPass(new RenderPass(this.scene, this.camera));
-      this.composer.addPass(new UnrealBloomPass(new THREE.Vector2(), 0.18, 0.42, 0.98));
+      this.composer.addPass(new UnrealBloomPass(new THREE.Vector2(), 0.24, 0.45, 0.88));
       this.composer.addPass(new OutputPass());
     }
 
@@ -179,10 +179,10 @@ export class BotecoScene {
   }
 
   private setupLights(): void {
-    this.hemiLight = new THREE.HemisphereLight(0x8fa8ff, 0x3b261d, 0.95);
+    this.hemiLight = new THREE.HemisphereLight(0xffd6a5, 0x5c2d16, 0.88);
     this.scene.add(this.hemiLight);
 
-    this.dirLight = new THREE.DirectionalLight(0xdbeafe, 1.15);
+    this.dirLight = new THREE.DirectionalLight(0xffe4b5, 1.24);
     this.dirLight.position.set(10, 20, 14);
     this.dirLight.castShadow = true;
     this.dirLight.shadow.mapSize.setScalar(this.compactRendering ? 768 : 1024);
@@ -197,22 +197,22 @@ export class BotecoScene {
     this.scene.add(this.dirLight);
 
     // Warm rim directional light from behind-left for depth & silhouette pop
-    const rimDir = new THREE.DirectionalLight(0xffb74d, 0.45);
+    const rimDir = new THREE.DirectionalLight(0xffb74d, 0.55);
     rimDir.position.set(-14, 9, -12);
     this.scene.add(rimDir);
 
     // Warm golden boteco counter & shelf glow
-    this.barWarmLight = new THREE.PointLight(0xffb74d, 7.6, 16);
+    this.barWarmLight = new THREE.PointLight(0xffb74d, 8.8, 17);
     this.barWarmLight.position.set(-8.9, 3.0, -1.0);
     this.scene.add(this.barWarmLight);
 
     // Warm string-light patio spill
-    const patioFill = new THREE.PointLight(0xffcc80, 4.4, 26);
+    const patioFill = new THREE.PointLight(0xffb86c, 5.6, 28);
     patioFill.position.set(-1.5, 5.2, -3.5);
     this.scene.add(patioFill);
 
     // Warm entrance gate lantern on the right
-    const gateWarmLight = new THREE.PointLight(0xfbbf24, 4.6, 13);
+    const gateWarmLight = new THREE.PointLight(0xffb74d, 5.4, 14);
     gateWarmLight.position.set(9.2, 3.3, 0);
     this.scene.add(gateWarmLight);
 

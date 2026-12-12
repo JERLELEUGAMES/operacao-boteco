@@ -49,6 +49,13 @@ export const HelperBar: React.FC<HelperBarProps> = ({ hud, onSelectCard, childre
                 </div>
               </div>
 
+              <div className="card-ready-track" aria-hidden="true">
+                <div
+                  className={`card-ready-fill ${isReady ? 'ready' : 'charging'}`}
+                  style={{ width: `${isReady ? 100 : Math.round((1 - cooldownRatio) * 100)}%` }}
+                />
+              </div>
+
               {!isReady && (
                 <div className="card-cooldown-overlay">
                   <div
