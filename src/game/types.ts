@@ -77,6 +77,8 @@ export interface EnemyEntity {
   screamTelegraphTimer: number;
   screamJustFiredTimer: number;
   isCaravana: boolean;
+  usedAbility?: boolean;
+  inspired?: boolean;
   bossName?: string;
   bossTintHex?: number;
   isFinalBoss?: boolean;
@@ -212,6 +214,7 @@ export interface HudSnapshot {
   waveSpeed: 1 | 2;
   sidewalk: SidewalkSetup | null;
   canUseSidewalk: boolean;
+  openingPair: { types: readonly [EnemyType, EnemyType]; row: number } | null;
   waveTitle: string;
   waveSubtitle: string;
   turnIndex: number;

@@ -5,7 +5,7 @@ import './support.css';
 
 const tools = [
   { id: 'caramelo', key: 'D', label: 'Caramelo', title: 'Escolha uma casa. Ele segura a fila e volta sozinho depois de descansar.' },
-  { id: 'pedra', key: 'Z', label: 'Pedra', title: 'Acerte a inimiga mais próxima do balcão no corredor escolhido.' },
+  { id: 'pedra', key: 'Z', label: 'Pedra', title: 'Acerte o adversário mais próximo do balcão no corredor escolhido.' },
   { id: 'rodada', key: 'X', label: 'Rodada', title: `Acelere os ataques de todas as torres por ${POWERS.boostDuration} segundos.` },
   { id: 'caipirinha', key: 'C', label: 'Caipirinha', title: 'Escolha uma torre ferida para restaurar a vida dela.' },
 ] as const;
@@ -16,7 +16,7 @@ export function supportShortcut(key: string) {
 
 const prompts = {
   caramelo: 'Toque na casa que o Caramelo vai defender',
-  pedra: 'Toque no corredor para acertar a primeira da fila',
+  pedra: 'Toque no corredor para acertar quem vem na frente',
   caipirinha: 'Toque na casa de uma torre ferida',
 };
 

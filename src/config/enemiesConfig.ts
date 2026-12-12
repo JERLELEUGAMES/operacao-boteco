@@ -1,4 +1,13 @@
-export type EnemyType = 'esposa' | 'amante' | 'sogra' | 'vizinha' | 'filho' | 'chefe';
+export type NeighborType = 'van' | 'professora' | 'tia' | 'cunhado' | 'mecanico' | 'proprietario' | 'eletricista' | 'agiota';
+export type EnemyType = 'esposa' | 'amante' | 'sogra' | 'vizinha' | 'filho' | 'chefe' | NeighborType;
+
+export const NEIGHBOR_ABILITIES = {
+  reach: 2,
+  classSpeedBonus: 25,
+  repair: 40,
+  blackout: 1.5,
+  interestSpeedBonus: 50,
+} as const;
 
 export interface EnemyConfig {
   type: EnemyType;
@@ -10,6 +19,7 @@ export interface EnemyConfig {
   attackInterval: number; // seconds
   knockbackResist: number; // 0..1
   phrase: string;
+  ownerReply?: string;
   scale: number;
   accentColor: string;
   screamCooldown?: number;
@@ -82,6 +92,118 @@ export const ENEMIES_CONFIG: Record<EnemyType, EnemyConfig> = {
     phrase: 'PAI, A MÃE MANDOU VOCÊ IR PRA CASA!',
     scale: 1.02,
     accentColor: '#3b82f6',
+  },
+  van: {
+    type: 'van',
+    name: 'O Tio da Van',
+    role: 'O mais rápido da rua. Use o Copo para segurá-lo.',
+    maxHp: 70,
+    speed: 0.8,
+    damage: 17,
+    attackInterval: 0.85,
+    knockbackResist: 0,
+    phrase: 'E AS MENSALIDADES DA VAN ESCOLAR?',
+    ownerReply: 'ELE DISSE QUE IA BUSCAR A PÉ!',
+    scale: 0.98,
+    accentColor: '#facc15',
+  },
+  professora: {
+    type: 'professora',
+    name: 'A Professora',
+    role: `Acelera um colega próximo em ${NEIGHBOR_ABILITIES.classSpeedBonus}% até o fim da onda.`,
+    maxHp: 95,
+    speed: 0.46,
+    damage: 19,
+    attackInterval: 1.05,
+    knockbackResist: 0,
+    phrase: 'JÁ COMPROU O MATERIAL ESCOLAR?',
+    ownerReply: 'CADERNO SÓ TEM O DO FIADO!',
+    scale: 1,
+    accentColor: '#a78bfa',
+  },
+  tia: {
+    type: 'tia',
+    name: 'A Tia da Rifa',
+    role: 'Avança devagar e aguenta pancada na frente da família.',
+    maxHp: 175,
+    speed: 0.34,
+    damage: 27,
+    attackInterval: 1.2,
+    knockbackResist: 0.3,
+    phrase: 'SÓ FALTA VOCÊ PRA FECHAR A RIFA!',
+    ownerReply: 'ANOTA O 13 NA MINHA CONTA!',
+    scale: 1.04,
+    accentColor: '#fb7185',
+  },
+  cunhado: {
+    type: 'cunhado',
+    name: 'O Cunhado',
+    role: 'Ataca em intervalos curtos. Derrube antes que encoste.',
+    maxHp: 85,
+    speed: 0.6,
+    damage: 22,
+    attackInterval: 0.6,
+    knockbackResist: 0,
+    phrase: 'CADÊ O PIX DO CHURRASCO?',
+    ownerReply: 'UÉ, MAS ELE LEVOU O GELO!',
+    scale: 1.02,
+    accentColor: '#84cc16',
+  },
+  mecanico: {
+    type: 'mecanico',
+    name: 'O Mecânico do Kadett',
+    role: `Faz uma revisão por onda e recupera até ${NEIGHBOR_ABILITIES.repair} PV de um colega.`,
+    maxHp: 120,
+    speed: 0.4,
+    damage: 28,
+    attackInterval: 1.2,
+    knockbackResist: 0.15,
+    phrase: 'O KADETT TÁ PRONTO. E A GRANA?',
+    ownerReply: 'ACEITA UMA MESA DE SINUCA NA TROCA?',
+    scale: 1.04,
+    accentColor: '#38bdf8',
+  },
+  proprietario: {
+    type: 'proprietario',
+    name: 'O Dono do Imóvel',
+    role: 'Resiste a empurrões da Cadeira. Use golpes pesados.',
+    maxHp: 265,
+    speed: 0.29,
+    damage: 42,
+    attackInterval: 1.4,
+    knockbackResist: 1,
+    phrase: 'O ALUGUEL VENCEU DIA CINCO!',
+    ownerReply: 'ELE SÓ MORA AQUI DEPOIS DAS SEIS!',
+    scale: 1.13,
+    accentColor: '#d97706',
+  },
+  eletricista: {
+    type: 'eletricista',
+    name: 'O Eletricista',
+    role: `Desliga a primeira torre que atingir por ${NEIGHBOR_ABILITIES.blackout.toLocaleString('pt-BR')} s.`,
+    maxHp: 105,
+    speed: 0.54,
+    damage: 21,
+    attackInterval: 1.1,
+    knockbackResist: 0,
+    phrase: 'QUEM VAI PAGAR A FIAÇÃO?',
+    ownerReply: 'POUPA O FREEZER, COMPANHEIRO!',
+    scale: 1,
+    accentColor: '#f97316',
+  },
+  agiota: {
+    type: 'agiota',
+    name: 'O Agiota',
+    role: `Ganha ${NEIGHBOR_ABILITIES.interestSpeedBonus}% de velocidade na metade do caminho.`,
+    maxHp: 145,
+    speed: 0.48,
+    damage: 34,
+    attackInterval: 1,
+    knockbackResist: 0.2,
+    phrase: 'SÓ OS JUROS JÁ DÃO UM KADETT!',
+    ownerReply: 'EU TAMBÉM TÔ NA FILA PRA RECEBER!',
+    scale: 1.07,
+    accentColor: '#34d399',
   },
   chefe: {
     type: 'chefe',

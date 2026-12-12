@@ -24,7 +24,7 @@ export const CAMPAIGN: readonly CampaignTurn[] = [
   },
   {
     name: 'Hora do pique',
-    tactic: 'As inimigas mais rápidas encurtam o tempo para reagir. Desacelere a passagem com o Copo.',
+    tactic: 'A Professora dá o sinal e o Tio da Van dispara. Use o Copo para segurar as duplas.',
     budget: 800,
     waveIncome: [150, 150, 150, 150],
     reward: 'Pedrada',
@@ -51,7 +51,7 @@ export const CAMPAIGN: readonly CampaignTurn[] = [
     tactic: 'A pressão alterna entre os flancos. Reserve fichas e prepare golpes pesados para as Sogras blindadas.',
     budget: 2000,
     waveIncome: [210, 210, 280, 650],
-    reward: 'Previsão detalhada de inimigas',
+    reward: 'Previsão detalhada de adversários',
   },
   {
     name: 'Última rodada',

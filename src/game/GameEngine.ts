@@ -545,7 +545,11 @@ export class GameEngine {
     ws.startSpawning();
     const cfg = ws.currentWaveConfig;
     const label = cfg.isBossWave ? 'ONDA DE CHEFE' : 'ONDA';
-    this.setBanner(`${label} ${cfg.waveNumber} — ${cfg.title.toUpperCase()}`, cfg.subtitle, 'wave', 3);
+    if (cfg.openingPair && !ws.openingPair) {
+      this.setBanner(`${label} ${cfg.waveNumber}`, 'A turma da sua partida voltou!', 'wave', 3);
+    } else {
+      this.setBanner(`${label} ${cfg.waveNumber} — ${cfg.title.toUpperCase()}`, cfg.subtitle, 'wave', 3);
+    }
     this.emit({ type: 'wave_start', waveNumber: cfg.waveNumber });
     return true;
   }
@@ -726,6 +730,8 @@ export class GameEngine {
         this.emit({ type: 'caravana_alert', row, x: enemy.x });
       }
       if (!isCaravana || Math.random() < 0.35) {
+        // At 2× the second call can arrive before the first bubble has faded.
+        this.bubbles = this.bubbles.filter(b => b.variant !== 'enemy' || b.row !== row);
         this.addBubble(cfg.phrase, enemy.x - 0.25, row, 'enemy', 2.1);
       }
     }
@@ -834,7 +840,9 @@ export class GameEngine {
         this.waveSystem.markEnemyDefeatedOrPassed();
         const loss = enemy.type === 'chefe' ? this.lives : 1;
         this.lives = Math.max(0, this.lives - loss);
-        this.ownerAlertText = enemy.type === 'chefe' ? 'ACABOU TUDO!!' : 'SEGURA AÍ, RAPAZIADA!';
+        this.ownerAlertText = enemy.type === 'chefe'
+          ? 'ACABOU TUDO!!'
+          : ENEMIES_CONFIG[enemy.type].ownerReply ?? 'SEGURA AÍ, RAPAZIADA!';
         this.ownerAlertTimer = 2.4;
         this.emit({ type: 'lose_life', row: enemy.row, enemyType: enemy.type });
 
@@ -1059,6 +1067,7 @@ export class GameEngine {
       waveSpeed: this.waveSpeed,
       sidewalk: this.sidewalk ? { ...this.sidewalk } : null,
       canUseSidewalk: this.canUseSidewalk,
+      openingPair: ws.waveState === 'prep' ? ws.openingPair : null,
       waveTitle: cfg.title,
       waveSubtitle: cfg.subtitle,
       turnIndex: this.turnIndex,

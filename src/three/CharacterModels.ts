@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { EnemyType } from '../config/enemiesConfig';
+import { ENEMIES_CONFIG, type EnemyType, type NeighborType } from '../config/enemiesConfig';
 import type { HelperType } from '../config/helpersConfig';
 import type { ProjectileKind } from '../game/types';
 import {
@@ -39,6 +39,7 @@ type FaceVariant =
   | 'friend'
   | 'esposa'
   | 'amante'
+  | 'agiota'
   | 'sogra'
   | 'vizinha'
   | 'filho'
@@ -67,7 +68,7 @@ function createFaceTexture(variant: FaceVariant, skinColor: string): THREE.Canva
   ctx.arc(153, 144, 7.5, 0, Math.PI * 2);
   ctx.fill();
 
-  if (variant === 'amante') {
+  if (variant === 'amante' || variant === 'agiota') {
     ctx.fillStyle = '#111827';
     ctx.beginPath();
     ctx.roundRect(97, 114, 26, 16, 4);
@@ -772,6 +773,107 @@ export function createHelperModel(type: HelperType): CharacterRig {
   return rig;
 }
 
+interface EnemyLook {
+  skin: number;
+  shirt: number;
+  hair: number;
+  hat: HatStyle;
+  face: FaceVariant;
+  pants?: number;
+}
+
+const enemyLooks: Record<Exclude<EnemyType, 'esposa'>, EnemyLook> = {
+  amante: { skin: 0xf1c27d, shirt: 0xc026d3, hair: 0x18181b, hat: 'sleek', face: 'amante' },
+  sogra: { skin: 0xf5d0b5, shirt: 0x0d9488, hair: 0xd1d5db, hat: 'sograBun', face: 'sogra' },
+  vizinha: { skin: 0xf1c27d, shirt: 0xf59e0b, hair: 0x78350f, hat: 'curlers', face: 'vizinha' },
+  filho: { skin: 0xf1c27d, shirt: 0x2563eb, hair: 0xdc2626, hat: 'cap', face: 'filho', pants: 0x1e293b },
+  chefe: { skin: 0xf1c27d, shirt: 0xb91c1c, hair: 0x27272a, hat: 'bossHair', face: 'chefe' },
+  van: { skin: 0xb87548, shirt: 0xfacc15, hair: 0xffffff, hat: 'cap', face: 'trabuco_bebum', pants: 0x1e293b },
+  professora: { skin: 0x975938, shirt: 0x8b5cf6, hair: 0x291a18, hat: 'bun', face: 'sogra' },
+  tia: { skin: 0xf2ac81, shirt: 0xfb7185, hair: 0x9a3412, hat: 'sleek', face: 'vizinha' },
+  cunhado: { skin: 0xc68642, shirt: 0x84cc16, hair: 0x422006, hat: 'none', face: 'friend', pants: 0x0369a1 },
+  mecanico: { skin: 0xd79665, shirt: 0x0284c7, hair: 0x172554, hat: 'cap', face: 'trabuco_bebum', pants: 0x075985 },
+  proprietario: { skin: 0xf5c29c, shirt: 0xb45309, hair: 0xd1d5db, hat: 'bald', face: 'owner', pants: 0x422006 },
+  eletricista: { skin: 0x905432, shirt: 0xf97316, hair: 0xfacc15, hat: 'none', face: 'filho', pants: 0x334155 },
+  agiota: { skin: 0xcf865c, shirt: 0x065f46, hair: 0x18181b, hat: 'none', face: 'agiota', pants: 0x111827 },
+};
+
+function addNeighborDetails(rig: CharacterRig, type: NeighborType): void {
+  const { body, head, rightArm: hand } = rig;
+  // Keep the eyes clear below the brim from the elevated game camera.
+  if (type !== 'proprietario') {
+    for (const accessory of head.children.slice(2)) accessory.position.y += 0.075;
+  }
+  const part = (parent: THREE.Group, shape: THREE.BufferGeometry, color: number, x: number, y: number, z: number) => {
+    const mesh = registerFlashMesh(rig, new THREE.Mesh(shape, createCartoonMat(color)), color);
+    mesh.position.set(x, y, z);
+    parent.add(mesh);
+    return mesh;
+  };
+  const band = (color: number, height: number) =>
+    part(body, new THREE.CylinderGeometry(0.237, 0.24, 0.075, 14), color, 0, height, 0);
+  const gold = 0xfacc15;
+  const ink = 0x111827;
+  const paper = 0xfffbeb;
+
+  switch (type) {
+    case 'van':
+      band(ink, 0.8);
+      part(hand, new THREE.TorusGeometry(0.16, 0.03, 6, 16), ink, 0.08, -0.35, 0.1).rotation.y = 0.65;
+      part(hand, new THREE.BoxGeometry(0.31, 0.05, 0.045), ink, 0.08, -0.35, 0.1).rotation.y = 0.65;
+      break;
+    case 'professora':
+      // Pencil tucked through the bun and a red notebook.
+      part(head, new THREE.CylinderGeometry(0.024, 0.024, 0.46, 6), gold, 0, 0.23, -0.22).rotation.z = 1.15;
+      part(hand, new THREE.BoxGeometry(0.11, 0.36, 0.27), 0xdc2626, 0.08, -0.29, 0.07);
+      part(hand, new THREE.BoxGeometry(0.08, 0.34, 0.27), paper, 0.08, -0.29, 0.09);
+      break;
+    case 'tia':
+      part(head, new THREE.TorusGeometry(0.235, 0.035, 6, 16), paper, 0, 0.17, 0).rotation.x = 1.3;
+      for (const angle of [-0.45, 0, 0.45]) {
+        const ticket = part(hand, new THREE.BoxGeometry(0.03, 0.29, 0.16), angle ? gold : paper,
+          0.09, -0.2, 0.08 + angle * 0.3);
+        ticket.rotation.x = angle;
+      }
+      break;
+    case 'cunhado':
+      band(0x166534, 0.74);
+      part(head, new THREE.CylinderGeometry(0.254, 0.254, 0.085, 14), gold, 0, 0.16, 0);
+      // Little red cooler for the family barbecue.
+      part(hand, new THREE.BoxGeometry(0.24, 0.24, 0.36), 0xdc2626, 0.1, -0.46, 0.03);
+      part(hand, new THREE.BoxGeometry(0.26, 0.065, 0.38), paper, 0.1, -0.33, 0.03);
+      break;
+    case 'mecanico':
+      band(0x172554, 0.58);
+      part(hand, new THREE.BoxGeometry(0.065, 0.43, 0.065), 0xcbd5e1, 0.08, -0.29, 0.07);
+      part(hand, new THREE.TorusGeometry(0.1, 0.043, 6, 12, Math.PI * 1.5),
+        0xcbd5e1, 0.08, 0.016, 0.07).rotation.set(0, Math.PI / 2, Math.PI * 0.75);
+      break;
+    case 'proprietario':
+      for (const x of [-0.13, 0.13]) {
+        part(body, new THREE.BoxGeometry(0.05, 0.55, 0.055), 0x422006, x, 0.72, 0.19);
+      }
+      part(hand, new THREE.TorusGeometry(0.09, 0.034, 6, 12), gold, 0.07, -0.35, 0.04);
+      part(hand, new THREE.BoxGeometry(0.06, 0.28, 0.06), gold, 0.07, -0.56, 0.04);
+      part(hand, new THREE.BoxGeometry(0.13, 0.07, 0.06), gold, 0.12, -0.66, 0.04);
+      break;
+    case 'eletricista':
+      band(0xe2ff88, 0.74);
+      part(head, new THREE.CylinderGeometry(0.3, 0.32, 0.05, 16), gold, 0, 0.11, 0.025);
+      part(head, new THREE.BoxGeometry(0.08, 0.09, 0.35), gold, 0, 0.31, 0);
+      part(hand, new THREE.TorusGeometry(0.16, 0.055, 6, 14), ink, 0.08, -0.44, 0.05).rotation.y = Math.PI / 2;
+      break;
+    case 'agiota':
+      part(head, new THREE.CylinderGeometry(0.36, 0.36, 0.045, 16), paper, 0, 0.14, 0);
+      part(head, new THREE.CylinderGeometry(0.19, 0.25, 0.23, 14), paper, 0, 0.26, 0);
+      part(head, new THREE.CylinderGeometry(0.245, 0.255, 0.06, 14), ink, 0, 0.2, 0);
+      part(body, new THREE.BoxGeometry(0.075, 0.27, 0.035), gold, 0, 0.86, 0.23);
+      part(hand, new THREE.BoxGeometry(0.17, 0.13, 0.3), 0x4ade80, 0.07, -0.34, 0.06);
+      part(hand, new THREE.BoxGeometry(0.18, 0.14, 0.07), paper, 0.07, -0.34, 0.06);
+      break;
+  }
+}
+
 export function createEnemyModel(type: EnemyType): CharacterRig {
   const root = new THREE.Group();
   const body = new THREE.Group();
@@ -820,58 +922,35 @@ export function createEnemyModel(type: EnemyType): CharacterRig {
     return rig;
   }
 
-  const skinColor = type === 'sogra' ? 0xf5d0b5 : 0xf1c27d;
-  const skinHex = type === 'sogra' ? '#f5d0b5' : '#f1c27d';
+  const { skin: skinColor, shirt: dressColor, hair, face, hat, pants } = enemyLooks[type];
+  const skinHex = '#' + skinColor.toString(16).padStart(6, '0');
 
-  const dressColor =
-    type === 'amante'
-      ? 0xc026d3
-      : type === 'sogra'
-      ? 0x0d9488
-      : type === 'vizinha'
-      ? 0xf59e0b
-      : type === 'filho'
-      ? 0x2563eb
-      : 0xb91c1c;
-
-  const hairColor =
-    type === 'amante'
-      ? 0x18181b
-      : type === 'sogra'
-      ? 0xd1d5db
-      : type === 'vizinha'
-      ? 0x78350f
-      : type === 'filho'
-      ? 0xdc2626
-      : 0x27272a;
-
-  if (type === 'filho') {
-    // 18-year-old son: blue jeans, white sneakers, blue hoodie, backwards red cap, phone/car keys!
-    rig.leftLeg = createLimb(0x1e293b, 0.075, 0.27, 0xf8fafc, rig);
+  if (pants !== undefined) {
+    const shoes = type === 'filho' || type === 'cunhado' ? 0xf8fafc : 0x1c1917;
+    rig.leftLeg = createLimb(pants, 0.075, 0.27, shoes, rig);
     rig.leftLeg.position.set(-0.11, 0.44, 0);
-    rig.rightLeg = createLimb(0x1e293b, 0.075, 0.27, 0xf8fafc, rig);
+    rig.rightLeg = createLimb(pants, 0.075, 0.27, shoes, rig);
     rig.rightLeg.position.set(0.11, 0.44, 0);
     body.add(rig.leftLeg, rig.rightLeg);
 
-    const hoodie = registerFlashMesh(
+    const torso = registerFlashMesh(
       rig,
-      new THREE.Mesh(
-        new THREE.CylinderGeometry(0.22, 0.24, 0.56, 14),
-        createCartoonMat(0x2563eb)
-      ),
-      0x2563eb
+      new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.24, 0.56, 14), createCartoonMat(dressColor)),
+      dressColor
     );
-    hoodie.position.y = 0.72;
-    body.add(hoodie);
+    torso.position.y = 0.72;
+    body.add(torso);
 
-    const hoodCollar = registerFlashMesh(
-      rig,
-      new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.06, 8, 14), createCartoonMat(0x1d4ed8)),
-      0x1d4ed8
-    );
-    hoodCollar.rotation.x = Math.PI / 2;
-    hoodCollar.position.y = 1.0;
-    body.add(hoodCollar);
+    if (type === 'filho') {
+      const hoodCollar = registerFlashMesh(
+        rig,
+        new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.06, 8, 14), createCartoonMat(0x1d4ed8)),
+        0x1d4ed8
+      );
+      hoodCollar.rotation.x = Math.PI / 2;
+      hoodCollar.position.y = 1.0;
+      body.add(hoodCollar);
+    }
   } else {
     rig.leftLeg = createLimb(skinColor, 0.068, 0.25, 0x111827, rig);
     rig.leftLeg.position.set(-0.11, 0.42, 0);
@@ -933,7 +1012,10 @@ export function createEnemyModel(type: EnemyType): CharacterRig {
   rig.rightArm.position.set(0.26, 0.96, 0);
   body.add(rig.leftArm, rig.rightArm);
 
-  // Handbag, Phone, or Car Keys prop
+  rig.head = buildHead(skinColor, createFaceTexture(face, skinHex), hair, rig, hat);
+  rig.head.position.set(0, 1.24, 0);
+  body.add(rig.head);
+
   if (type === 'vizinha' || type === 'filho') {
     const phone = registerFlashMesh(
       rig,
@@ -957,7 +1039,7 @@ export function createEnemyModel(type: EnemyType): CharacterRig {
     );
     keys.position.set(0, -0.33, 0.06);
     rig.rightArm.add(keys);
-  } else {
+  } else if (type === 'sogra' || type === 'chefe' || type === 'amante' || type === 'vizinha') {
     const bagSize =
       type === 'sogra' || type === 'chefe'
         ? { w: 0.24, h: 0.22, d: 0.14 }
@@ -980,30 +1062,17 @@ export function createEnemyModel(type: EnemyType): CharacterRig {
     );
     bag.position.set(0, -0.36, 0.05);
     rig.rightArm.add(bag);
+  } else {
+    addNeighborDetails(rig, type);
   }
 
-  const hatStyle: HatStyle =
-    type === 'amante'
-      ? 'sleek'
-      : type === 'sogra'
-      ? 'sograBun'
-      : type === 'vizinha'
-      ? 'curlers'
-      : type === 'filho'
-      ? 'cap'
-      : 'bossHair';
-  rig.head = buildHead(skinColor, createFaceTexture(type, skinHex), hairColor, rig, hatStyle);
   if (type === 'filho') {
     // Flip cap visor backwards while keeping face forward
     rig.head.children.forEach((child, idx) => {
       if (idx >= 3) child.rotation.y = Math.PI;
     });
   }
-  rig.head.position.set(0, 1.24, 0);
-  body.add(rig.head);
-
-  const scale =
-    type === 'chefe' ? 1.48 : type === 'sogra' ? 1.12 : type === 'amante' ? 0.96 : 1.0;
+  const scale = type === 'chefe' ? 1.48 : ENEMIES_CONFIG[type].scale;
   body.scale.setScalar(scale);
 
   attachHpBar(rig, type === 'chefe' ? 2.65 : 1.85, type === 'chefe' ? 1.45 : 0.85);

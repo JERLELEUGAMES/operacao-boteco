@@ -301,7 +301,7 @@ body,
 
 .guide-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
   gap: 10px;
 }
 
@@ -315,7 +315,12 @@ body,
   padding: 10px;
 }
 
+.guide-item > svg {
+  flex-shrink: 0;
+}
+
 .guide-title {
+  flex-wrap: wrap;
   font-weight: 800;
   font-size: 0.9rem;
   display: flex;
@@ -1036,6 +1041,10 @@ body,
 }
 
 .bubble-enemy {
+  width: max-content;
+  max-width: min(230px, 44vw);
+  white-space: normal;
+  text-align: center;
   background: #ffffff;
   color: #111827;
   border: 2px solid #f43f5e;

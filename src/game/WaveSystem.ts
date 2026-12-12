@@ -14,6 +14,41 @@ export interface ScheduledSpawn {
 
 const BOSS_REINFORCEMENT_INTERVAL = 0.65;
 
+// Share the campaign's existing spawn slots between opponents of similar pressure.
+function mixOpponents(counts: Partial<Record<EnemyType, number>>): EnemyType[] {
+  function interleave(...types: EnemyType[]) {
+    const queue: EnemyType[] = [];
+    for (const type of types) {
+      const count = counts[type] ?? 0;
+      const total = queue.length + count;
+      for (let i = 1; i <= count; i++) {
+        queue.splice(Math.floor(i * total / (count + 1)), 0, type);
+      }
+    }
+    return queue;
+  }
+
+  const esposa = interleave('esposa', 'professora', 'tia', 'mecanico');
+  const amante = interleave('amante', 'van', 'cunhado');
+  const sogra = interleave('sogra', 'proprietario');
+  const vizinha = interleave('vizinha', 'agiota');
+  const filho = interleave('filho', 'eletricista');
+  const pool: EnemyType[] = [];
+  while (esposa.length || amante.length || sogra.length || vizinha.length || filho.length) {
+    const step = pool.length;
+    if (esposa.length && step % 2 === 0) pool.push(esposa.shift()!);
+    else if (filho.length && step % 5 === 2) pool.push(filho.shift()!);
+    else if (vizinha.length && (step % 4 === 1 || !(esposa.length || amante.length || sogra.length))) {
+      pool.push(vizinha.shift()!);
+    } else if (amante.length && (step % 3 === 1 || !(esposa.length || sogra.length))) {
+      pool.push(amante.shift()!);
+    } else {
+      pool.push(sogra.shift() ?? filho.shift() ?? vizinha.shift() ?? amante.shift() ?? esposa.shift()!);
+    }
+  }
+  return pool;
+}
+
 export type ArmorProfile = 'campanha' | 'classica' | 'onda12';
 
 export class WaveSystem {
@@ -94,6 +129,14 @@ export class WaveSystem {
     this.spawnTimer = 0;
   }
 
+  public get openingPair() {
+    const types = this.currentWaveConfig.openingPair;
+    const [first, second] = this.queue;
+    // Older checkpoints can contain the original lineup for this same wave.
+    if (!types || first?.type !== types[0] || second?.type !== types[1] || first.row !== second.row) return null;
+    return { types, row: first.row };
+  }
+
   public get incomingTypes(): Partial<Record<EnemyType, number>> {
     const counts: Partial<Record<EnemyType, number>> = {};
     for (const { type } of this.queue) counts[type] = (counts[type] ?? 0) + 1;
@@ -168,50 +211,18 @@ export class WaveSystem {
     }
 
     const hasBoss = (counts.chefe ?? 0) > 0;
-    if (hasBoss) {
-      counts.chefe = 0;
-    }
 
-    const pool: EnemyType[] = [];
-    let eLeft = counts.esposa ?? 0;
-    let aLeft = counts.amante ?? 0;
-    let vLeft = counts.vizinha ?? 0;
-    let fLeft = counts.filho ?? 0;
-    let sLeft = counts.sogra ?? 0;
-    let step = 0;
-
-    while (eLeft + aLeft + vLeft + fLeft + sLeft > 0) {
-      if (eLeft > 0 && (step % 2 === 0 || (aLeft === 0 && vLeft === 0 && fLeft === 0 && sLeft === 0))) {
-        pool.push('esposa');
-        eLeft--;
-      } else if (fLeft > 0 && (step % 5 === 2 || (eLeft === 0 && aLeft === 0 && vLeft === 0 && sLeft === 0))) {
-        pool.push('filho');
-        fLeft--;
-      } else if (vLeft > 0 && (step % 4 === 1 || (eLeft === 0 && aLeft === 0 && sLeft === 0))) {
-        pool.push('vizinha');
-        vLeft--;
-      } else if (aLeft > 0 && (step % 3 === 1 || (eLeft === 0 && sLeft === 0))) {
-        pool.push('amante');
-        aLeft--;
-      } else if (sLeft > 0) {
-        pool.push('sogra');
-        sLeft--;
-      } else if (fLeft > 0) {
-        pool.push('filho');
-        fLeft--;
-      } else if (vLeft > 0) {
-        pool.push('vizinha');
-        vLeft--;
-      } else if (aLeft > 0) {
-        pool.push('amante');
-        aLeft--;
-      } else if (eLeft > 0) {
-        pool.push('esposa');
-        eLeft--;
+    if (cfg.openingPair) {
+      const row = pickWaveLane();
+      for (const type of cfg.openingPair) {
+        const remaining = counts[type] ?? 0;
+        if (!remaining) throw new Error(`Dupla inválida na onda ${cfg.waveNumber}: falta ${type}`);
+        counts[type] = remaining - 1;
+        spawns.push({ type, row, delay: 2.2, isCaravana: false });
       }
-      step++;
     }
 
+    const pool = mixOpponents(counts);
     if (hasBoss) {
       const vanguard = pool.slice(0, 2);
       const escort = pool.slice(2);
@@ -262,7 +273,7 @@ export class WaveSystem {
       spawns.push({
         type,
         row: pickWaveLane(),
-        delay: idx === 0 ? 0.6 : cfg.spawnInterval * (0.85 + Math.random() * 0.3),
+        delay: spawns.length === 0 ? 0.6 : cfg.spawnInterval * (0.85 + Math.random() * 0.3),
         isCaravana: false,
       });
     });

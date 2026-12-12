@@ -20,7 +20,7 @@ export const TutorialOverlay: React.FC<TutorialOverlayProps> = ({ hud, onDismiss
   } else if (hud.turnWave === 3) {
     tip = 'Selecione uma torre para comparar alcance, dano e custo do upgrade.';
   } else {
-    tip = 'Use a Cadeira para bloquear uma inimiga resistente e deixe a Garrafa atirar de trás.';
+    tip = 'Use a Cadeira para bloquear a Sogra e deixe a Garrafa atirar de trás.';
   }
 
   return (

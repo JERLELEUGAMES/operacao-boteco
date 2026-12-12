@@ -123,7 +123,7 @@ export const HELPERS_CONFIG: Record<HelperType, HelperConfig> = {
     name: 'Véio do Copo',
     shortName: 'Véio Copo',
     role: 'Controle por poças',
-    description: 'Cria poças de cerveja que desaceleram as inimigas no corredor.',
+    description: 'Cria poças de cerveja que desaceleram os adversários no corredor.',
     cost: 150,
     cardCooldown: 7.0,
     accentColor: '#06b6d4',
@@ -185,7 +185,7 @@ export const HELPER_SPECIALIZATIONS = {
   },
   garrafa_gelada: {
     label: 'Garrafa gelada',
-    description: 'Causa 35% a mais de dano a inimigas sob efeito de lentidão.',
+    description: 'Causa 35% a mais de dano a adversários sob efeito de lentidão.',
     slowBonus: 35,
   },
   cadeira_firme: {
@@ -212,12 +212,12 @@ export const HELPER_SPECIALIZATIONS = {
   },
   lata_vazada: {
     label: 'Lata vazada',
-    description: 'Cada lata atravessa até 5 inimigas.',
+    description: 'Cada lata atravessa até 5 adversários.',
     targets: 5,
   },
   lata_pesada: {
     label: 'Lata pesada',
-    description: 'Cada lata atravessa até 3 inimigas. A segunda recebe 25% a mais de dano e a terceira, 50%.',
+    description: 'Cada lata atravessa até 3 adversários. O segundo recebe 25% a mais de dano e o terceiro, 50%.',
     bonusPerHit: 25,
   },
   rajada_concentrada: {
