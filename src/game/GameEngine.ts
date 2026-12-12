@@ -241,7 +241,9 @@ export class GameEngine {
       task.rewardPending = true;
     } else {
       this.taskSystem.clear();
-      this.setBanner(task.title, 'Atividade encerrada. Prepare a próxima onda.', 'wave', 2.8);
+      const timeout = task.timeRemaining !== null && task.timeRemaining <= 1e-10;
+      const message = timeout ? 'Tempo esgotado na sinuca.' : 'Atividade encerrada. Prepare a próxima onda.';
+      this.setBanner(task.title, message, 'wave', 2.8);
     }
     this.emit({ type: 'checkpoint_changed' });
     return true;

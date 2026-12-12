@@ -71,12 +71,12 @@ export function ChopeMiniGame({ order, onResult }: { order: ChopeOrder; onResult
   const serving = state.result === 'serving';
   const pouring = serving && state.volume > 0;
 
-  const cancel = () => {
+  function cancel() {
     if (!grip.current) return;
     grip.current = null;
     setState(INITIAL_CHOPE);
     setUpright(0);
-  };
+  }
   useEffect(() => {
     window.addEventListener('blur', cancel);
     return () => {
@@ -120,6 +120,8 @@ export function ChopeMiniGame({ order, onResult }: { order: ChopeOrder; onResult
   }
 
   const high = order.min > .15;
+  const ready = pouring && serveChope(state, order).result === 'ready';
+  const tip = high ? 'Endireite perto de 65% do copo.' : 'Endireite perto de 85% do copo.';
   return (
     <div className="minigame-box">
       <div className="chope-order">
@@ -161,14 +163,14 @@ export function ChopeMiniGame({ order, onResult }: { order: ChopeOrder; onResult
             onBlur={() => { if (typeof grip.current?.id === 'string') advance(true); }}
           >
             {!serving ? 'Fim do pedido' : !pouring ? 'Segure aqui'
-              : state.volume >= CHOPE_MARK ? 'Solte agora!' : upright >= .9 ? 'Em pé' : '↑ Endireitar'}
+              : ready ? 'Solte agora!' : upright >= .9 ? 'Em pé' : '↑ Endireitar'}
           </button>
         </div>
       </div>
       <p className="minigame-hint" id="chope-controls">
-        Segure, deslize para cima para fazer espuma e solte com as duas marcas no verde. No teclado, segure Espaço e use ↑ ↓.
+        Segure e deslize para cima para fazer espuma. Solte com as duas marcas no verde. Teclado · Espaço e ↑ ↓.
       </p>
-      <p className="minigame-feedback" role="status">{feedback[state.result] || (high ? 'Endireite mais cedo.' : 'Endireite só no final.')}</p>
+      <p className="minigame-feedback" role="status">{feedback[state.result] || (ready ? 'No ponto! Solte para servir.' : tip)}</p>
     </div>
   );
 }

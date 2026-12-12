@@ -124,3 +124,24 @@ it('Saideira prolonga só a primeira Rodada válida e respeita a pausa, recarga 
   expect(game.selectSupport('rodada')).toBe(true);
   expect(game.support.boost).toBe(6);
 });
+
+it('aceita uma partida completa de sinuca com falta, aguarda a escolha e paga uma vez', () => {
+  const game = offer(1);
+  const table = game.taskSystem.table!;
+  const before = game.gorjetas;
+  const id = game.taskSystem.activeTask!.id;
+  // Tacadas na mesa de 320 × 190, incluindo a falta de abertura.
+  for (const [x, y, count] of [[14, 14, 0], [112, 36.28125, 1], [182, 100.28125, 2], [180, 62.28125, 3]]) {
+    table.aimX = x;
+    table.aimY = y;
+    table.shoot();
+    for (let i = 0; i < 300 && table.moving; i++) game.update(1 / 60);
+    expect(table.potted).toBe(count);
+  }
+  expect(game.taskSystem.activeTask?.rewardPending).toBe(true);
+  expect(game.gorjetas).toBe(before);
+  expect(game.chooseTaskReward(id, 'fichas')).toBe(true);
+  expect(game.chooseTaskReward(id, 'bonus')).toBe(false);
+  expect(game.gorjetas).toBe(before + 25);
+  expect(game.support.bonus).toBeNull();
+});

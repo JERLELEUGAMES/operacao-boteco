@@ -17,7 +17,7 @@ export const POWERS = {
 export const TASK_BONUSES = {
   sinuca: {
     name: 'De tabela',
-    description: 'A primeira Pedra contra uma fila também acerta a segunda inimiga com metade do dano.',
+    description: 'A primeira Pedra contra uma fila também atinge o segundo adversário com metade do dano base.',
     action: 'pedra',
     fraction: 0.5,
   },

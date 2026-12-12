@@ -78,11 +78,12 @@ export function SupportBar({ hud, onUse }: { hud: HudSnapshot; onUse: (action: S
           : remaining > 0 ? `${hero ? 'Soneca ' : ''}${Math.ceil(remaining)}s`
           : prize?.action === 'pedra' ? prize.name : captions[id];
 
+        const extra = prize ? `${detail === prize.name ? '' : ' · ' + prize.name}. ${prize.description}` : '';
         return (
           <button type="button" key={id} className={`support-btn ${id}${active ? ' active' : ''}`}
             aria-pressed={id === 'rodada' ? undefined : selected === id}
             data-bonus={prize?.name}
-            aria-label={`${label} · ${detail}${prize ? ' · ' + prize.name + '. ' + prize.description : ''}`} aria-keyshortcuts={key} disabled={disabled} onClick={() => onUse(id)}
+            aria-label={`${label} · ${detail}${extra}`} aria-keyshortcuts={key} disabled={disabled} onClick={() => onUse(id)}
             title={`${prize?.description ?? title} ${hero ? '' : 'Os três poderes dividem a mesma recarga. '}[${key}]`}>
             <Icon id={id} />
             {prize?.action === 'caramelo' && <span aria-hidden="true" className="dog-saves">{'🧤'.repeat(hud.support.saves)}</span>}

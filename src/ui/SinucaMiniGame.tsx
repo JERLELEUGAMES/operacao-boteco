@@ -1,5 +1,4 @@
 import React, { useEffect, useRef } from 'react';
-
 import { POCKETS, type SinucaTable } from '../game/Sinuca';
 
 export const SinucaMiniGame: React.FC<{ table: SinucaTable }> = ({ table }) => {

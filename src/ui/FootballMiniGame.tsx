@@ -19,6 +19,7 @@ import {
   SECTORS,
   shuffle,
   rivalShot,
+  sectorY,
   type Sector,
   footballOutcome,
   type FootballPoint,
