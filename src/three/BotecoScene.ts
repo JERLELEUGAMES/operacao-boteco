@@ -33,6 +33,7 @@ import { buildPetiscos } from './Petiscos';
 import { EffectsManager } from './EffectsManager';
 import { preloadEsposaModel } from './EsposaModel';
 import { buildLaneMarkers } from './LaneMarkers';
+import { preloadMecanicoModel } from './MecanicoModel';
 import { JUNCTION_WAVE, visualRow } from '../game/Junction';
 import { createArmorMarker, createRoutePaint } from './RoutePaint';
 import { buildBotecoMap, type BotecoMapHandles } from './MapBuilder';
@@ -148,6 +149,9 @@ export class BotecoScene {
     roomEnv.dispose();
     pmrem.dispose();
     void preloadEsposaModel().catch(() => {
+      // Keep the placeholder available while the model cannot be loaded.
+    });
+    void preloadMecanicoModel().catch(() => {
       // Keep the placeholder available while the model cannot be loaded.
     });
 

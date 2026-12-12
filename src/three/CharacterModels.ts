@@ -7,12 +7,18 @@ import {
   createEsposaUniforms,
   type EsposaRigUniforms,
 } from './EsposaModel';
+import {
+  attachMecanicoGlbToRig,
+  createMecanicoUniforms,
+  type MecanicoRigUniforms,
+} from './MecanicoModel';
 
 export interface CharacterRig {
   root: THREE.Group;
   body: THREE.Group;
   hipPivot?: THREE.Group;
   esposaUniforms?: EsposaRigUniforms;
+  mecanicoUniforms?: MecanicoRigUniforms;
   head: THREE.Group;
   leftArm: THREE.Group;
   rightArm: THREE.Group;
@@ -919,6 +925,37 @@ export function createEnemyModel(type: EnemyType): CharacterRig {
     });
 
     attachHpBar(rig, 2.05, 0.85);
+    return rig;
+  }
+
+  if (type === 'mecanico') {
+    // mechanic_car.glb already faces -X (front hood) with mechanic leaning out +Z (toward camera)
+    body.rotation.y = 0;
+
+    const hipPivot = new THREE.Group();
+    body.add(hipPivot);
+
+    const glbHost = new THREE.Group();
+    hipPivot.add(glbHost);
+
+    const placeholder = new THREE.Group();
+    const dummyCar = new THREE.Mesh(
+      new THREE.BoxGeometry(1.8, 0.55, 1.0),
+      createCartoonMat(0x0284c7)
+    );
+    dummyCar.position.y = 0.35;
+    placeholder.add(dummyCar);
+    hipPivot.add(placeholder);
+
+    const uniforms = createMecanicoUniforms();
+    rig.hipPivot = hipPivot;
+    rig.mecanicoUniforms = uniforms;
+
+    attachMecanicoGlbToRig(glbHost, placeholder, uniforms, (mesh) => {
+      rig.flashMeshes.push(mesh);
+    });
+
+    attachHpBar(rig, 1.72, 0.95);
     return rig;
   }
 
