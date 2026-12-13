@@ -28,10 +28,26 @@ O navegador guarda a última preparação válida. Use **Retomar onda** para vol
 O Mecânico avisou que o Kadett está pronto. Em **O último ônibus**, atravesse a rua com o Caramelo e segure o ponto por 25 segundos. A fase aparece depois da onda 7. Você também pode entrar pelo menu ou [jogar a travessia no servidor local](http://localhost:5185/?modo=sobrevivencia).
 
 - Mova-se com **WASD**, **setas** ou arrastando o dedo ou o mouse. Os socos atingem tudo no anel de alcance. Fique perto dos caixotes para quebrá-los. Os mais baixos, de barra verde, cedem primeiro.
-- Recolha as moedas dos adversários. A primeira evolução custa 3 moedas, e cada nova evolução pede mais 2. Escolha com **1**, **2**, **3** ou toque na opção. Cada poder tem dois níveis.
-- Combine **Faro de ouro** com **Troco quente** para acelerar os socos e a **Latinha giratória** com as moedas do Caramelo. O **Copo gelado** deixa a turma lenta e dobra o dano das mordidas.
+- Os adversários ocupam espaço. Ande contra um deles para empurrá-lo. Se a turma estiver prensada contra uma barreira, procure uma brecha ou quebre as caixas.
+- As evoluções custam 3, 4, 5, 6, 7 e 8 moedas. Depois, o custo sobe de duas em duas. Escolha com **1**, **2**, **3**, clique ou toque. Enquanto a rua está azul, o tempo corre a **16%**. A música segue normal. Ainda dá para andar, tomar dano ou até pegar o ônibus.
+- Cada poder tem quatro níveis. Para ativar um combo, junte os dois poderes e some pelo menos quatro níveis entre eles, como II + II ou III + I. A carta com borda dourada ativa um combo. A pausa mostra o guia completo e marca os combos ativos.
 - Ao entrar no círculo, escolha um posto fixo para o Véio do Copo ou o Tio da Pedrada. Também dá para dispensar a ajuda. Sair do círculo pausa a espera e os adversários continuam chegando.
 - Use **Esc**, **P** ou o botão de pausa para interromper ou reiniciar. A combinação vale por uma tentativa. Pular, perder ou repetir a travessia preserva a preparação da onda 8. Pelo menu, a campanha salva também fica intacta.
+
+### Qual caminho seguir?
+
+| Poderes | Efeito do combo |
+| --- | --- |
+| Mão pesada + Abre a roda | **Chega pra lá** cria uma onda maior a cada terceiro soco. |
+| Copo gelado + Mordida dupla | **Quebra-gelo** faz o Caramelo espalhar dano e lentidão ao morder um alvo lento. |
+| Copo gelado + Abre a roda | **Frente fria** congela a turma a cada terceiro soco. |
+| Faro de ouro + Troco quente | **Troco em dobro** libera uma onda de dano a cada cinco moedas. |
+| Troco quente + Latinha giratória | **Latinha elétrica** acerta um segundo alvo enquanto durar a aceleração. |
+| Pastel da feira + Faro de ouro | **Marmita reserva** protege contra um golpe a cada doze moedas. |
+
+Passe sobre os itens para coletá-los. O Caramelo busca só moedas. O **Caldo de cana** restaura 28 de vida e fica no chão se a vida estiver cheia. O **Cafezinho** acelera os passos e ajuda a empurrar por 8 s. O **Canhão de espuma** ataca grupos automaticamente por 7 s e deixa os alvos lentos.
+
+No primeiro cruzamento depois dos caixotes, a **Pimenta braba** à esquerda aumenta o dano do soco em 60% e reduz a velocidade em 25% por 9 s. À direita, o **Fiado** rende seis moedas e chama quatro cobradores. Também dá para passar pelo meio e seguir sem pegar nenhum dos dois.
 
 ## Jukebox
 
@@ -64,7 +80,7 @@ npm run preview -- --base /operacao-boteco/
 
 ## Comparações de balanceamento
 
-Para comparar quatro combinações em 100 trajetos de sobrevivência cada, use `VITE_SIMULACAO=1 npm test -- SurvivalBalance --reporter=default`. O relatório mostra chegadas ao ponto, vitórias e nível médio nas vitórias. Os trajetos variam a direção, o parceiro e o posto. Ao avistar o ponto, o jogador simulado segue até o círculo e se movimenta dentro dele.
+Para comparar quatro combinações em 100 trajetos de sobrevivência cada, use `VITE_SIMULACAO=1 npm test -- SurvivalBalance --reporter=default`. O relatório mostra chegadas ao ponto, vitórias e médias de nível, combos e vida nas vitórias. Os trajetos variam a direção, o parceiro e o posto. O jogador fica sem se mover por 2,5 segundos reais antes de escolher cada poder. Ao avistar o ponto, o jogador simulado segue até o círculo e se movimenta dentro dele.
 
 A suíte usa 25 sementes por estratégia. Para ampliar para 100 e imprimir as derrotas por onda, as fugas na junção e as perdas de torres contra blindadas, use o comando abaixo em Bash.
 

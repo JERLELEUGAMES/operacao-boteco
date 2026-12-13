@@ -4,8 +4,9 @@ import type { Point, Survival } from '../game/Survival';
 import { buildCarameloModel } from './CarameloModel';
 import { createEnemyModel, createHelperModel, createHidingFriendModel, type CharacterRig } from './CharacterModels';
 import { buildStreet, makeBus } from './Diadema';
+import { streetLoot } from './StreetLoot';
 
-const colors = { coin: 0xffe34c, punch: 0xffe776, bite: 0x44ffd4, break: 0xff983c, copo: 0x40deff, pedrada: 0xff865a };
+const colors = { ice: 0x65f2ff, spark: 0xffc418, foam: 0xf1ffff, coin: 0xffe34c, punch: 0xffe776, bite: 0x44ffd4, break: 0xff983c, copo: 0x40deff, pedrada: 0xff865a };
 
 function place(object: THREE.Object3D, p: Point, h = 0.04) {
   object.position.set(p.x, h, -p.y);
@@ -72,6 +73,8 @@ function walk(rig: CharacterRig, angle: number, stride: number, hit: boolean) {
 export class SurvivalScene {
   readonly scene = new THREE.Scene();
   readonly camera = new THREE.PerspectiveCamera(40, 1, 0.1, 120);
+  private loot = streetLoot(this.scene);
+  private shield = ring(this.scene, 0.89, 0x77fff9);
   private hero = createHidingFriendModel(true);
   private dog = buildCarameloModel();
   private bus = makeBus();
@@ -95,7 +98,7 @@ export class SurvivalScene {
     ring(this.hero.root, 0.65, 0x100926, 0.52, 0);
     place(this.zone, STREET.stop);
     place(this.floor, STREET.stop, 0.025);
-    for (let i = 0; i < 2; i++) {
+    for (let i = 0; i < 3; i++) {
       const can = new THREE.Group();
       const red = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.5, 12),
         new THREE.MeshLambertMaterial({ color: 0xf1352e }));
@@ -129,7 +132,14 @@ export class SurvivalScene {
       const side = panel.right < width * 0.62;
       this.camera.setViewOffset(width, height, side ? -panel.right / 2 : 0,
         side ? 0 : (height - panel.top) / 2, width, height);
+    } else if (panel && game.phase === 'upgrade') {
+      const side = panel.left > width * 0.45;
+      this.camera.setViewOffset(width, height, side ? panel.width / 2 : 0,
+        side ? 0 : Math.min(panel.height * 0.55, height * 0.19), width, height);
     } else this.camera.clearViewOffset();
+    this.loot(game, this.camera);
+    this.shield.visible = game.shield;
+    place(this.shield, h, 0.24);
 
     place(this.hero.root, h);
     walk(this.hero, intro ? Math.PI - 0.3 : h.facing, h.moving ? Math.sin(t * 16) : 0, h.immune > 0.8);
@@ -191,7 +201,7 @@ export class SurvivalScene {
       const rig = pool[i];
       rig.root.visible = true;
       place(rig.root, e);
-      walk(rig, e.facing, Math.sin(t * (e.slow ? 5 : 12) + i), e.flash > 0);
+      walk(rig, e.facing, e.frozen > 0 ? 0 : Math.sin(t * (e.slow ? 5 : 12) + i), e.flash > 0);
       rig.root.scale.setScalar(e.kind === 'sogra' ? 1.17 : 1);
       const bar = rig.hpBarFill!;
       const bg = rig.hpBarBg!;
@@ -203,7 +213,7 @@ export class SurvivalScene {
       (bar.material as THREE.MeshBasicMaterial).color.set(e.slow > 0 ? 0x46edff : 0xff6351);
       for (const part of rig.flashMeshes) {
         const mat = part.material as THREE.MeshStandardMaterial;
-        if (mat.emissive) mat.emissive.set(e.flash > 0.07 ? 0x9f4928 : e.slow > 0 ? 0x053d63 : 0);
+        if (mat.emissive) mat.emissive.set(e.flash > 0.07 ? 0x9f4928 : e.frozen ? 0x2e89c4 : e.slow > 0 ? 0x053d63 : 0);
       }
     }
     for (const [kind, pool] of this.pursuers) {
