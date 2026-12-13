@@ -30,7 +30,7 @@ export function stepChope(state: ChopeState, upright: number, dt: number): Chope
   return { volume, foam, result: 'serving' };
 }
 
-export function serveChope(state: ChopeState, order: ChopeOrder): ChopeState {
+export function serveChope(state: ChopeState, order: Pick<ChopeOrder, 'min' | 'max'>): ChopeState {
   if (state.result !== 'serving') return state;
   const result = state.volume < CHOPE_MARK - EPSILON ? 'short'
     : state.foam < order.min - EPSILON ? 'tooLittle'

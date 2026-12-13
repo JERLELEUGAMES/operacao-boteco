@@ -2,6 +2,20 @@
 
 Defenda o **Aquela Breja** em um tower defense 3D com humor brasileiro. O jogo usa React, TypeScript, Vite e Three.js.
 
+## Salão de jogos
+
+Entre pelo menu ou abra o [salão no servidor local](http://localhost:5185/?modo=jogos). As cinco partidas estão disponíveis desde o início. Cada uma guarda seu melhor placar em vitórias sem alterar a onda salva.
+
+| Partida | Objetivo |
+| --- | --- |
+| [Libera o Kadett](http://localhost:5185/?modo=tatica) | Coordene três parceiros por turnos, pegue os tíquetes e abra a saída do estacionamento. |
+| [Copa da caçapa](http://localhost:5185/?modo=sinuca) | Vença três mesas e deixe a preta por último na final. |
+| [Final do Paulista](http://localhost:5185/?modo=paulista) | Posicione a defesa e mova o bandeirão para segurar a torcida e defender os pênaltis. |
+| [Clássico de mesa](http://localhost:5185/?modo=botao) | Marque dois gols contra a Oficina com quatro botões e uma Tabelinha. |
+| [Balcão lotado](http://localhost:5185/?modo=chope) | Sirva pelo menos sete dos nove clientes com o chope e a espuma pedidos. |
+
+Abra **?** para ver os controles ou consulte as [regras, referências de design e testes](docs/salao-de-jogos.md).
+
 ## Campanha
 
 - **Seis turnos, 30 ondas.** A previsão indica a pressão em cada corredor. Reserve fichas para a chefe da quinta onda de cada turno. Os avisos antecipam gritos, multas, blindagem e caravanas.
