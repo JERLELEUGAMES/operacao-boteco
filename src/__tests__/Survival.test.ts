@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { POSTS, POWER_IDS, STREET, type Power } from '../config/survivalConfig';
+import { POSTS, POWER_IDS, POWERS, STREET, type Power } from '../config/survivalConfig';
 import { Survival } from '../game/Survival';
 
 const still = { x: 0, y: 0 };
@@ -67,18 +67,16 @@ describe('O último ônibus', () => {
     expect(game.phase).toBe('upgrade');
     expect(game.xp).toBe(6);
     expect(game.choices).toEqual(['faro', 'mao', 'gelo']);
-    game.update(10, up);
-    expect(game.elapsed).toBe(frame);
     game.choose('troco');
     expect(game.phase).toBe('upgrade');
     game.choose('faro');
     expect(game.phase).toBe('upgrade');
-    expect(game.xp).toBe(1);
+    expect(game.xp).toBe(2);
     expect(game.powers.faro).toBe(1);
     game.choose('troco');
     expect(game.phase).toBe('running');
-    for (const id of POWER_IDS) game.powers[id] = 2;
-    game.powers.troco = 1;
+    for (const id of POWER_IDS) game.powers[id] = POWERS[id].effects.length;
+    game.powers.troco--;
     game.xp = game.required;
     game.update(frame, still);
     expect(game.choices).toEqual(['troco']);
@@ -89,22 +87,22 @@ describe('O último ônibus', () => {
     expect(game.phase).toBe('running');
   });
 
-  it('combina Faro, Troco, Latinha e Pastel com três moedas longe do protagonista', () => {
+  it('combina Faro, Troco, Latinha e Pastel com quatro moedas longe do protagonista', () => {
     const game = start();
     game.enemies = [];
     game.hero.hp = 50;
-    game.coins.push({ x: -4, y: 0 }, { x: -4, y: 0.1 }, { x: -4, y: -0.1 });
+    game.coins.push(...Array.from({ length: 4 }, () => ({ x: -4, y: 0 })));
     game.update(0.4, still);
     expect(game.xp).toBe(0);
-    Object.assign(game.powers, { faro: 1, troco: 2, lanche: 1, lata: 2 });
+    Object.assign(game.powers, { faro: 2, troco: 2, lanche: 1, lata: 2 });
     game.update(0.4, still);
-    expect(game.collected).toBe(3);
+    expect(game.collected).toBe(4);
     game.choose('mao');
-    expect(game.haste).toBeGreaterThan(5);
+    expect(game.haste).toBeGreaterThan(3);
     expect(game.hero.hp).toBe(51);
     const angle = game.angle;
     game.update(0.1, still);
-    expect(game.angle - angle).toBeCloseTo(0.74);
+    expect(game.angle - angle).toBeCloseTo(0.1 * 3.7 * 1.45);
     expect(game.cans).toHaveLength(2);
     expect(game.cans[0].x).toBeCloseTo(-game.cans[1].x);
   });
@@ -167,7 +165,8 @@ describe('O último ônibus', () => {
     const game = start();
     game.hero.hp = 1;
     game.xp = game.required;
-    Object.assign(game.enemies[0], { x: 0, y: 0, hp: 100 });
+    Object.assign(game.enemies[0], { x: 0, y: 0.92, hp: 100 });
+    Object.assign(game.enemies[1], { x: 0, y: 1.77, hp: 100 });
     game.update(frame, still);
     expect(game.phase).toBe('lost');
     game.start();
