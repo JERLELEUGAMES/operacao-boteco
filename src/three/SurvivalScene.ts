@@ -1,12 +1,13 @@
 import * as THREE from 'three';
-import { POSTS, STREET, type Ally, type Pursuer } from '../config/survivalConfig';
+import { POSTS, STREET, type Ally, type Pursuer, type Route } from '../config/survivalConfig';
 import type { Point, Survival } from '../game/Survival';
 import { buildCarameloModel } from './CarameloModel';
-import { createEnemyModel, createHelperModel, createHidingFriendModel, type CharacterRig } from './CharacterModels';
+import { streetEffects, streetEnemy } from './StreetEffects';
+import { createHelperModel, createHidingFriendModel, type CharacterRig } from './CharacterModels';
 import { buildStreet, makeBus } from './Diadema';
 import { streetLoot } from './StreetLoot';
 
-const colors = { ice: 0x65f2ff, spark: 0xffc418, foam: 0xf1ffff, coin: 0xffe34c, punch: 0xffe776, bite: 0x44ffd4, break: 0xff983c, copo: 0x40deff, pedrada: 0xff865a };
+const colors = { slam: 0xff4639, heal: 0x42ff8b, fire: 0xff9100, audit: 0x9899ff, call: 0xff82d6, ice: 0x65f2ff, spark: 0xffc418, foam: 0xf1ffff, coin: 0xffe34c, punch: 0xffe776, bite: 0x44ffd4, break: 0xff983c, copo: 0x40deff, pedrada: 0xff865a };
 
 function place(object: THREE.Object3D, p: Point, h = 0.04) {
   object.position.set(p.x, h, -p.y);
@@ -77,6 +78,12 @@ export class SurvivalScene {
   private shield = ring(this.scene, 0.89, 0x77fff9);
   private hero = createHidingFriendModel(true);
   private dog = buildCarameloModel();
+  private puppies = [buildCarameloModel(), buildCarameloModel()];
+  private extras = streetEffects(this.scene);
+  private ray = new THREE.Raycaster();
+  private ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  private hit = new THREE.Vector3();
+  private ndc = new THREE.Vector2();
   private bus = makeBus();
   private zone = ring(this.scene, STREET.stopRadius, 0x62ffda, 0.98, 0.955);
   private floor = ring(this.scene, STREET.stopRadius, 0x00d8a2, 0.22, 0);
@@ -91,14 +98,18 @@ export class SurvivalScene {
   private effects: ReturnType<typeof ring>[] = [];
   private cans: THREE.Group[] = [];
 
-  constructor() {
-    buildStreet(this.scene);
+  constructor(route: Route) {
+    buildStreet(this.scene, route);
+    for (const dog of this.puppies) {
+      dog.root.scale.setScalar(0.78);
+      this.scene.add(dog.root);
+    }
     this.hero.root.scale.setScalar(1.21);
     this.scene.add(this.hero.root, this.dog.root, this.bus);
     ring(this.hero.root, 0.65, 0x100926, 0.52, 0);
     place(this.zone, STREET.stop);
     place(this.floor, STREET.stop, 0.025);
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 6; i++) {
       const can = new THREE.Group();
       const red = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.5, 12),
         new THREE.MeshLambertMaterial({ color: 0xf1352e }));
@@ -114,6 +125,12 @@ export class SurvivalScene {
     }
   }
 
+  aimFromScreen(hero: Point, x: number, y: number) {
+    this.ray.setFromCamera(this.ndc.set(2 * x - 1, 1 - 2 * y), this.camera);
+    const hit = this.ray.ray.intersectPlane(this.ground, this.hit);
+    return hit ? { x: hit.x - hero.x, y: -hit.z - hero.y } : undefined;
+  }
+
   update(game: Survival, width: number, height: number, dt: number, post: number, panel: DOMRect | undefined) {
     const { hero: h, dog, elapsed: t } = game;
     const intro = game.phase === 'intro';
@@ -121,9 +138,11 @@ export class SurvivalScene {
     const aspect = width / height;
     const won = game.phase === 'won';
     const focus = deploy || won ? STREET.stop : h;
-    const cameraX = won ? -1.45 : deploy ? focus.x : focus.x * (aspect < 1.25 ? 0.76 : 0.32);
+    // Widen the view as the bus approaches to keep both curbs in sight.
+    const approach = Math.max(0, 1 - (STREET.wait - game.held) / 3);
+    const cameraX = won ? -1.45 : deploy ? focus.x : focus.x * (aspect < 1.25 ? 0.76 : 0.32) * (1 - approach);
     const cameraZ = -focus.y - (intro || deploy || won ? 0 : game.decided ? 0.55 : 2.1);
-    const dist = Math.max(11.2 / aspect, 12.4) / 0.728;
+    const dist = Math.max((11.2 + approach * 2.2) / aspect, 12.4) / 0.728;
     this.camera.aspect = aspect;
     this.camera.position.set(cameraX, 0.815 * dist, cameraZ + 0.58 * dist);
     this.camera.lookAt(cameraX, 0, cameraZ);
@@ -138,11 +157,16 @@ export class SurvivalScene {
         side ? 0 : Math.min(panel.height * 0.55, height * 0.19), width, height);
     } else this.camera.clearViewOffset();
     this.loot(game, this.camera);
+    this.extras.update(game);
     this.shield.visible = game.shield;
     place(this.shield, h, 0.24);
 
     place(this.hero.root, h);
     walk(this.hero, intro ? Math.PI - 0.3 : h.facing, h.moving ? Math.sin(t * 16) : 0, h.immune > 0.8);
+    if (game.signalled && game.deadline > STREET.doorTime - 0.85) {
+      this.hero.leftArm.rotation.x = -2.8;
+      this.hero.leftArm.rotation.z = 0.42 * Math.sin(t * 18);
+    } else this.hero.leftArm.rotation.z = 0;
     this.hero.head.rotation.x = intro ? -0.8 : -0.12;
     const swing = Math.sin(game.swing / 0.27 * Math.PI);
     this.hero.rightArm.rotation.x -= swing * 1.45;
@@ -151,12 +175,21 @@ export class SurvivalScene {
     this.hero.body.rotation.y += swing * 1.3;
     place(this.cursor, h, 0.105);
     this.cursor.material.color.set(h.immune > 0.5 ? 0xff514a : 0xffde34);
+    this.radius.visible = game.weapon === 'soco';
     place(this.radius, h, 0.065);
     this.radius.scale.setScalar(game.reach);
     this.radius.material.color.set(game.haste ? 0xff8526 : 0xfff4b0);
     place(this.dog.root, dog);
     this.dog.run(dt, intro ? -0.32 : Math.PI - dog.facing, dog.moving, dog.attack > 0);
 
+    this.puppies.forEach((puppy, i) => {
+      const p = game.pack[i];
+      puppy.root.visible = !!p;
+      if (!p) return;
+      place(puppy.root, p);
+      puppy.run(dt, Math.PI - p.facing, p.moving, p.attack > 0.4);
+    });
+    this.zone.visible = this.floor.visible = !game.finale;
     const stopColor = game.atStop ? 0x54ffbc : 0xffcf48;
     this.zone.material.color.set(stopColor);
     this.floor.material.color.set(stopColor);
@@ -164,7 +197,8 @@ export class SurvivalScene {
     this.marker.visible = deploy;
     place(this.marker, POSTS[post], 0.1);
     this.bus.visible = game.held > STREET.wait - 3;
-    this.bus.position.set(-3.7, 0, -STREET.stop.y - 1 - Math.pow(Math.max(0, STREET.wait - game.held), 2) * 1.9);
+    const rolling = game.signalled ? Math.max(0, 1 - (STREET.doorTime - game.deadline) / 0.65) : 1;
+    this.bus.position.set(-3.7, 0, -STREET.stop.y - 1 - 3.5 * rolling ** 2 - (STREET.wait - game.held) ** 2 * 1.9);
 
     for (const box of this.crates) box.root.visible = false;
     let count = 0;
@@ -192,8 +226,7 @@ export class SurvivalScene {
       const i = used.get(e.kind) ?? 0;
       used.set(e.kind, i + 1);
       if (i === pool.length) {
-        const rig = createEnemyModel(e.kind);
-        if (rig.nameTag) rig.nameTag.visible = false;
+        const rig = streetEnemy(e.kind);
         ring(rig.root, 0.48, 0x130d26, 0.55, 0);
         this.scene.add(rig.root);
         pool.push(rig);
@@ -202,7 +235,7 @@ export class SurvivalScene {
       rig.root.visible = true;
       place(rig.root, e);
       walk(rig, e.facing, e.frozen > 0 ? 0 : Math.sin(t * (e.slow ? 5 : 12) + i), e.flash > 0);
-      rig.root.scale.setScalar(e.kind === 'sogra' ? 1.17 : 1);
+      rig.root.scale.setScalar(e.kind === 'sogra' || e.kind === 'porteiro' ? 1.17 : 1);
       const bar = rig.hpBarFill!;
       const bg = rig.hpBarBg!;
       bar.visible = bg.visible = e.hp < e.maxHp || e.slow > 0;
@@ -277,7 +310,7 @@ export class SurvivalScene {
       }
       place(mesh, w, 0.3 + progress * 0.36);
       mesh.scale.setScalar(w.radius * Math.sqrt(progress));
-      mesh.material.color.set(w.kind === 'punch' && game.powers.gelo ? 0x82eaff : colors[w.kind]);
+      mesh.material.color.set(w.kind === 'punch' && game.rank('gelo') ? 0x82eaff : colors[w.kind]);
       mesh.material.opacity = 1 - progress;
     });
     for (let i = visible; i < this.coins.length; i++) this.coins[i].visible = false;
@@ -285,6 +318,7 @@ export class SurvivalScene {
   }
 
   dispose() {
+    this.extras.dispose();
     this.scene.traverse(obj => {
       if (obj instanceof THREE.InstancedMesh) obj.dispose();
       if (obj instanceof THREE.Mesh || obj instanceof THREE.Sprite) {

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { STREET } from '../config/survivalConfig';
+import { ALLEY, STREET, type Route } from '../config/survivalConfig';
 
 function paint(width: number, height: number, draw: (ctx: CanvasRenderingContext2D) => void) {
   const canvas = document.createElement('canvas');
@@ -86,7 +86,7 @@ function sign(parent: THREE.Object3D, text: string, color: string, x: number, h:
 }
 
 // Batch the houses, marquees, lamps and trees along the entire street by geometry.
-function scenery(parent: THREE.Object3D) {
+function scenery(parent: THREE.Object3D, route: Route) {
   const glow = paint(128, 128, ctx => {
     const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
     g.addColorStop(0, '#ffffdc');
@@ -161,6 +161,25 @@ function scenery(parent: THREE.Object3D) {
       block(side * 6.32, 3.65, z, 0.04, 0.04, 16, 0x19152c);
     }
   }
+  if (route === 'beco') {
+    // Tiled roofs, striped shutters and pool-hall signs line the narrow shortcut.
+    for (const side of [-1, 1]) {
+      const x = side * (ALLEY.halfWidth + 1.86);
+      for (let i = 0; i < 5; i++) {
+        const z = -ALLEY.exit + 3 + i * 6;
+        const height = 1.42 + (i % 2) * 0.52;
+        block(x, height / 2, z, 3.72, height, 6, i % 2 ? 0x317c84 : 0xc35c35);
+        block(x, height, z, 3.78, 0.16, 6, 0x723038);
+        for (let j = 0; j < 13; j++) {
+          block(x, height + 0.15, z - 2.8 + j * 0.46, 3.72, 0.15, 0.37,
+            j % 2 ? 0xbb543b : 0xd56c45, cube, side * 0.06);
+        }
+        block(side * ALLEY.halfWidth, 0.62, z, 0.06, 1.24, 2.65, 0x162f46);
+        block(side * ALLEY.halfWidth, height + 0.08, z, 0.12, 0.16, 3.1, 0xffdf64);
+        if (i % 2) sign(parent, i === 3 ? 'BECO DO GIBA' : 'SINUCA', '#165648', x, height + 0.56, z, 3.25);
+      }
+    }
+  }
   // Shelter, bench, timetable and the bus stop sign.
   const z = -STREET.stop.y;
   for (const dz of [-1.8, 1.8]) block(6.15, 1.25, z + dz, 0.13, 2.5, 0.13, 0xffbc38);
@@ -196,11 +215,15 @@ export function makeBus() {
     for (const z of [-2, 2]) part(x * 1.16, 0.42, z, 0.36, 0.84, 0.84, 0x15151c);
     part(x, 0.96, 3.61, 0.4, 0.22, 0.1, 0xfff9c4);
   }
+  // Open near-side door and folding steps align with the boarding target.
+  part(1.3, 1.29, 2.1, 0.11, 2.35, 1.25, 0x061e30);
+  for (const dz of [1.46, 2.74]) part(1.39, 1.32, dz, 0.1, 2.42, 0.08, 0x45ffc1);
+  for (let i = 0; i < 3; i++) part(1.41 + 0.22 * i, 0.48 - 0.14 * i, 2.1, 0.24, 0.1, 1.14, 0x6be8b2);
   sign(bus, 'DIADEMA', '#151523', 0, 2.65, 3.83, 2.29);
   return bus;
 }
 
-export function buildStreet(scene: THREE.Scene) {
+export function buildStreet(scene: THREE.Scene, route: Route) {
   scene.background = new THREE.Color(0x19182e);
   scene.add(new THREE.HemisphereLight(0xd4deff, 0x8c7290, 1.68));
   const warm = new THREE.DirectionalLight(0xffd8a6, 2.02);
@@ -217,5 +240,5 @@ export function buildStreet(scene: THREE.Scene) {
   ground.rotation.x = -Math.PI / 2;
   ground.position.z = -32;
   scene.add(ground);
-  scenery(scene);
+  scenery(scene, route);
 }
