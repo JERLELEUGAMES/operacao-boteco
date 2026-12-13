@@ -127,7 +127,7 @@ function buildRiggedCadeiraMesh(
   const minY = asset.rawMinY.toFixed(4);
   const height = Math.max(asset.rawMaxY - asset.rawMinY, 0.001).toFixed(4);
 
-  mat.customProgramCacheKey = () => 'cadeira-procedural-rig-v1';
+  mat.customProgramCacheKey = () => 'cadeira-procedural-rig-v2';
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uIdlePhase = uniforms.uIdlePhase;
     shader.uniforms.uAttackSwing = uniforms.uAttackSwing;
@@ -164,29 +164,35 @@ function buildRiggedCadeiraMesh(
       float nH = clamp((position.y - (${minY})) / (${height}), 0.0, 1.0);
       float nUpper = smoothstep(0.34, 0.90, nH);
 
-      // Chair + left arm move together as a rigid assembly around left shoulder (all smoothsteps lo < hi)
-      float nChairMask = (1.0 - smoothstep(-0.32, -0.14, position.x)) * smoothstep(-0.26, -0.06, position.y);
-      // Free right arm on +X drops naturally from T-pose
-      float nRightMask = smoothstep(0.32, 0.44, position.x) * smoothstep(0.02, 0.16, position.y) * (1.0 - smoothstep(0.40, 0.55, position.y));
+      // Right arm + red plastic chair on -X move as one rigid assembly (all smoothsteps lo < hi)
+      float nArmBand = (1.0 - smoothstep(-0.38, -0.22, position.x)) * smoothstep(0.06, 0.20, position.y);
+      float nChairBand = (1.0 - smoothstep(-0.50, -0.36, position.x)) * smoothstep(-0.35, -0.20, position.y);
+      float nChairMask = max(nArmBand, nChairBand);
+      // Free left arm on +X drops from T-pose into brawler guard
+      float nLeftMask = smoothstep(0.42, 0.54, position.x) * smoothstep(0.14, 0.22, position.y) * (1.0 - smoothstep(0.38, 0.50, position.y));
 
-      float chairPitch = 0.16 + sin(uIdlePhase * 2.2) * 0.07 + uAttackSwing * 1.28 - uCheerAmount * 0.35;
-      float chairYaw = 0.12 + uAttackSwing * 0.62 - uCheerAmount * 0.18;
-      float chairRoll = -0.05 + cos(uIdlePhase * 1.9) * 0.04 + uAttackSwing * 0.25 + uCheerAmount * 0.32;
+      float nWindUp = max(0.0, -uAttackSwing);
+      float nStrike = max(0.0, uAttackSwing);
+      // Raise in XY (negative rotZ lifts -X), sweep forward from -X to +Z (negative rotY), slam down (positive rotX)
+      float nArmRaise = -0.32 + sin(uIdlePhase * 2.2) * 0.05 + nStrike * 0.16 - nWindUp * 0.68 - uCheerAmount * 0.72;
+      float nArmSweep = -0.58 + cos(uIdlePhase * 1.9) * 0.05 - nStrike * 0.94 + nWindUp * 0.36 - uCheerAmount * 0.24;
+      float nSmashPitch = 0.12 + sin(uIdlePhase * 2.2) * 0.04 + nStrike * 0.68 - nWindUp * 0.28 - uCheerAmount * 0.30;
 
       if (nChairMask > 0.001) {
-        vec3 nCh = cadRotZ(objectNormal, chairRoll);
-        nCh = cadRotX(nCh, chairPitch);
-        nCh = cadRotY(nCh, chairYaw);
+        vec3 nCh = cadRotZ(objectNormal, nArmRaise);
+        nCh = cadRotY(nCh, nArmSweep);
+        nCh = cadRotX(nCh, nSmashPitch);
         objectNormal = normalize(mix(objectNormal, nCh, nChairMask));
-      } else if (nRightMask > 0.001) {
-        float rDrop = -0.92 + uCheerAmount * 1.15 - uAttackSwing * 0.28;
-        float rSwing = sin(uIdlePhase * 2.2) * 0.12 - uAttackSwing * 0.55 + uCheerAmount * 0.35;
-        vec3 nR = cadRotZ(objectNormal, rDrop);
-        nR = cadRotX(nR, rSwing);
-        objectNormal = normalize(mix(objectNormal, nR, nRightMask));
+      } else if (nLeftMask > 0.001) {
+        float lDrop = -1.08 + uCheerAmount * 1.25;
+        float lSwing = -0.36 + sin(uIdlePhase * 2.2) * 0.08 + nStrike * 0.72 - nWindUp * 0.35 + uCheerAmount * 0.25;
+        vec3 nL = cadRotZ(objectNormal, lDrop);
+        nL = cadRotX(nL, lSwing);
+        objectNormal = normalize(mix(objectNormal, nL, nLeftMask));
       }
 
-      float nTorsoTwist = sin(uIdlePhase * 1.7) * 0.04 + uAttackSwing * 0.34;
+      // Negative rotY pulls -X (chair shoulder) forward (+Z) during smash
+      float nTorsoTwist = sin(uIdlePhase * 1.7) * 0.04 - nStrike * 0.36 + nWindUp * 0.24;
       objectNormal = normalize(cadRotY(objectNormal, nTorsoTwist * nUpper));
       `
     );
@@ -197,59 +203,64 @@ function buildRiggedCadeiraMesh(
       #include <begin_vertex>
       float hNorm = clamp((transformed.y - (${minY})) / (${height}), 0.0, 1.0);
       float upperMask = smoothstep(0.34, 0.90, hNorm);
-      float headMask = smoothstep(0.74, 0.86, hNorm) * smoothstep(-0.18, -0.05, transformed.x);
+      float headMask = smoothstep(0.74, 0.86, hNorm) * smoothstep(-0.20, -0.05, transformed.x);
 
-      // 1. Left Arm + Held Chair rigid strike rig (X < -0.14, Y > -0.26)
-      float chairMask = (1.0 - smoothstep(-0.32, -0.14, transformed.x)) * smoothstep(-0.26, -0.06, transformed.y);
-      // 2. Right Free Arm balancing rig (X > +0.32)
-      float rightArmMask = smoothstep(0.32, 0.44, transformed.x) * smoothstep(0.02, 0.16, transformed.y) * (1.0 - smoothstep(0.40, 0.55, transformed.y));
+      // 1. Right Arm + Red Plastic Chair rigid bash assembly (X < -0.22)
+      float cArmBand = (1.0 - smoothstep(-0.38, -0.22, transformed.x)) * smoothstep(0.06, 0.20, transformed.y);
+      float cChairBand = (1.0 - smoothstep(-0.50, -0.36, transformed.x)) * smoothstep(-0.35, -0.20, transformed.y);
+      float chairMask = max(cArmBand, cChairBand);
 
-      float cPitch = 0.16 + sin(uIdlePhase * 2.2) * 0.07 + uAttackSwing * 1.28 - uCheerAmount * 0.35;
-      float cYaw = 0.12 + uAttackSwing * 0.62 - uCheerAmount * 0.18;
-      float cRoll = -0.05 + cos(uIdlePhase * 1.9) * 0.04 + uAttackSwing * 0.25 + uCheerAmount * 0.32;
+      // 2. Free Left Arm brawler guard / counterbalance (+X)
+      float leftArmMask = smoothstep(0.42, 0.54, transformed.x) * smoothstep(0.14, 0.22, transformed.y) * (1.0 - smoothstep(0.38, 0.50, transformed.y));
+
+      float windUp = max(0.0, -uAttackSwing);
+      float strike = max(0.0, uAttackSwing);
+
+      float armRaise = -0.32 + sin(uIdlePhase * 2.2) * 0.05 + strike * 0.16 - windUp * 0.68 - uCheerAmount * 0.72;
+      float armSweep = -0.58 + cos(uIdlePhase * 1.9) * 0.05 - strike * 0.94 + windUp * 0.36 - uCheerAmount * 0.24;
+      float smashPitch = 0.12 + sin(uIdlePhase * 2.2) * 0.04 + strike * 0.68 - windUp * 0.28 - uCheerAmount * 0.30;
 
       if (chairMask > 0.001) {
-        vec3 leftShoulder = vec3(-0.14, 0.22, 0.03);
-        vec3 dc = transformed - leftShoulder;
-        dc = cadRotZ(dc, cRoll);
-        dc = cadRotX(dc, cPitch);
-        dc = cadRotY(dc, cYaw);
-        // Subtle lift upward during cheer or heavy smash follow-through
-        vec3 swung = leftShoulder + dc + vec3(uAttackSwing * 0.06, uCheerAmount * 0.18, uAttackSwing * 0.16);
+        vec3 chairShoulder = vec3(-0.26, 0.25, 0.02);
+        vec3 dc = transformed - chairShoulder;
+        dc = cadRotZ(dc, armRaise);
+        dc = cadRotY(dc, armSweep);
+        dc = cadRotX(dc, smashPitch);
+        vec3 swung = chairShoulder + dc + vec3(strike * 0.08, uCheerAmount * 0.20 + windUp * 0.08, strike * 0.14);
         transformed = mix(transformed, swung, chairMask);
       }
 
-      if (rightArmMask > 0.001) {
-        vec3 rightShoulder = vec3(0.32, 0.26, 0.0);
-        vec3 rightElbow = vec3(0.58, 0.26, 0.0);
-        float armDist = max(0.0, transformed.x - 0.32);
-        float rElbowMask = smoothstep(0.18, 0.40, armDist);
-        float rCurl = (0.42 + uAttackSwing * 0.25) * rElbowMask;
-        vec3 rPos = rightElbow + cadRotY(transformed - rightElbow, rCurl);
+      if (leftArmMask > 0.001) {
+        vec3 leftShoulder = vec3(0.42, 0.26, -0.02);
+        vec3 leftElbow = vec3(0.68, 0.25, -0.03);
+        float armDist = max(0.0, transformed.x - 0.42);
+        float lElbowMask = smoothstep(0.16, 0.36, armDist);
+        float lCurl = (0.72 + windUp * 0.25 - strike * 0.20) * lElbowMask;
+        vec3 lPos = leftElbow + cadRotY(transformed - leftElbow, lCurl);
 
-        vec3 dr = rPos - rightShoulder;
-        float rDrop = -0.92 + uCheerAmount * 1.15 - uAttackSwing * 0.28;
-        float rSwing = sin(uIdlePhase * 2.2) * 0.12 - uAttackSwing * 0.55 + uCheerAmount * 0.35;
-        dr = cadRotZ(dr, rDrop);
-        dr = cadRotX(dr, rSwing);
-        transformed = mix(transformed, rightShoulder + dr, rightArmMask);
+        vec3 dl = lPos - leftShoulder;
+        float lDrop = -1.08 + uCheerAmount * 1.25;
+        float lSwing = -0.36 + sin(uIdlePhase * 2.2) * 0.08 + strike * 0.72 - windUp * 0.35 + uCheerAmount * 0.25;
+        dl = cadRotZ(dl, lDrop);
+        dl = cadRotX(dl, lSwing);
+        transformed = mix(transformed, leftShoulder + dl, leftArmMask);
       }
 
-      // 3. Heavy bouncer torso twist, guard sway & forward chair-bash lunge
-      float guardSway = sin(uIdlePhase * 2.0) * 0.035;
-      float torsoTwist = (sin(uIdlePhase * 1.7) * 0.04 + uAttackSwing * 0.34) * upperMask;
+      // 3. Brawler torso twist & forward lunge into the chair smash
+      float guardSway = sin(uIdlePhase * 2.0) * 0.03;
+      float torsoTwist = (sin(uIdlePhase * 1.7) * 0.04 - strike * 0.36 + windUp * 0.24) * upperMask;
       transformed = cadRotY(transformed, torsoTwist);
       transformed.x += upperMask * guardSway;
       transformed.y += upperMask * sin(uIdlePhase * 3.0) * 0.015;
-      transformed.z += upperMask * uAttackSwing * 0.22;
-      transformed = cadRotX(transformed, upperMask * uAttackSwing * 0.16);
+      transformed.z += upperMask * (strike * 0.24 - windUp * 0.08);
+      transformed = cadRotX(transformed, upperMask * (strike * 0.18 - windUp * 0.08));
 
-      // 4. Head bob & stun rattle (mask excludes held chair)
+      // 4. Head bob & stun rattle (excludes held chair)
       if (headMask > 0.001) {
         vec3 neck = vec3(0.10, 0.42, 0.0);
         vec3 hd = transformed - neck;
         hd = cadRotZ(hd, (sin(uIdlePhase * 1.8) * 0.04 + uStunShake * sin(uIdlePhase * 16.0) * 0.20) * headMask);
-        hd = cadRotX(hd, (uAttackSwing * 0.09) * headMask);
+        hd = cadRotX(hd, (strike * 0.10 - windUp * 0.06) * headMask);
         transformed = neck + hd;
       }
 

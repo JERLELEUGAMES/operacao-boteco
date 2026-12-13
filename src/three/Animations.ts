@@ -88,17 +88,17 @@ export function updateHelperAnimation(
     applyFlashColor(rig, entity.hitFlashTimer > 0, entity.stunTimer > 0);
     cu.uIdlePhase.value = time + entity.col * 0.55;
 
-    // 3-phase heavy chair smash: quick wind-up (-0.34), explosive smash (+1.05), smooth recovery
+    // 3-phase heavy chair smash synchronized with 0.38s melee timer: wind-up (-0.50), full forward smash (+1.12), smooth recovery
     let targetSwing = 0;
     if (entity.attackAnimTimer > 0) {
-      const p = 1 - Math.min(1, Math.max(0, entity.attackAnimTimer / 0.35));
-      if (p < 0.28) {
-        targetSwing = -0.34 * Math.sin((p / 0.28) * Math.PI);
+      const p = 1 - Math.min(1, Math.max(0, entity.attackAnimTimer / 0.38));
+      if (p < 0.24) {
+        targetSwing = -0.50 * Math.sin((p / 0.24) * Math.PI);
       } else {
-        targetSwing = 1.05 * Math.sin(((p - 0.28) / 0.72) * Math.PI);
+        targetSwing = 1.12 * Math.sin(((p - 0.24) / 0.76) * Math.PI);
       }
     }
-    cu.uAttackSwing.value = damp(cu.uAttackSwing.value, targetSwing, 26, dt);
+    cu.uAttackSwing.value = damp(cu.uAttackSwing.value, targetSwing, 34, dt);
 
     let targetSquash = entity.hitFlashTimer > 0 ? 1.0 : 0;
     let targetHipY = 0;
