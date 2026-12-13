@@ -388,6 +388,10 @@ export function updateEnemyAnimation(
   }
 }
 
+function smoothUniform(u: { value: number }, target: number, rate = 0.18): void {
+  u.value += (target - u.value) * rate;
+}
+
 export function updateOwnerAnimation(
   rig: CharacterRig,
   phase: string,
@@ -397,32 +401,55 @@ export function updateOwnerAnimation(
   if (rig.ownerUniforms && rig.hipPivot) {
     const u = rig.ownerUniforms;
     u.uIdlePhase.value = time;
-    u.uWipePhase.value = time * 4.5;
+    u.uWipePhase.value = time * 4.8;
     if (phase === 'victory' || phase === 'victory_anim') {
       rig.hipPivot.position.y = Math.abs(Math.sin(time * 9)) * 0.28;
-      u.uCheerAmount.value = 1;
-      u.uShockAmount.value = 0;
-      u.uWipeAmp.value = 0;
+      smoothUniform(u.uCheerAmount, 1, 0.25);
+      smoothUniform(u.uShockAmount, 0, 0.25);
+      smoothUniform(u.uCommandAmount, 0.35, 0.2);
+      smoothUniform(u.uWipeAmp, 0, 0.25);
+      smoothUniform(u.uDrinkAmount, 0, 0.25);
+      smoothUniform(u.uTipTalkAmount, 0, 0.25);
+      smoothUniform(u.uHeadTurn, Math.sin(time * 3.5) * 0.18, 0.2);
+      smoothUniform(u.uHeadNod, Math.sin(time * 7) * 0.08, 0.2);
       return;
     }
     if (phase === 'defeat') {
       rig.hipPivot.position.y = -0.1;
-      u.uCheerAmount.value = 0;
-      u.uShockAmount.value = 0.4;
-      u.uWipeAmp.value = 0;
+      smoothUniform(u.uCheerAmount, 0, 0.22);
+      smoothUniform(u.uShockAmount, 0.45, 0.22);
+      smoothUniform(u.uCommandAmount, 0, 0.22);
+      smoothUniform(u.uWipeAmp, 0, 0.22);
+      smoothUniform(u.uDrinkAmount, 0, 0.22);
+      smoothUniform(u.uTipTalkAmount, 0, 0.22);
+      smoothUniform(u.uHeadTurn, Math.sin(time * 1.4) * 0.12, 0.15);
+      smoothUniform(u.uHeadNod, 0.28, 0.15);
       return;
     }
     if (hasAlert) {
-      rig.hipPivot.position.y = Math.abs(Math.sin(time * 14)) * 0.12;
-      u.uShockAmount.value = 1;
-      u.uCheerAmount.value = 0;
-      u.uWipeAmp.value = 0;
+      rig.hipPivot.position.y = Math.abs(Math.sin(time * 14)) * 0.13;
+      smoothUniform(u.uShockAmount, 1, 0.28);
+      smoothUniform(u.uCheerAmount, 0, 0.28);
+      smoothUniform(u.uCommandAmount, 0.45, 0.22);
+      smoothUniform(u.uWipeAmp, 0, 0.28);
+      smoothUniform(u.uDrinkAmount, 0, 0.28);
+      smoothUniform(u.uTipTalkAmount, 0.3, 0.22);
+      smoothUniform(u.uHeadTurn, Math.sin(time * 6.5) * 0.34, 0.25);
+      smoothUniform(u.uHeadNod, Math.sin(time * 10) * 0.08, 0.25);
       return;
     }
-    rig.hipPivot.position.y = Math.sin(time * 2.4) * 0.02;
-    u.uShockAmount.value = 0;
-    u.uCheerAmount.value = 0;
-    u.uWipeAmp.value = 0.75;
+    // Natural bartender idle: alternating glass wiping, checking the patio entrance, and periodic sip
+    const sipPhase = time % 11.0;
+    const isSipping = sipPhase > 8.6 ? Math.sin(((sipPhase - 8.6) / 2.4) * Math.PI) : 0;
+    rig.hipPivot.position.y = Math.sin(time * 2.4) * 0.022;
+    smoothUniform(u.uShockAmount, 0, 0.15);
+    smoothUniform(u.uCheerAmount, 0, 0.15);
+    smoothUniform(u.uCommandAmount, 0, 0.15);
+    smoothUniform(u.uTipTalkAmount, 0, 0.15);
+    smoothUniform(u.uDrinkAmount, isSipping, 0.2);
+    smoothUniform(u.uWipeAmp, Math.max(0.15, 0.82 - isSipping * 0.7), 0.18);
+    smoothUniform(u.uHeadTurn, Math.sin(time * 0.65) * 0.26, 0.12);
+    smoothUniform(u.uHeadNod, Math.sin(time * 1.9) * 0.04, 0.12);
     return;
   }
 
@@ -450,6 +477,39 @@ export function updateOwnerAnimation(
   rig.head.rotation.x = 0;
   rig.leftArm.rotation.x = -0.35 + Math.sin(time * 2.4) * 0.06;
   rig.rightArm.rotation.x = -0.45 - Math.sin(time * 2.4) * 0.08;
+}
+
+export type OwnerTipMood = 'talk' | 'urgent' | 'point' | 'coins';
+
+export function updateOwnerTipsAnimation(
+  rig: CharacterRig,
+  mood: OwnerTipMood,
+  time: number,
+  pulseBoost = 0
+): void {
+  const u = rig.ownerUniforms;
+  if (!u || !rig.hipPivot) return;
+
+  u.uIdlePhase.value = time;
+  u.uWipePhase.value = time * 3.8;
+  rig.body.rotation.y = Math.sin(time * 1.4) * 0.14;
+
+  const isUrgent = mood === 'urgent';
+  const isPoint = mood === 'point';
+  const isCoins = mood === 'coins';
+
+  rig.hipPivot.position.y = isUrgent
+    ? Math.abs(Math.sin(time * 9)) * 0.08
+    : Math.sin(time * 3.2) * 0.025 + pulseBoost * 0.07;
+
+  smoothUniform(u.uTipTalkAmount, isUrgent ? 0.85 : 1.0, 0.2);
+  smoothUniform(u.uCommandAmount, isPoint ? 0.68 : isUrgent ? 0.45 : pulseBoost * 0.7, 0.18);
+  smoothUniform(u.uShockAmount, isUrgent ? 0.55 + Math.sin(time * 7) * 0.15 : 0, 0.2);
+  smoothUniform(u.uCheerAmount, isCoins ? 0.28 + pulseBoost * 0.55 : pulseBoost * 0.45, 0.18);
+  smoothUniform(u.uWipeAmp, isUrgent ? 0 : 0.22, 0.18);
+  smoothUniform(u.uDrinkAmount, !isUrgent && !isPoint && time % 12 > 10.2 ? 0.65 : 0, 0.16);
+  smoothUniform(u.uHeadTurn, (isPoint ? -0.18 : 0.0) + Math.sin(time * 1.6) * 0.14, 0.16);
+  smoothUniform(u.uHeadNod, Math.sin(time * (isUrgent ? 7.5 : 4.2)) * 0.09 + pulseBoost * 0.12, 0.2);
 }
 
 export function updateFriendAnimation(

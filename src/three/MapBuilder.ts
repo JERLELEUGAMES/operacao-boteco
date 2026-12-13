@@ -36,6 +36,7 @@ import {
   createAgedBotecoWallTexture,
   createAquelaBrejaMuralTexture,
   createAquelaBrejaNeonTexture,
+  createAsphaltTexture,
   createAzulejoBumpTexture,
   createAzulejoTexture,
   createBotecoRoofSignTexture,
@@ -43,6 +44,7 @@ import {
   createBrickBumpTexture,
   createBrickTexture,
   createChalkboardTexture,
+  createCounterWoodTexture,
   createFiadoSignTexture,
   createManholeTexture,
   createPorcoesBoardTexture,
@@ -84,7 +86,11 @@ export function buildBotecoMap(): BotecoMapHandles {
   // ========================
   const outerGround = new THREE.Mesh(
     new THREE.PlaneGeometry(85, 65),
-    new THREE.MeshStandardMaterial({ color: 0x1a1c2e, roughness: 0.95 })
+    new THREE.MeshStandardMaterial({
+      map: createAsphaltTexture(18, 14),
+      roughness: 0.92,
+      metalness: 0.04,
+    })
   );
   outerGround.rotation.x = -Math.PI / 2;
   outerGround.position.y = -0.08;
@@ -259,7 +265,12 @@ export function buildBotecoMap(): BotecoMapHandles {
 
   const barFloor = new THREE.Mesh(
     new THREE.BoxGeometry(3.3, 0.18, 9.8),
-    new THREE.MeshStandardMaterial({ color: 0x7c2d12, roughness: 0.75 })
+    new THREE.MeshStandardMaterial({
+      map: createCounterWoodTexture(2, 5),
+      bumpMap: createWoodGrainBumpTexture(2, 5),
+      bumpScale: 0.025,
+      roughness: 0.7,
+    })
   );
   barFloor.position.set(barCenterX, 0.04, -0.4);
   barFloor.receiveShadow = true;
@@ -312,12 +323,12 @@ export function buildBotecoMap(): BotecoMapHandles {
   const counterTop = new THREE.Mesh(
     new THREE.BoxGeometry(1.12, 0.12, 5.45),
     new THREE.MeshStandardMaterial({
-      color: 0x92400e,
+      map: createCounterWoodTexture(1, 3),
       bumpMap: createWoodGrainBumpTexture(1, 3),
-      bumpScale: 0.028,
+      bumpScale: 0.032,
       roughness: 0.34,
-      metalness: 0.05,
-      envMapIntensity: 1.2,
+      metalness: 0.06,
+      envMapIntensity: 1.25,
     })
   );
   counterTop.position.set(-8.32, 1.14, -0.9);

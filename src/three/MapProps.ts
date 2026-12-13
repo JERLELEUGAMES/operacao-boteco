@@ -4,10 +4,13 @@ import {
   createAgedBotecoWallTexture,
   createAquelaBrejaFreezerHeaderTexture,
   createBrickTexture,
+  createCounterWoodTexture,
   createCrateLabelTexture,
   createPlasterWallTexture,
   createSoccerBallTexture,
+  createTerracottaBumpTexture,
   createTerracottaTileTexture,
+  createWoodGrainBumpTexture,
 } from './MapTextures';
 
 function mat(
@@ -292,7 +295,12 @@ export function createBlueWaterTank(): THREE.Group {
 
 export function createBarStool(): THREE.Group {
   const g = new THREE.Group();
-  const wood = mat(0x92400e, 0.55);
+  const wood = new THREE.MeshStandardMaterial({
+    map: createCounterWoodTexture(1, 1),
+    bumpMap: createWoodGrainBumpTexture(1, 1),
+    bumpScale: 0.02,
+    roughness: 0.45,
+  });
   const darkWood = mat(0x451a03, 0.65);
 
   const seat = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.21, 0.08, 14), wood);
@@ -507,10 +515,13 @@ export function createTerracottaRoof(
 ): THREE.Group {
   const g = new THREE.Group();
   const tileTex = createTerracottaTileTexture(1, 5);
+  const tileBump = createTerracottaBumpTexture(1, 5);
   const tileMat = new THREE.MeshStandardMaterial({
     map: tileTex,
+    bumpMap: tileBump,
+    bumpScale: 0.042,
     color: 0xffffff,
-    roughness: 0.58,
+    roughness: 0.56,
   });
   const beamMat = mat(0x5c2d16, 0.8);
 

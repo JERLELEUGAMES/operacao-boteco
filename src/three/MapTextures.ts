@@ -1,6 +1,70 @@
 import * as THREE from 'three';
 
 const textureCache = new Map<string, THREE.CanvasTexture>();
+const imagePromiseCache = new Map<string, Promise<HTMLImageElement | null>>();
+
+function loadUiTextureImage(fileName: string): Promise<HTMLImageElement | null> {
+  if (typeof window === 'undefined' || typeof Image === 'undefined') {
+    return Promise.resolve(null);
+  }
+  const existing = imagePromiseCache.get(fileName);
+  if (existing) return existing;
+
+  const p = new Promise<HTMLImageElement | null>((resolve) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = `${import.meta.env.BASE_URL}textures/${fileName}`;
+  });
+  imagePromiseCache.set(fileName, p);
+  return p;
+}
+
+function hydrateCanvasTexture(
+  tex: THREE.CanvasTexture,
+  canvas: HTMLCanvasElement,
+  fileName: string,
+  options?: {
+    tintColor?: string;
+    tintAlpha?: number;
+    grayscaleBump?: boolean;
+  }
+): void {
+  void loadUiTextureImage(fileName).then((img) => {
+    if (!img) return;
+    const w = canvas.width;
+    const h = canvas.height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    ctx.clearRect(0, 0, w, h);
+    ctx.drawImage(img, 0, 0, w, h);
+
+    if (options?.tintColor && options?.tintAlpha) {
+      ctx.save();
+      ctx.globalAlpha = options.tintAlpha;
+      ctx.fillStyle = options.tintColor;
+      ctx.fillRect(0, 0, w, h);
+      ctx.restore();
+    }
+
+    if (options?.grayscaleBump) {
+      const imgData = ctx.getImageData(0, 0, w, h);
+      const d = imgData.data;
+      for (let i = 0; i < d.length; i += 4) {
+        const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+        const contrasted = Math.max(0, Math.min(255, (lum - 118) * 1.45 + 128));
+        d[i] = contrasted;
+        d[i + 1] = contrasted;
+        d[i + 2] = contrasted;
+      }
+      ctx.putImageData(imgData, 0, 0);
+    }
+
+    tex.needsUpdate = true;
+  });
+}
 
 function makeCanvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
   const canvas = document.createElement('canvas');
@@ -88,7 +152,9 @@ export function createStonePaverBumpTexture(
       }
     }
   }
-  return toBumpTex(canvas, repeatX, repeatY, key);
+  const tex = toBumpTex(canvas, repeatX, repeatY, key);
+  hydrateCanvasTexture(tex, canvas, 'paver.webp', { grayscaleBump: true });
+  return tex;
 }
 
 export function createBrickBumpTexture(
@@ -118,7 +184,9 @@ export function createBrickBumpTexture(
       ctx.fillRect(bx, by, w - 4, h - 4);
     }
   }
-  return toBumpTex(canvas, repeatX, repeatY, key);
+  const tex = toBumpTex(canvas, repeatX, repeatY, key);
+  hydrateCanvasTexture(tex, canvas, 'brick.webp', { grayscaleBump: true });
+  return tex;
 }
 
 export function createAzulejoBumpTexture(
@@ -140,7 +208,9 @@ export function createAzulejoBumpTexture(
       ctx.fillRect(c * tileSize + 2, r * tileSize + 2, tileSize - 4, tileSize - 4);
     }
   }
-  return toBumpTex(canvas, repeatX, repeatY, key);
+  const tex = toBumpTex(canvas, repeatX, repeatY, key);
+  hydrateCanvasTexture(tex, canvas, 'azulejo.webp', { grayscaleBump: true });
+  return tex;
 }
 
 export function createWoodGrainBumpTexture(
@@ -160,7 +230,44 @@ export function createWoodGrainBumpTexture(
     ctx.fillStyle = `rgb(${tone},${tone},${tone})`;
     ctx.fillRect(x, 0, 2 + (i % 3), 256);
   }
-  return toBumpTex(canvas, repeatX, repeatY, key);
+  const tex = toBumpTex(canvas, repeatX, repeatY, key);
+  hydrateCanvasTexture(tex, canvas, 'counter-wood.webp', { grayscaleBump: true });
+  return tex;
+}
+
+export function createCounterWoodTexture(
+  repeatX = 1,
+  repeatY = 3
+): THREE.CanvasTexture {
+  const key = `counter_wood_albedo_${repeatX}_${repeatY}`;
+  const cached = textureCache.get(key);
+  if (cached) return cached;
+
+  const [canvas, ctx] = makeCanvas(256, 256);
+  const grad = ctx.createLinearGradient(0, 0, 256, 256);
+  grad.addColorStop(0, '#7c3814');
+  grad.addColorStop(1, '#592409');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 256, 256);
+  const tex = toTex(canvas, repeatX, repeatY, key);
+  hydrateCanvasTexture(tex, canvas, 'counter-wood.webp', { tintColor: '#92400e', tintAlpha: 0.14 });
+  return tex;
+}
+
+export function createAsphaltTexture(
+  repeatX = 12,
+  repeatY = 9
+): THREE.CanvasTexture {
+  const key = `asphalt_albedo_${repeatX}_${repeatY}`;
+  const cached = textureCache.get(key);
+  if (cached) return cached;
+
+  const [canvas, ctx] = makeCanvas(256, 256);
+  ctx.fillStyle = '#1e202c';
+  ctx.fillRect(0, 0, 256, 256);
+  const tex = toTex(canvas, repeatX, repeatY, key);
+  hydrateCanvasTexture(tex, canvas, 'asphalt.webp', { tintColor: '#111827', tintAlpha: 0.25 });
+  return tex;
 }
 
 export function createStonePaverTexture(
@@ -208,7 +315,12 @@ export function createStonePaverTexture(
       }
     }
   }
-  return toTex(canvas, repeatX, repeatY, key);
+  const tex = toTex(canvas, repeatX, repeatY, key);
+  hydrateCanvasTexture(tex, canvas, 'paver.webp', {
+    tintColor: altShade ? '#e8d5c0' : '#4a3228',
+    tintAlpha: altShade ? 0.16 : 0.24,
+  });
+  return tex;
 }
 
 export function createAzulejoTexture(repeatX = 4, repeatY = 2): THREE.CanvasTexture {
@@ -238,7 +350,9 @@ export function createAzulejoTexture(repeatX = 4, repeatY = 2): THREE.CanvasText
       ctx.strokeRect(x, y, tileSize, tileSize);
     }
   }
-  return toTex(canvas, repeatX, repeatY, key);
+  const tex = toTex(canvas, repeatX, repeatY, key);
+  hydrateCanvasTexture(tex, canvas, 'azulejo.webp');
+  return tex;
 }
 
 export function createAgedBotecoWallTexture(repeatX = 4, repeatY = 1.3): THREE.CanvasTexture {
@@ -278,7 +392,22 @@ export function createAgedBotecoWallTexture(repeatX = 4, repeatY = 1.3): THREE.C
     ctx.fillRect(x, y, 8 + (i % 10), 6 + (i % 8));
   }
 
-  return toTex(canvas, repeatX, repeatY, key);
+  const tex = toTex(canvas, repeatX, repeatY, key);
+  hydrateCanvasTexture(tex, canvas, 'plaster-wall.webp', { tintColor: '#d97706', tintAlpha: 0.08 });
+  return tex;
+}
+
+export function createTerracottaBumpTexture(repeatX = 1, repeatY = 6): THREE.CanvasTexture {
+  const key = `terracotta_bump_${repeatX}_${repeatY}`;
+  const cached = textureCache.get(key);
+  if (cached) return cached;
+
+  const [canvas, ctx] = makeCanvas(256, 256);
+  ctx.fillStyle = '#999999';
+  ctx.fillRect(0, 0, 256, 256);
+  const tex = toBumpTex(canvas, repeatX, repeatY, key);
+  hydrateCanvasTexture(tex, canvas, 'terracotta.webp', { grayscaleBump: true });
+  return tex;
 }
 
 export function createTerracottaTileTexture(repeatX = 1, repeatY = 6): THREE.CanvasTexture {
@@ -305,7 +434,9 @@ export function createTerracottaTileTexture(repeatX = 1, repeatY = 6): THREE.Can
     ctx.fillStyle = 'rgba(40, 14, 6, 0.25)';
     ctx.fillRect(0, y + courseH - 3, 256, 3);
   }
-  return toTex(canvas, repeatX, repeatY, key);
+  const tex = toTex(canvas, repeatX, repeatY, key);
+  hydrateCanvasTexture(tex, canvas, 'terracotta.webp');
+  return tex;
 }
 
 export function createBrickTexture(repeatX = 3, repeatY = 2): THREE.CanvasTexture {
@@ -336,7 +467,9 @@ export function createBrickTexture(repeatX = 3, repeatY = 2): THREE.CanvasTextur
       ctx.fillRect(bx, by + h - 7, w - 4, 3);
     }
   }
-  return toTex(canvas, repeatX, repeatY, key);
+  const tex = toTex(canvas, repeatX, repeatY, key);
+  hydrateCanvasTexture(tex, canvas, 'brick.webp');
+  return tex;
 }
 
 export function createPlasterWallTexture(repeatX = 4, repeatY = 1): THREE.CanvasTexture {
@@ -358,7 +491,9 @@ export function createPlasterWallTexture(repeatX = 4, repeatY = 1): THREE.Canvas
     ctx.fillStyle = i % 2 === 0 ? 'rgba(95, 74, 52, 0.08)' : 'rgba(255, 246, 232, 0.08)';
     ctx.fillRect(x, y, 8 + (i % 10), 6 + (i % 8));
   }
-  return toTex(canvas, repeatX, repeatY, key);
+  const tex = toTex(canvas, repeatX, repeatY, key);
+  hydrateCanvasTexture(tex, canvas, 'plaster-wall.webp');
+  return tex;
 }
 
 export function createAquelaBrejaNeonTexture(): THREE.CanvasTexture {

@@ -8,9 +8,11 @@ export interface OwnerRigUniforms {
   uWipeAmp: { value: number };
   uDrinkAmount: { value: number };
   uHeadTurn: { value: number };
+  uHeadNod: { value: number };
   uShockAmount: { value: number };
   uCommandAmount: { value: number };
   uCheerAmount: { value: number };
+  uTipTalkAmount: { value: number };
 }
 
 interface CachedOwnerAsset {
@@ -113,9 +115,11 @@ export function createOwnerUniforms(): OwnerRigUniforms {
     uWipeAmp: { value: 0.7 },
     uDrinkAmount: { value: 0 },
     uHeadTurn: { value: 0 },
+    uHeadNod: { value: 0 },
     uShockAmount: { value: 0 },
     uCommandAmount: { value: 0 },
     uCheerAmount: { value: 0 },
+    uTipTalkAmount: { value: 0 },
   };
 }
 
@@ -127,16 +131,18 @@ function buildRiggedOwnerMesh(
   const minY = asset.rawMinY.toFixed(4);
   const height = Math.max(asset.rawMaxY - asset.rawMinY, 0.001).toFixed(4);
 
-  mat.customProgramCacheKey = () => 'owner-procedural-rig-v1';
+  mat.customProgramCacheKey = () => 'owner-procedural-rig-v2';
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uIdlePhase = uniforms.uIdlePhase;
     shader.uniforms.uWipePhase = uniforms.uWipePhase;
     shader.uniforms.uWipeAmp = uniforms.uWipeAmp;
     shader.uniforms.uDrinkAmount = uniforms.uDrinkAmount;
     shader.uniforms.uHeadTurn = uniforms.uHeadTurn;
+    shader.uniforms.uHeadNod = uniforms.uHeadNod;
     shader.uniforms.uShockAmount = uniforms.uShockAmount;
     shader.uniforms.uCommandAmount = uniforms.uCommandAmount;
     shader.uniforms.uCheerAmount = uniforms.uCheerAmount;
+    shader.uniforms.uTipTalkAmount = uniforms.uTipTalkAmount;
 
     shader.vertexShader =
       `
@@ -145,9 +151,11 @@ function buildRiggedOwnerMesh(
       uniform float uWipeAmp;
       uniform float uDrinkAmount;
       uniform float uHeadTurn;
+      uniform float uHeadNod;
       uniform float uShockAmount;
       uniform float uCommandAmount;
       uniform float uCheerAmount;
+      uniform float uTipTalkAmount;
 
       vec3 ownerRotX(vec3 v, float a) {
         float c = cos(a); float s = sin(a);
@@ -172,11 +180,16 @@ function buildRiggedOwnerMesh(
       float nArmMask = smoothstep(0.24, 0.38, abs(position.x)) * smoothstep(0.05, 0.20, position.y) * smoothstep(0.55, 0.36, position.y);
       if (nArmMask > 0.01) {
         float nSide = sign(position.x);
-        float nDrop = -nSide * (0.85 - uCheerAmount * 1.45 - uShockAmount * 1.15 - (nSide > 0.0 ? uCommandAmount * 1.1 : 0.0));
+        float nTipGesture = uTipTalkAmount * (nSide > 0.0
+          ? (0.78 + sin(uIdlePhase * 5.2) * 0.28)
+          : (0.42 + cos(uIdlePhase * 4.0) * 0.16));
+        float nDrop = -nSide * (0.85 - uCheerAmount * 1.45 - uShockAmount * 1.15 - nTipGesture - (nSide > 0.0 ? uCommandAmount * 1.1 + uDrinkAmount * 0.85 : 0.0));
         objectNormal = normalize(mix(objectNormal, ownerRotZ(objectNormal, nDrop), nArmMask));
       }
       if (nHeadMask > 0.01) {
-        objectNormal = normalize(mix(objectNormal, ownerRotY(objectNormal, uHeadTurn), nHeadMask));
+        vec3 nHead = ownerRotY(objectNormal, uHeadTurn);
+        nHead = ownerRotX(nHead, uHeadNod - uDrinkAmount * 0.26 - uShockAmount * 0.20);
+        objectNormal = normalize(mix(objectNormal, nHead, nHeadMask));
       }
       `
     );
@@ -190,8 +203,9 @@ function buildRiggedOwnerMesh(
       float upperMask = smoothstep(0.45, 0.92, hNorm);
       float headMask = smoothstep(0.68, 0.80, hNorm);
 
-      // Arm rig (handles both T-pose arms and expressive gestures)
+      // Arm & forearm bend rig (natural elbow articulation + expressive gestures)
       float armHoriz = smoothstep(0.24, 0.38, abs(transformed.x));
+      float elbowFlex = smoothstep(0.38, 0.62, abs(transformed.x));
       float armVert = smoothstep(0.05, 0.20, transformed.y) * smoothstep(0.55, 0.36, transformed.y);
       float armMask = armHoriz * armVert;
 
@@ -199,37 +213,53 @@ function buildRiggedOwnerMesh(
         vec3 shoulder = vec3(sideSign * 0.26, 0.26, 0.0);
         vec3 d = transformed - shoulder;
 
-        // Relaxed counter pose lowered by default; raises on cheer/shock/command/drink
-        float raiseAngle = uCheerAmount * 1.45 + uShockAmount * 1.15;
+        float tipRaise = uTipTalkAmount * (sideSign > 0.0
+          ? (0.78 + sin(uIdlePhase * 5.2) * 0.28)
+          : (0.42 + cos(uIdlePhase * 4.0) * 0.16));
+
+        float raiseAngle = uCheerAmount * 1.45 + uShockAmount * 1.15 + tipRaise;
         if (sideSign > 0.0) {
           raiseAngle += uCommandAmount * 1.1 + uDrinkAmount * 0.85;
         }
         float dropZ = -sideSign * (0.88 - raiseAngle);
         float pitchX =
-          (sin(uWipePhase) * 0.22 * uWipeAmp) +
-          (sideSign > 0.0 ? uDrinkAmount * 0.55 + uCommandAmount * 0.75 : 0.0) +
-          uCheerAmount * sin(uIdlePhase * 4.0 + sideSign) * 0.25;
+          (sin(uWipePhase) * 0.24 * uWipeAmp) +
+          (sideSign > 0.0 ? uDrinkAmount * 0.58 + uCommandAmount * 0.78 : 0.0) +
+          uTipTalkAmount * (sideSign > 0.0
+            ? (0.55 + cos(uIdlePhase * 4.6) * 0.24)
+            : (0.34 + sin(uIdlePhase * 3.8) * 0.14)) +
+          uCheerAmount * sin(uIdlePhase * 4.6 + sideSign) * 0.28;
 
+        // Subtle elbow bend forward toward viewer/bar during gestures
+        float elbowArc = (uTipTalkAmount * 0.38 + uWipeAmp * 0.28 + uCommandAmount * 0.32 + uDrinkAmount * 0.45) * elbowFlex;
         d = ownerRotZ(d, dropZ);
-        d = ownerRotX(d, pitchX);
+        d = ownerRotX(d, pitchX + elbowArc);
         transformed = mix(transformed, shoulder + d, armMask);
       }
 
-      // Wiping glass subtle upper-body sway + breathing
-      transformed.x += upperMask * sin(uWipePhase) * 0.032 * uWipeAmp;
-      transformed.y += upperMask * sin(uIdlePhase * 2.2) * 0.014;
+      // Expressive upper-body lean, twist & natural breathing
+      float torsoTwist = upperMask * (
+        sin(uWipePhase) * 0.075 * uWipeAmp +
+        uTipTalkAmount * sin(uIdlePhase * 2.6) * 0.11 +
+        uCommandAmount * sin(uIdlePhase * 4.0) * 0.08
+      );
+      transformed = ownerRotY(transformed, torsoTwist);
+      transformed.x += upperMask * (sin(uWipePhase) * 0.032 * uWipeAmp + uTipTalkAmount * sin(uIdlePhase * 2.1) * 0.025);
+      transformed.y += upperMask * (sin(uIdlePhase * 2.4) * 0.016 + abs(sin(uIdlePhase * 4.8)) * 0.012 * uTipTalkAmount);
+      transformed.z += upperMask * (uTipTalkAmount * 0.032 + uCommandAmount * 0.045 - uShockAmount * 0.035);
 
-      // Head turning toward entrance + tilt back on drink or shock
+      // Head turning + expressive nodding/tilting when talking or reacting
       if (headMask > 0.001) {
         vec3 neck = vec3(0.0, 0.36, 0.0);
         vec3 hd = transformed - neck;
-        hd = ownerRotY(hd, uHeadTurn * headMask);
-        hd = ownerRotX(hd, (-uDrinkAmount * 0.28 - uShockAmount * 0.22) * headMask);
+        hd = ownerRotZ(hd, (uTipTalkAmount * sin(uIdlePhase * 2.3) * 0.09 + uCheerAmount * sin(uIdlePhase * 5.0) * 0.06) * headMask);
+        hd = ownerRotY(hd, (uHeadTurn + uTipTalkAmount * sin(uIdlePhase * 1.9) * 0.16) * headMask);
+        hd = ownerRotX(hd, (uHeadNod - uDrinkAmount * 0.28 - uShockAmount * 0.22 + uTipTalkAmount * sin(uIdlePhase * 5.4) * 0.08) * headMask);
         transformed = neck + hd;
       }
 
       // Shock recoil stretch
-      float shockStretch = 1.0 + uShockAmount * 0.06;
+      float shockStretch = 1.0 + uShockAmount * 0.065;
       transformed.y = (${minY}) + (transformed.y - (${minY})) * shockStretch;
       `
     );
