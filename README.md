@@ -29,9 +29,10 @@ O Mecânico avisou que o Kadett está pronto. Em **O último ônibus**, atravess
 
 - Mova-se com **WASD**, **setas** ou arrastando o dedo ou o mouse. Os socos atingem tudo no anel de alcance. Fique perto dos caixotes para quebrá-los. Os mais baixos, de barra verde, cedem primeiro.
 - Os adversários ocupam espaço. Ande contra um deles para empurrá-lo. Se a turma estiver prensada contra uma barreira, procure uma brecha ou quebre as caixas.
+- Cada trecho tem um grupo limitado de adversários. Depois do aviso **Trecho livre!**, atravesse a próxima fileira de caixotes para encontrar mais gente. Voltar e cruzar a mesma fileira outra vez não renova o grupo.
 - As evoluções custam 3, 4, 5, 6, 7 e 8 moedas. Depois, o custo sobe de duas em duas. Escolha com **1**, **2**, **3**, clique ou toque. Enquanto a rua está azul, o tempo corre a **16%**. A música segue normal. Ainda dá para andar, tomar dano ou até pegar o ônibus.
 - Cada poder tem quatro níveis. Para ativar um combo, junte os dois poderes e some pelo menos quatro níveis entre eles, como II + II ou III + I. A carta com borda dourada ativa um combo. A pausa mostra o guia completo e marca os combos ativos.
-- Ao entrar no círculo, escolha um posto fixo para o Véio do Copo ou o Tio da Pedrada. Também dá para dispensar a ajuda. Sair do círculo pausa a espera e os adversários continuam chegando.
+- Ao entrar no círculo, escolha um posto fixo para o Véio do Copo ou o Tio da Pedrada. Também dá para dispensar a ajuda. Sair do círculo pausa a espera e a chegada de reforços. Quem já está na rua continua perseguindo você.
 - Use **Esc**, **P** ou o botão de pausa para interromper ou reiniciar. A combinação vale por uma tentativa. Pular, perder ou repetir a travessia preserva a preparação da onda 8. Pelo menu, a campanha salva também fica intacta.
 
 ### Qual caminho seguir?
@@ -80,7 +81,7 @@ npm run preview -- --base /operacao-boteco/
 
 ## Comparações de balanceamento
 
-Para comparar quatro combinações em 100 trajetos de sobrevivência cada, use `VITE_SIMULACAO=1 npm test -- SurvivalBalance --reporter=default`. O relatório mostra chegadas ao ponto, vitórias e médias de nível, combos e vida nas vitórias. Os trajetos variam a direção, o parceiro e o posto. O jogador fica sem se mover por 2,5 segundos reais antes de escolher cada poder. Ao avistar o ponto, o jogador simulado segue até o círculo e se movimenta dentro dele.
+Use `VITE_SIMULACAO=1 npm test -- SurvivalBalance --reporter=default` para comparar quatro estratégias de sobrevivência em 100 trajetos por cenário. A simulação compara o avanço direto e o avanço a um quarto do passo, ambos circulando no ponto. Um terceiro cenário repete o avanço direto e fica parado ao chegar. Os trajetos variam a direção, o parceiro e o posto. O jogador espera 2,5 segundos reais antes de escolher cada poder. O relatório mostra chegadas, nível na chegada, vitórias e médias de nível, combos e vida nas vitórias.
 
 A suíte usa 25 sementes por estratégia. Para ampliar para 100 e imprimir as derrotas por onda, as fugas na junção e as perdas de torres contra blindadas, use o comando abaixo em Bash.
 

@@ -72,6 +72,8 @@ export class Survival {
   private remainder = 0;
   private spawnIn = 1.6;
   private spawned = 0;
+  private blocksPassed = 0;
+  private reinforcements: number = STREET.reinforcementsPerBlock;
   private punchIn = 0;
   private biteIn = 0;
   private helperIn = 0;
@@ -94,6 +96,9 @@ export class Survival {
   get reach() { return STREET.reach + this.powers.roda * 0.4; }
   get atStop() { return distance(this.hero, STREET.stop) <= STREET.stopRadius; }
   get meters() { return Math.ceil(Math.max(0, distance(this.hero, STREET.stop) - STREET.stopRadius)); }
+  get blockClear() {
+    return !this.decided && !this.enemies.length && !this.extraCrowd && !this.reinforcements;
+  }
   get nearbyItem() {
     let nearest;
     let best = 4.1;
@@ -241,17 +246,31 @@ export class Survival {
   }
 
   private spawn(kind: Pursuer, x: number, y: number) {
-    if (!canSpawn(this, x, y)) return;
+    if (!canSpawn(this, x, y)) return false;
     const hp = Math.round(PURSUERS[kind].hp * (this.held > STREET.rushAfter ? 1.25 : 1));
     this.enemies.push({ kind, x, y, hp, maxHp: hp, slow: 0, frozen: 0, canHit: 0, flash: 0, facing: Math.PI });
+    return true;
   }
 
   private spawnWave(dt: number) {
-    this.spawnIn -= dt;
-    if (this.spawnIn > 0 && !this.extraCrowd) return;
     const h = this.hero;
-    const count = this.extraCrowd || (this.decided ? (this.held > STREET.rushAfter ? 7 : 4) : h.y > 22 ? 2 : 1);
-    if (!this.extraCrowd) this.spawnIn = this.decided ? 1.35 : 1.08;
+    // Only the first crossing of each barricade adds reinforcements.
+    while (this.blocksPassed < BARRIERS.length && h.y > BARRIERS[this.blocksPassed].y) {
+      this.blocksPassed++;
+      this.reinforcements += STREET.reinforcementsPerBlock;
+    }
+    // Fiado always brings its own collectors. At the stop, only time defended
+    // advances the wave clock. Existing pursuers follow the player outside.
+    const fiado = this.extraCrowd > 0;
+    let count = this.extraCrowd;
+    if (!fiado) {
+      if (this.decided ? !this.atStop : !this.reinforcements) return;
+      this.spawnIn -= dt;
+      if (this.spawnIn > 0) return;
+      count = this.decided ? (this.held > STREET.rushAfter ? 7 : 4)
+        : Math.min(this.reinforcements, h.y > 22 ? 2 : 1);
+      this.spawnIn = this.decided ? 1.35 : 1.08;
+    }
     for (let i = 0; i < count && this.enemies.length < STREET.maxEnemies; i++) {
       const n = this.spawned++;
       const angle = n * 2.4;
@@ -260,9 +279,9 @@ export class Survival {
       if (Math.hypot(x - h.x, y - h.y) < 4) y = h.y > 6 ? h.y - 6 : h.y + 6;
       const box = this.boxes.find(b => Math.abs(b.y - y) < 1 && Math.abs(b.x - x) < 1.41);
       if (box) y = box.y + (box.y >= h.y ? 1 : -1);
-      const before = this.enemies.length;
-      this.spawn(LAYOUT[n % LAYOUT.length], x, y);
-      if (this.extraCrowd && this.enemies.length > before) this.extraCrowd--;
+      if (!this.spawn(LAYOUT[n % LAYOUT.length], x, y)) continue;
+      if (fiado) this.extraCrowd--;
+      else if (!this.decided) this.reinforcements--;
     }
   }
 

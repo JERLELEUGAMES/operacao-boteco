@@ -75,7 +75,7 @@ function StreetHud({ game, onPause }: { game: Survival; onPause: () => void }) {
       <div className="street-destination">
         <Bus/>
         {game.atStop ? (rush ? 'Última leva!' : 'Segure o ponto') : game.decided ? 'Volte ao círculo' :
-          game.hero.y >= STREET.stop.y - 5 ? 'Entre no círculo' : 'Ponto de ônibus'}
+          game.hero.y >= STREET.stop.y - 5 ? 'Entre no círculo' : game.blockClear ? 'Trecho livre!' : 'Ponto de ônibus'}
         {!game.atStop && <span style={{ transform: 'rotate(' + toStop + 'rad)' }}>↑</span>}
         <b>{game.decided ? wait + ' s' : game.meters + ' m'}</b>
         {game.decided && <progress aria-label="Espera" value={game.held} max={STREET.wait}/>}
@@ -306,7 +306,7 @@ export function SurvivalStage({ renderer, sound, campaign, muted, onMute, onExit
             <div className="street-posts" role="group" aria-label="Posição fixa">
               {POSTS.map((p, i) => <button key={i} aria-pressed={post === i} onClick={() => setPost(i)}>{p.label}</button>)}
             </div>
-            <p>Fique no círculo por {STREET.wait} s. Sair pausa a contagem. Você recupera até 20 de vida na chegada.</p>
+            <p>Fique no círculo por {STREET.wait} s. Sair pausa a contagem e os reforços. Você recupera até 20 de vida na chegada.</p>
             <button className="street-go" onClick={() => { game.deploy(ally, post); refresh(); }}>Posicionar e defender</button>
             <button className="street-link" onClick={() => { game.deploy(null, post); refresh(); }}>Dispensar ajuda</button>
           </>}
@@ -318,6 +318,7 @@ export function SurvivalStage({ renderer, sound, campaign, muted, onMute, onExit
             <button className="street-link" onClick={retry}>Reiniciar fase</button>
             <details className="street-guide">
               <summary>Combinações e itens da rua</summary>
+              <p>Cada trecho tem uma turma. Depois de limpar a rua, passe pelos caixotes para encontrar a próxima.</p>
               <p>Some quatro níveis entre os dois poderes para ativar o combo. Vale II + II ou III + I.</p>
               {COMBO_IDS.map(id => <p key={id}><strong>{game.combos.includes(id) && '✓ '}{COMBOS[id].name}</strong>
                 <br/>{COMBOS[id].pair.map(p => POWERS[p].name).join(' + ')}<br/>{COMBOS[id].effect}</p>)}
