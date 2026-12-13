@@ -979,13 +979,14 @@ export class GameEngine {
       ws.waveState = 'complete';
       this.trincaEarned = this.turnIndex === 0 && this.helpersPlacedCount <= TRINCA.maxPlacements;
       this.trincaUnlocked ||= this.trincaEarned;
+      const unlockedHelper = this.turnIndex === this.completedTurns ? turn.unlocks : undefined;
       this.completedTurns = Math.max(this.completedTurns, this.turnIndex + 1);
       this.ownerAlertText = 'OBRIGADO, BEBUNS!!';
       this.ownerAlertTimer = VICTORY_ANIM_DURATION;
       this.phase = 'victory_anim';
       this.victoryAnimTimer = VICTORY_ANIM_DURATION;
       this.emit({ type: 'wave_clear', waveNumber: clearedWave });
-      this.emit({ type: 'victory' });
+      this.emit({ type: 'victory', unlockedHelper });
       return;
     }
 

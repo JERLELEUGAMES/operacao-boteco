@@ -30,7 +30,8 @@ export interface HelperConfig {
   levels: [HelperLevelStats, HelperLevelStats, HelperLevelStats];
 }
 
-export const STARTER_HELPERS: readonly HelperType[] = ['garrafa', 'cadeira'];
+export const STARTER_HELPERS = ['garrafa', 'cadeira'] as const;
+export type UnlockableHelper = Exclude<HelperType, (typeof STARTER_HELPERS)[number]>;
 
 export const HELPER_ORDER: readonly HelperType[] = [
   ...STARTER_HELPERS,

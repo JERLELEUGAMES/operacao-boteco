@@ -479,7 +479,7 @@ function buildHead(
       0xd1d5db
     );
     fringe.rotation.x = Math.PI / 2;
-    fringe.rotation.z = Math.PI * 0.4;
+    fringe.rotation.z = Math.PI * 0.9;
     fringe.position.y = 0.02;
     head.add(fringe);
   } else if (hatType === 'none') {
@@ -749,7 +749,7 @@ export function createHelperModel(type: HelperType): CharacterRig {
       0x94a3b8
     );
     rock.position.set(0, -0.34, 0.12);
-    rig.rightArm.add(rock);
+    rig.prop.add(rock);
     rig.rightArm.rotation.x = -0.85;
   } else if (type === 'trabuco') {
     // Exaggerated cartoon wooden blunderbuss with flared brass bell (no realism/gore)
@@ -771,7 +771,7 @@ export function createHelperModel(type: HelperType): CharacterRig {
     barrel.position.set(0, 0.03, 0.35);
     gun.add(stock, barrel);
     gun.position.set(-0.08, -0.25, 0.18);
-    rig.rightArm.add(gun);
+    rig.prop.add(gun);
     rig.rightArm.rotation.x = -0.9;
     rig.leftArm.rotation.x = -0.75;
   } else if (type === 'latinha') {
@@ -785,7 +785,7 @@ export function createHelperModel(type: HelperType): CharacterRig {
         0xef4444
       );
       can.position.set(0, -0.3, 0.1);
-      arm.add(can);
+      (arm === rig.rightArm ? rig.prop : arm).add(can);
       arm.rotation.x = -0.75;
     }
   } else if (type === 'cadeira') {
@@ -841,11 +841,13 @@ export function createHelperModel(type: HelperType): CharacterRig {
     );
     foam.scale.set(1, 0.65, 1);
     foam.position.set(0, -0.12, 0.16);
-    rig.rightArm.add(mug, foam);
+    rig.prop.add(mug, foam);
     rig.rightArm.rotation.x = -0.8;
   }
 
-  partHost.add(rig.prop);
+  // Keep the held item independently animatable for the unlock scenes.
+  if (type === 'cadeira' || type === 'garrafa') partHost.add(rig.prop);
+  else rig.rightArm.add(rig.prop);
 
   if (glbHost && placeholderGroup && garrafaUniforms) {
     attachGarrafaGlbToRig(glbHost, placeholderGroup, garrafaUniforms, (mesh) => {

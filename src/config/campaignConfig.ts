@@ -1,5 +1,5 @@
 import { INITIAL_GORJETAS } from './gameConfig';
-import { HELPER_ORDER, STARTER_HELPERS, type HelperType } from './helpersConfig';
+import { HELPER_ORDER, STARTER_HELPERS, type HelperType, type UnlockableHelper } from './helpersConfig';
 import { WAVES_PER_TURN } from './wavesConfig';
 
 export const TRINCA = { title: 'Trinca do Boteco', maxPlacements: 3 } as const;
@@ -10,7 +10,7 @@ interface CampaignTurn {
   budget: number;
   waveIncome: readonly [number, number, number, number];
   reward: string;
-  unlocks?: HelperType;
+  unlocks?: UnlockableHelper;
 }
 
 export const CAMPAIGN: readonly CampaignTurn[] = [

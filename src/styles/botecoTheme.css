@@ -927,6 +927,67 @@
   color: #fde047;
 }
 
+.cutscene-unlock {
+  background: radial-gradient(ellipse, transparent 42%, rgba(24, 9, 2, .48));
+}
+
+.cutscene-unlock .cutscene-callout {
+  top: 50%;
+  left: 27%;
+  width: min(42%, 430px);
+  padding: clamp(14px, 3.5vh, 30px) clamp(14px, 2.3vw, 32px);
+  background-image: var(--screw-bg), var(--wood-sheen), var(--ui-wood-dark);
+  background-size: 100% 100%, 100% 100%, cover;
+  box-shadow: inset 0 0 0 3px #57230b, 0 7px 0 #391703, 0 16px 38px #140801bd;
+  animation: unlock-sign .38s cubic-bezier(.2,.85,.4,1.28);
+}
+
+.cutscene-unlock .cutscene-title-kicker {
+  font-size: clamp(.64rem, 1.3vw, .83rem);
+  text-shadow: 0 2px 2px #210d04;
+}
+
+.cutscene-unlock .cutscene-callout-title {
+  margin: .25em 0;
+  line-height: 1.1;
+  font-size: clamp(1.5rem, 3.45vw, 2.55rem);
+  text-wrap: balance;
+}
+
+.cutscene-unlock .cutscene-callout-sub {
+  border-top: 1px solid #e0912c;
+  padding-top: .55em;
+  font-size: clamp(.9rem, 1.65vw, 1.14rem);
+  line-height: 1.3;
+  text-shadow: 0 2px 2px #210d04;
+  text-wrap: balance;
+}
+
+@keyframes unlock-sign {
+  from { opacity: 0; scale: .75; rotate: -6deg; }
+}
+
+@media (aspect-ratio < 6/5) {
+  .cutscene-unlock .cutscene-callout {
+    top: auto;
+    bottom: 6%;
+    left: 50%;
+    width: min(89%, 400px);
+    transform: translateX(-50%);
+    padding: 15px 18px;
+  }
+}
+
+@media (max-height: 450px) {
+  .cutscene-unlock .cutscene-skip-btn { top: 6px; right: 8px; }
+  .cutscene-unlock .cutscene-subtitle-wrap { bottom: 8px; }
+  .cutscene-unlock .cutscene-callout { padding: 12px 14px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cutscene-unlock .cutscene-callout { animation: none; }
+}
+
 /* ================= BOTÕES VERDE & VERMELHO + BANNER PREP + ANIMAÇÕES ================= */
 .game-shell .btn-wood-green,
 .game-shell .btn-upgrade-green,

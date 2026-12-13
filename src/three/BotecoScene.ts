@@ -4,6 +4,7 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import type { AudioSettings } from '../audio/SoundManager';
 import { COOLER_BARRICADE_X, COOLER_CRATE_HP, COOLER_ICE_X } from '../config/coolerConfig';
 import {
   logicalToWorldX,
@@ -34,7 +35,7 @@ import { EffectsManager } from './EffectsManager';
 import { preloadCadeiraModel } from './CadeiraModel';
 import { preloadEsposaModel } from './EsposaModel';
 import { preloadGarrafaModel } from './GarrafaModel';
-import { IntroCutsceneDirector, type CutsceneUiState } from './IntroCutscene';
+import { CutsceneDirector, type CutsceneKind, type CutsceneUiState } from './CutsceneDirector';
 import { buildLaneMarkers } from './LaneMarkers';
 import { preloadMecanicoModel } from './MecanicoModel';
 import { preloadOwnerModel } from './OwnerModel';
@@ -60,7 +61,7 @@ export class BotecoScene {
   private camera: THREE.PerspectiveCamera;
   private mapHandles: BotecoMapHandles;
   private effects = new EffectsManager();
-  private cutscene = new IntroCutsceneDirector();
+  private cutscene = new CutsceneDirector();
   private weatherSystem = new WeatherSystem();
   private coolerProps = buildCoolerProps();
   private laneMarkers = buildLaneMarkers();
@@ -560,26 +561,33 @@ export class BotecoScene {
     return node?.userData.entityId ?? null;
   }
 
-  public startIntroCutscene(muted: boolean, volume: number, onComplete: () => void): void {
+  public startCutscene(kind: CutsceneKind, audio: AudioSettings, onComplete: () => void): CutsceneUiState {
     this.resetCameraView();
-    const gameplayPos = this.camera.position.clone();
-    const gameplayLook = this.orbitTarget.clone();
-    this.cutscene.start(gameplayPos, gameplayLook, muted, volume, () => {
+    const exposure = this.renderer.toneMappingExposure;
+    if (kind !== 'intro') {
+      this.effects.clear();
+      this.mapHandles.friendRig.root.visible = false;
+      this.renderer.toneMappingExposure = 0.72;
+    }
+    this.cutscene.start(kind, this.camera.position, this.orbitTarget, audio, () => {
       this.mapHandles.ownerRig.root.visible = true;
-      this.resetCameraView();
+      this.mapHandles.friendRig.root.visible = true;
+      this.renderer.toneMappingExposure = exposure;
+      this.applyCameraSpherical();
       onComplete();
     });
+    return this.cutscene.getUiState();
   }
 
-  public skipIntroCutscene(): void {
+  public skipCutscene(): void {
     this.cutscene.skip();
   }
 
-  public setCutsceneAudio(muted: boolean, volume: number): void {
-    this.cutscene.setAudioSettings(muted, volume);
+  public setCutsceneAudio(settings: AudioSettings): void {
+    this.cutscene.setAudioSettings(settings);
   }
 
-  public isIntroCutsceneActive(): boolean {
+  public isCutsceneActive(): boolean {
     return this.cutscene.active;
   }
 
@@ -607,15 +615,16 @@ export class BotecoScene {
     };
   }
 
-  public update(dt: number): void {
+  public update(frameTime: number): void {
+    const dt = Math.min(frameTime, 0.05);
     this.elapsed += dt;
     const phase = this.engine.phase;
 
-    // 360-degree Smooth Camera Orbit + Main Menu Showcase (or Intro Cutscene)
+    // 360-degree Smooth Camera Orbit + Main Menu Showcase (or Cutscene)
     if (this.cutscene.active) {
       this.menuShowcaseGroup.visible = false;
       this.mapHandles.ownerRig.root.visible = false;
-      this.cutscene.update(dt, this.camera);
+      this.cutscene.update(frameTime, this.camera);
     } else {
       this.mapHandles.ownerRig.root.visible = true;
       if (phase === 'menu') {
@@ -882,6 +891,7 @@ export class BotecoScene {
         this.scene.add(rig.root);
         this.helperRigs.set(helper.id, rig);
       }
+      rig.root.visible = !this.cutscene.active;
       rig.root.position.set(logicalToWorldX(helper.x), 0.04, rowToWorldZ(helper.row));
       updateHelperAnimation(rig, helper, this.elapsed, dt, this.camera.quaternion);
     }

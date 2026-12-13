@@ -4,12 +4,12 @@ import { CAMPAIGN_KEY, ORDERS_KEY, createRunId, readCampaign, readOrders, readPr
 import type { OrderId } from './game/Orders';
 import { OrderModal } from './ui/OrderModal';
 import { CAMPAIGN } from './config/campaignConfig';
-import type { HelperSpecialization, HelperType } from './config/helpersConfig';
+import type { HelperSpecialization, HelperType, UnlockableHelper } from './config/helpersConfig';
 import { GameEngine } from './game/GameEngine';
 import type { SidewalkKind } from './game/Sidewalk';
 import type { HudSnapshot } from './game/types';
 import { BotecoScene } from './three/BotecoScene';
-import type { CutsceneUiState } from './three/IntroCutscene';
+import type { CutsceneUiState } from './three/CutsceneDirector';
 import { BossOverlay } from './ui/BossOverlay';
 import { CampaignModal } from './ui/CampaignModal';
 import { CoolerPanel } from './ui/CoolerPanel';
@@ -68,6 +68,7 @@ export const App: React.FC = () => {
   const [showSidewalk, setShowSidewalk] = useState(false);
   const [jukeboxOrigin, setJukeboxOrigin] = useState<'playing' | 'paused' | null>(null);
   const [webglError, setWebglError] = useState<string | null>(null);
+  const pendingUnlock = useRef<UnlockableHelper | undefined>(undefined);
   const [cutsceneUi, setCutsceneUi] = useState<CutsceneUiState | null>(null);
   const [preferences] = useState(() => readPreferences(soundRef.current!.getSettings()));
   const [tutorialEnabled, setTutorialEnabled] = useState(preferences.tutorialEnabled);
@@ -93,6 +94,7 @@ export const App: React.FC = () => {
       sceneRef.current?.handleGameEvent(event);
 
       if (event.type === 'wave_start') setShowCooler(false);
+      if (event.type === 'victory') pendingUnlock.current = event.unlockedHelper;
 
       if (event.type === 'checkpoint_changed' || event.type === 'victory' || event.type === 'defeat') {
         const checkpoint = engine.getCheckpoint();
@@ -175,7 +177,20 @@ export const App: React.FC = () => {
       lastTime = now;
 
       engine.update(dt);
-      if (!engine.taskSystem.activeTask?.isOpen) botecoScene.update(Math.min(dt, 0.05));
+      // Keep the victory celebration first. The reward is already saved, even on skip.
+      if (engine.phase === 'victory' && pendingUnlock.current) {
+        const partner = pendingUnlock.current;
+        pendingUnlock.current = undefined;
+        const sound = soundRef.current!;
+        sound.setGamePaused(true);
+        const audio = sound.getSettings();
+        if (sound.getJukeboxState().paused) audio.musicVolume = 0;
+        setCutsceneUi(botecoScene.startCutscene(partner, audio, () => {
+          setCutsceneUi(null);
+          setHud(engine.getSnapshot());
+        }));
+      }
+      if (!engine.taskSystem.activeTask?.isOpen) botecoScene.update(dt);
 
       uiSyncAccum += dt;
       if (uiSyncAccum >= 0.06) {
@@ -184,7 +199,7 @@ export const App: React.FC = () => {
         setHud(snap);
         setAutoOrbit(botecoScene.isAutoOrbiting());
         setCutsceneUi(
-          botecoScene.isIntroCutsceneActive() ? botecoScene.getCutsceneUiState() : null
+          botecoScene.isCutsceneActive() ? botecoScene.getCutsceneUiState() : null
         );
 
         if (snap.selectedHelperData) {
@@ -229,13 +244,13 @@ export const App: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    soundRef.current?.setGamePaused(hud.phase === 'paused' && !jukeboxOrigin);
-  }, [hud.phase, jukeboxOrigin]);
+    soundRef.current?.setGamePaused(Boolean(cutsceneUi?.active) || (hud.phase === 'paused' && !jukeboxOrigin));
+  }, [hud.phase, jukeboxOrigin, cutsceneUi?.active]);
 
   // Keyboard shortcuts (1-6 cards, Esc deselect/pause, P pause)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (sceneRef.current?.isIntroCutsceneActive()) return;
+      if (sceneRef.current?.isCutsceneActive()) return;
       const engine = engineRef.current!;
       if (showCooler || showSidewalk || showSettings || jukeboxOrigin || engine.taskSystem.activeTask?.isOpen || e.repeat
         || (e.target instanceof HTMLElement && /INPUT|SELECT|TEXTAREA/.test(e.target.tagName))) return;
@@ -320,18 +335,12 @@ export const App: React.FC = () => {
       soundRef.current?.stopMusic();
       const engine = engineRef.current!;
       engine.setPaused(true);
-      const audio = soundRef.current?.getSettings();
-      sceneRef.current.startIntroCutscene(
-        audio?.muted ?? false,
-        audio?.masterVolume ?? 0.8,
-        () => {
-          engineRef.current!.setPaused(false);
-          soundRef.current?.startMusic();
-          setCutsceneUi(null);
-          syncHudNow();
-        }
-      );
-      setCutsceneUi(sceneRef.current.getCutsceneUiState());
+      setCutsceneUi(sceneRef.current.startCutscene('intro', soundRef.current!.getSettings(), () => {
+        engine.setPaused(false);
+        soundRef.current?.startMusic();
+        setCutsceneUi(null);
+        syncHudNow();
+      }));
     } else {
       soundRef.current?.startMusic();
       setCutsceneUi(null);
@@ -383,7 +392,7 @@ export const App: React.FC = () => {
   const handleBackToMenu = () => {
     soundRef.current?.playClick();
     soundRef.current?.playMenuMusic();
-    sceneRef.current?.skipIntroCutscene();
+    sceneRef.current?.skipCutscene();
     setCutsceneUi(null);
     sceneRef.current?.clearTransientEffects();
     engineRef.current!.returnToMenu();
@@ -438,7 +447,7 @@ export const App: React.FC = () => {
     soundRef.current!.updateSettings(partial);
     const updated = soundRef.current!.getSettings();
     setAudioSettings(updated);
-    sceneRef.current?.setCutsceneAudio(updated.muted, updated.masterVolume);
+    sceneRef.current?.setCutsceneAudio(updated);
   };
 
   const handleToggleMute = () => {
@@ -446,7 +455,7 @@ export const App: React.FC = () => {
     soundRef.current!.toggleMute();
     const updated = soundRef.current!.getSettings();
     setAudioSettings(updated);
-    sceneRef.current?.setCutsceneAudio(updated.muted, updated.masterVolume);
+    sceneRef.current?.setCutsceneAudio(updated);
   };
 
   const handleOpenJukebox = () => {
@@ -474,7 +483,7 @@ export const App: React.FC = () => {
 
   return (
     <div
-      className={inMatch ? "game-shell in-match" : "game-shell"}
+      className={inMatch && !cutsceneUi?.active ? "game-shell in-match" : "game-shell"}
       style={{
         ['--ui-wood' as string]: `url(${import.meta.env.BASE_URL}ui/wood-plank.webp)`,
         ['--ui-wood-dark' as string]: `url(${import.meta.env.BASE_URL}ui/wood-dark.webp)`,
@@ -529,7 +538,7 @@ export const App: React.FC = () => {
           state={cutsceneUi}
           onSkip={() => {
             soundRef.current?.playClick();
-            sceneRef.current?.skipIntroCutscene();
+            sceneRef.current?.skipCutscene();
           }}
         />
       )}
