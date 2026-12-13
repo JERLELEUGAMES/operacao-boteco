@@ -70,7 +70,7 @@ export function SidewalkPanel({ setup, prep, onApply, onClose }: SidewalkPanelPr
   const instructions = {
     sinuca: 'Uma tacada por onda. A bola bate no banco e aciona uma barricada no corredor escolhido.',
     portas: 'A caravana passa pela porta aberta. Ao abrir uma porta, a outra se fecha.',
-    mosaico: 'A canaleta desvia as poças que caem na quinta casa do corredor 3, contando do balcão. Coloque o Copo antes dessa casa, no corredor 2, 3 ou 4.',
+    mosaico: 'A canaleta desvia as poças que caem na quinta casa do corredor 3, contando do balcão. Inclua esse azulejo no quadrado de mira do Copo.',
   };
   const applyLabel = {
     sinuca: prep ? 'Guardar mira' : 'Dar tacada',

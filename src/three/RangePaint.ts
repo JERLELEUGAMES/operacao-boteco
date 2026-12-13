@@ -3,7 +3,7 @@ import { colToLogicalX, GRID_COLS, GRID_ROWS, logicalToWorldX, rowToWorldZ, TILE
 import { getRangeTiles, type AimSource } from '../game/HelperRange';
 import type { JunctionMode } from '../game/Junction';
 
-// One reusable decal and one draw call, even when three corridors are in range.
+// One reusable decal and one draw call for the whole area.
 export function createRangePaint() {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 128;

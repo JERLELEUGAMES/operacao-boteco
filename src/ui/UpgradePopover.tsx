@@ -57,7 +57,9 @@ export const UpgradePopover: React.FC<UpgradePopoverProps> = ({
   const options = nextLevel === 3 ? getHelperSpecializations(helper.type) : null;
   const refund = Math.max(15, Math.round((helper.totalInvested * SELL_REFUND_RATIO) / 5) * 5);
   const stats = [
-    { label: 'Alcance', current: current.range, next: next?.range, unit: ' ladrilhos' },
+    helper.type === 'copo'
+      ? { label: 'Raio em casas', current: current.range, next: next?.range, unit: '' }
+      : { label: 'Alcance', current: current.range, next: next?.range, unit: ' ladrilhos' },
     { label: 'Dano por acerto', current: current.damage, next: next?.damage, unit: '' },
     { label: 'Intervalo', current: current.attackInterval, next: next?.attackInterval, unit: ' s' },
     { label: 'Vida máxima', current: current.maxHp, next: next?.maxHp, unit: ' PV' },
@@ -76,6 +78,12 @@ export const UpgradePopover: React.FC<UpgradePopoverProps> = ({
       }}
       role="dialog"
       aria-label={`Gerenciar ${cfg.name}`}
+      onKeyDown={event => {
+        if (event.key === 'Escape') {
+          event.stopPropagation();
+          onClose();
+        }
+      }}
     >
       <div className="upgrade-header">
         <div className="upgrade-portrait-frame">

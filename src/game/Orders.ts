@@ -19,11 +19,11 @@ export const ORDERS: Record<OrderId, Order> = {
   copo: {
     title: 'A última Garrafa',
     goal: 'A Garrafa só tem 25 PV. Coloque o Copo e termine a corrida com os dois de pé.',
-    hint: 'A poça precisa aparecer cedo, mas o Copo também precisa de proteção.',
+    hint: 'Coloque o Copo à frente da Garrafa, perto o suficiente para ela protegê-lo.',
     wave: 6,
     anchors: [{ type: 'garrafa', col: 2, hp: 25 }],
     enemies: ['amante', 'vizinha', 'vizinha', 'amante'],
-    interval: 2.6,
+    interval: 4.4,
   },
   pedrada: {
     title: 'Bolsa de ferro',
@@ -50,7 +50,7 @@ export const ORDERS: Record<OrderId, Order> = {
     wave: 21,
     anchors: [{ type: 'copo', col: 4 }],
     enemies: ['filho', 'filho', 'amante', 'amante'],
-    interval: 0.8,
+    interval: 2.3,
   },
 };
 

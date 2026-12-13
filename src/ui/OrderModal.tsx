@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
 import { ENEMIES_CONFIG } from '../config/enemiesConfig';
-import { GRID_COLS } from '../config/gameConfig';
+import { colToLogicalX, GRID_COLS } from '../config/gameConfig';
 import { HELPERS_CONFIG } from '../config/helpersConfig';
+import { inHelperRange } from '../game/HelperRange';
 import { ORDERS, ORDER_IDS, OrderAttempt, type OrderId } from '../game/Orders';
 import { EnemyPortrait, HelperPortrait } from './CharacterIcons';
 import './orders.css';
@@ -103,7 +104,9 @@ export function OrderModal({ id, earned, onEarn, onClose }: Props) {
             const anchor = order.anchors.find(h => h.col === c);
             const tower = game?.getHelperAt(2, c);
             const type = anchor?.type ?? (col === c ? id : null);
-            const range = col !== null && c >= col && c - col <= card.levels[0].range;
+            const range = col !== null && inHelperRange(
+              { type: id, row: 2, x: colToLogicalX(col), level: 1 }, card.levels[0].range, 2, colToLogicalX(c), null,
+            );
             const hp = game ? tower?.hp ?? 0 : anchor?.hp ?? (type && HELPERS_CONFIG[type].levels[0].maxHp);
             return (
               <button type="button" key={c} disabled={running || !!anchor} aria-pressed={col === c}

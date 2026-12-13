@@ -186,7 +186,7 @@ describe('Mosaico da calçada', () => {
     game.completedTurns = 1;
     game.startNewGame(1, false, 'mosaico');
     game.playSidewalk(3);
-    const copo = game.placeHelper(source, 1, 'copo')!;
+    const copo = game.placeHelper(source, 3, 'copo')!;
     game.startWave();
     copo.attackCooldown = 0;
     game.spawnEnemy('esposa', target).x = 4.75;
@@ -207,7 +207,7 @@ describe('Mosaico da calçada', () => {
     game.startNewGame(1, false, 'mosaico');
     expect(game.playSidewalk(0)).toBe(false);
     expect(game.playSidewalk(channel)).toBe(true);
-    expect(game.placeHelper(2, 1, 'copo')).toBeTruthy();
+    expect(game.placeHelper(2, 4, 'copo')).toBeTruthy();
     expect(game.restoreCheckpoint(game.getCheckpoint())).toBe(true);
     expect(game.startWave()).toBe(true);
     expect(game.playSidewalk(2)).toBe(false);

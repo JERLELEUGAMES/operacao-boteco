@@ -2,7 +2,7 @@ import { POWERS } from '../config/supportConfig';
 import { dogGuards, hitDog, updateSupport, type SupportState } from './SupportSystem';
 import type { BossReinforcement } from '../config/wavesConfig';
 import { ENEMIES_CONFIG, NEIGHBOR_ABILITIES } from '../config/enemiesConfig';
-import { inHelperRange } from './HelperRange';
+import { inHelperRange, inTrabucoFan } from './HelperRange';
 import { crossJunction, hasLineOfSight, limitKnockbackX, type JunctionMode } from './Junction';
 import {
   COOLER_BARRICADE_X,
@@ -139,7 +139,7 @@ export class CombatSystem {
           this.pushEnemy(target, helper, ctx);
         }
       } else if (helper.type === 'copo') {
-        const targetX = Math.min(ENEMY_SPAWN_X - 0.5, Math.max(helper.x + 0.5, target.x - 0.25));
+        const targetX = Math.min(ENEMY_SPAWN_X - 0.5, Math.max(BOTECO_LINE_X + 0.25, target.x - 0.25));
         const puddleRow = ctx.mosaicExit !== null && target.row === MOSAIC_ROW
           && Math.floor(targetX) === Math.floor(MOSAIC_X) ? ctx.mosaicExit : target.row;
         // Cap at 2 puddles per destination lane.
@@ -177,13 +177,13 @@ export class CombatSystem {
   }
 
   private findTarget(helper: HelperEntity, range: number, ctx: CombatContext): EnemyEntity | null {
+    const preferOwnLane = helper.type === 'copo' || (helper.type === 'trabuco' && !helper.specialization);
     let closest: EnemyEntity | null = null;
     let sideTarget: EnemyEntity | null = null;
     let best = Infinity;
     for (const enemy of ctx.enemies) {
       if (enemy.state === 'dying' || !inHelperRange(helper, range, enemy.row, enemy.x, ctx.junction)) continue;
-      // The Copo helps a neighbor only when its own lane is clear.
-      if (helper.type === 'copo' && enemy.row !== helper.row) {
+      if (preferOwnLane && enemy.row !== helper.row) {
         if (!sideTarget || enemy.x < sideTarget.x) sideTarget = enemy;
         continue;
       }
@@ -312,6 +312,8 @@ export class CombatSystem {
       if (enemy.state === 'dying' || enemy.row !== projectile.row) continue;
       if (projectile.hitEnemyIds?.has(enemy.id)) continue;
       if (enemy.x < collisionStart || enemy.x > collisionEnd) continue;
+      if (projectile.kind === 'pellet' && projectile.sourceRow !== undefined && projectile.sourceX !== undefined
+        && !inTrabucoFan(projectile.sourceX, projectile.sourceRow, enemy.x, enemy.row, projectile.specialization)) continue;
       if (!hasLineOfSight(ctx.junction, projectile.row, projectile.sourceX ?? projectile.x, enemy.x)) continue;
       if (!closest || enemy.x < closest.x) closest = enemy;
     }

@@ -42,6 +42,7 @@ export const HELPER_ORDER: readonly HelperType[] = [
 ];
 
 export const LATINHA_TARGETS_PER_CAN = 3;
+export const TRABUCO_FAN_STEP = 3;
 
 export const HELPERS_CONFIG: Record<HelperType, HelperConfig> = {
   garrafa: {
@@ -79,7 +80,7 @@ export const HELPERS_CONFIG: Record<HelperType, HelperConfig> = {
     name: 'Bêbado do Trabuco',
     shortName: 'Trabuco',
     role: 'Rajada Cartunesca',
-    description: 'Dispara projéteis cartunescos em alta velocidade e longo alcance.',
+    description: `Mira em triângulo. A cada ${TRABUCO_FAN_STEP} casas à frente, alcança mais um corredor de cada lado. Prioriza a própria fila.`,
     cost: 200,
     cardCooldown: 7.5,
     accentColor: '#f97316',
@@ -124,7 +125,7 @@ export const HELPERS_CONFIG: Record<HelperType, HelperConfig> = {
     name: 'Véio do Copo',
     shortName: 'Véio Copo',
     role: 'Controle por poças',
-    description: 'A poça desacelera quem passa. Sem alvo na própria fila, o Véio mira em quem estiver mais perto do balcão nas filas vizinhas.',
+    description: 'Joga uma poça de cada vez no quadrado ao redor dele, inclusive atrás. Prioriza a própria fila. A poça desacelera quem passa.',
     cost: 150,
     cardCooldown: 7.0,
     accentColor: '#06b6d4',
@@ -133,7 +134,7 @@ export const HELPERS_CONFIG: Record<HelperType, HelperConfig> = {
         damage: 0,
         attackInterval: 5.0,
         maxHp: 100,
-        range: 6.0,
+        range: 1,
         slowPercent: 40,
         slowDuration: 4.0,
         puddleDuration: 7.0,
@@ -142,7 +143,7 @@ export const HELPERS_CONFIG: Record<HelperType, HelperConfig> = {
         damage: 5,
         attackInterval: 4.2,
         maxHp: 130,
-        range: 6.8,
+        range: 2,
         slowPercent: 48,
         slowDuration: 4.8,
         puddleDuration: 8.5,
@@ -152,7 +153,7 @@ export const HELPERS_CONFIG: Record<HelperType, HelperConfig> = {
         damage: 10,
         attackInterval: 3.5,
         maxHp: 165,
-        range: 7.5,
+        range: 3,
         upgradeCost: 170,
       },
     ],
@@ -230,7 +231,7 @@ export const HELPER_SPECIALIZATIONS = {
   },
   tiro_lateral: {
     label: 'Tiro lateral',
-    description: 'Mira também nos corredores vizinhos. Dispara a cada 0,36 s.',
+    description: 'O triângulo se abre a cada casa. A cada 0,36 s, mira em quem estiver mais perto do balcão.',
     attackInterval: 0.36,
   },
   forte: {

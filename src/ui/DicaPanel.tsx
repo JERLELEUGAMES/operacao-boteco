@@ -60,9 +60,17 @@ function pickDynamicTip(hud: HudSnapshot, cycleIndex: number): TipContent {
   }
   if (hud.selectedCard === 'copo') {
     return {
-      before: 'O VÉIO MIRA EM ',
-      highlight: 'ATÉ TRÊS CORREDORES',
-      after: ' E JOGA UMA POÇA POR VEZ!',
+      before: 'O VÉIO MIRA NUM ',
+      highlight: 'QUADRADO DE 3 × 3',
+      after: ' QUE CRESCE A CADA NÍVEL!',
+      mood: 'point',
+    };
+  }
+  if (hud.selectedCard === 'trabuco') {
+    return {
+      before: 'LÁ DO FUNDO, O ',
+      highlight: 'TRIÂNGULO DO TRABUCO',
+      after: ' PEGA MAIS CORREDORES!',
       mood: 'point',
     };
   }

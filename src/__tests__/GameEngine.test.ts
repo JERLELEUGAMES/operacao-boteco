@@ -168,7 +168,7 @@ describe('Operação Boteco — GameEngine, 30 Waves, Bosses, Tasks & Climas', (
     // 5. Véio do Copo creates a beer puddle slowing enemies by 40%
     const copo = engine.placeHelper(4, 0, 'copo')!;
     const e4 = engine.spawnEnemy('vizinha', 4);
-    e4.x = copo.x + 3.0;
+    e4.x = copo.x + 1.0;
     const xStart = e4.x;
     stepEngine(engine, 1.5);
     expect(engine.puddles.length).toBeGreaterThan(0);
