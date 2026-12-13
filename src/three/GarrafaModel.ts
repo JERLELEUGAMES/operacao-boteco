@@ -166,7 +166,7 @@ function buildRiggedGarrafaMesh(
 
       // Separate handling: posX throwing arm vs negX beer-holding raised arm
       float nArmHoriz = smoothstep(0.26, 0.40, abs(position.x));
-      float nArmVert = smoothstep(-0.02, 0.14, position.y) * smoothstep(0.76, 0.56, position.y);
+      float nArmVert = smoothstep(-0.02, 0.14, position.y) * (1.0 - smoothstep(0.56, 0.76, position.y));
       float nArmMask = nArmHoriz * nArmVert;
 
       if (nArmMask > 0.001) {
@@ -174,12 +174,12 @@ function buildRiggedGarrafaMesh(
         float nSwingX = 0.0;
         if (nSide > 0.0) {
           // Relaxed throwing arm drops from T-pose, draws back then whips forward on attack
-          nDropZ = -0.82 + uAttackSwing * 0.48 + uCheerAmount * 0.95;
+          nDropZ = -1.08 + uAttackSwing * 0.56 + uCheerAmount * 1.15;
           nSwingX = sin(uIdlePhase * 2.4) * 0.14 + uAttackSwing * 1.42 + uCheerAmount * 0.45;
         } else {
-          // Beer-holding arm bobs in a cheerful toast and raises higher on cheer/throw balance
-          nDropZ = 0.08 + sin(uIdlePhase * 2.2) * 0.07 - uCheerAmount * 0.32;
-          nSwingX = 0.16 + sin(uIdlePhase * 2.2) * 0.10 - uAttackSwing * 0.45 + uCheerAmount * 0.35;
+          // Beer-holding arm (+Z rot drops from T-pose, elbow bends forward to +Z for natural toast pose)
+          nDropZ = 0.48 + sin(uIdlePhase * 2.2) * 0.07 - uCheerAmount * 0.36;
+          nSwingX = 0.22 + sin(uIdlePhase * 2.2) * 0.10 - uAttackSwing * 0.35 + uCheerAmount * 0.40;
         }
         vec3 nArm = garrafaRotZ(objectNormal, nDropZ);
         nArm = garrafaRotX(nArm, nSwingX);
@@ -202,7 +202,7 @@ function buildRiggedGarrafaMesh(
 
       // 1. Asymmetric Two-Arm Procedural Rig (handles held bottle on -X and free throwing arm on +X)
       float armHoriz = smoothstep(0.26, 0.40, abs(transformed.x));
-      float armVert = smoothstep(-0.02, 0.14, transformed.y) * smoothstep(0.76, 0.56, transformed.y);
+      float armVert = smoothstep(-0.02, 0.14, transformed.y) * (1.0 - smoothstep(0.56, 0.76, transformed.y));
       float armMask = armHoriz * armVert;
 
       if (armMask > 0.001) {
@@ -217,16 +217,18 @@ function buildRiggedGarrafaMesh(
           float elbowCurl = (0.45 + uAttackSwing * 0.42 + uCheerAmount * 0.25) * elbowMask;
           armPos = elbow + garrafaRotY(armPos - elbow, elbowCurl);
           vec3 dSh = armPos - shoulder;
-          float dropZ = -0.82 + uAttackSwing * 0.48 + uCheerAmount * 0.95;
+          float dropZ = -1.08 + uAttackSwing * 0.56 + uCheerAmount * 1.15;
           float swingX = sin(uIdlePhase * 2.4) * 0.14 + uAttackSwing * 1.42 + uCheerAmount * 0.45;
           dSh = garrafaRotZ(dSh, dropZ);
           dSh = garrafaRotX(dSh, swingX);
           armPos = shoulder + dSh;
         } else {
-          // -X arm holding the beer bottle: keep raised posture, bob joyfully, thrust back on throw
+          // -X arm holding the beer bottle: drop slightly from T-pose and bend elbow toward viewer (+Z)
+          float leftCurl = (-0.65 - uCheerAmount * 0.22) * elbowMask;
+          armPos = elbow + garrafaRotY(armPos - elbow, leftCurl);
           vec3 dSh = armPos - shoulder;
-          float toastZ = 0.08 + sin(uIdlePhase * 2.2) * 0.07 - uCheerAmount * 0.32;
-          float toastX = 0.16 + sin(uIdlePhase * 2.2) * 0.10 - uAttackSwing * 0.45 + uCheerAmount * 0.35;
+          float toastZ = 0.48 + sin(uIdlePhase * 2.2) * 0.07 - uCheerAmount * 0.36;
+          float toastX = 0.22 + sin(uIdlePhase * 2.2) * 0.10 - uAttackSwing * 0.35 + uCheerAmount * 0.40;
           dSh = garrafaRotZ(dSh, toastZ);
           dSh = garrafaRotX(dSh, toastX);
           armPos = shoulder + dSh;

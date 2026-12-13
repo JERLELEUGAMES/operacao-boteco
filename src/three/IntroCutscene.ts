@@ -273,6 +273,24 @@ export class IntroCutsceneDirector {
         const targetRot = t >= 24.8 ? Math.PI / 2 : -Math.PI / 2;
         b.rig.body.rotation.y += (targetRot - b.rig.body.rotation.y) * Math.min(1, dt * 6);
       }
+      if (b.rig.cadeiraUniforms && b.rig.hipPivot) {
+        const cu = b.rig.cadeiraUniforms;
+        cu.uIdlePhase.value = t + idx;
+        if (t >= 19.0 && t < 27.0) {
+          b.rig.hipPivot.position.y = Math.abs(Math.sin(t * 7 + idx)) * 0.14;
+          cu.uCheerAmount.value = 1.0;
+          cu.uAttackSwing.value = Math.max(0, Math.sin(t * 5.5)) * 0.35;
+        } else if (t >= 27.0) {
+          b.rig.hipPivot.position.y = Math.sin(t * 4 + idx) * 0.03;
+          cu.uCheerAmount.value = 0.25;
+          cu.uAttackSwing.value = 0;
+        } else {
+          b.rig.hipPivot.position.y = Math.sin(t * 2.2 + idx) * 0.02 * (1 - turnProgress);
+          cu.uCheerAmount.value = 0;
+          cu.uAttackSwing.value = 0;
+        }
+        return;
+      }
       if (b.rig.garrafaUniforms && b.rig.hipPivot) {
         const gu = b.rig.garrafaUniforms;
         gu.uIdlePhase.value = t + idx;

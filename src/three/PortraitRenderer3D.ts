@@ -1,46 +1,77 @@
 import * as THREE from 'three';
 import type { HelperType } from '../config/helpersConfig';
 import { createHelperModel } from './CharacterModels';
+import { isCadeiraModelLoaded, preloadCadeiraModel } from './CadeiraModel';
 import { isGarrafaModelLoaded, preloadGarrafaModel } from './GarrafaModel';
 
 const portraitCache = new Map<HelperType, string>();
-let renderedAll = false;
+let failedWebgl = false;
 let renderedGarrafaWithGlb = false;
+let renderedCadeiraWithGlb = false;
+let hooksRegistered = false;
 const listeners = new Set<() => void>();
 
+function notifyListeners(): void {
+  listeners.forEach((cb) => cb());
+}
+
+function ensureGlbHooks(): void {
+  if (hooksRegistered || typeof window === 'undefined') return;
+  hooksRegistered = true;
+
+  if (!isGarrafaModelLoaded()) {
+    void preloadGarrafaModel()
+      .then(() => {
+        renderedGarrafaWithGlb = false;
+        portraitCache.delete('garrafa');
+        notifyListeners();
+      })
+      .catch(() => {});
+  }
+
+  if (!isCadeiraModelLoaded()) {
+    void preloadCadeiraModel()
+      .then(() => {
+        renderedCadeiraWithGlb = false;
+        portraitCache.delete('cadeira');
+        notifyListeners();
+      })
+      .catch(() => {});
+  }
+}
+
 export function subscribeHelperPortraits(cb: () => void): () => void {
+  ensureGlbHooks();
   listeners.add(cb);
+  if (isGarrafaModelLoaded() && !renderedGarrafaWithGlb) {
+    portraitCache.delete('garrafa');
+    queueMicrotask(cb);
+  }
+  if (isCadeiraModelLoaded() && !renderedCadeiraWithGlb) {
+    portraitCache.delete('cadeira');
+    queueMicrotask(cb);
+  }
   return () => listeners.delete(cb);
 }
 
 /**
  * Renders studio-lit 3D portraits directly from the actual in-game 3D Bebum models once,
  * returning cached data URLs for the UI cards & upgrade panels. Automatically re-renders
- * the 'garrafa' portrait once cartoon-man-beer.glb finishes preloading.
+ * GLB-backed towers once their GLB asset finishes preloading.
  */
 export function getHelperPortrait3D(type: HelperType): string | null {
-  if (typeof window === 'undefined') return null;
+  if (typeof window === 'undefined' || failedWebgl) return null;
+  ensureGlbHooks();
 
   if (type === 'garrafa' && isGarrafaModelLoaded() && !renderedGarrafaWithGlb) {
-    renderedAll = false;
     portraitCache.delete('garrafa');
+  }
+  if (type === 'cadeira' && isCadeiraModelLoaded() && !renderedCadeiraWithGlb) {
+    portraitCache.delete('cadeira');
   }
 
   const existing = portraitCache.get(type);
   if (existing) return existing;
-  if (renderedAll) return null;
-
-  renderedAll = true;
-  if (!isGarrafaModelLoaded()) {
-    void preloadGarrafaModel()
-      .then(() => {
-        if (renderedGarrafaWithGlb) return;
-        renderedAll = false;
-        portraitCache.delete('garrafa');
-        listeners.forEach((cb) => cb());
-      })
-      .catch(() => {});
-  }
 
   let renderer: THREE.WebGLRenderer | null = null;
   try {
@@ -53,13 +84,13 @@ export function getHelperPortrait3D(type: HelperType): string | null {
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(29, 1, 0.1, 20);
-    camera.position.set(1.9, 1.45, 2.35);
-    camera.lookAt(0.08, 0.92, 0);
+    camera.position.set(1.75, 1.48, 2.68);
+    camera.lookAt(0.04, 1.02, 0);
 
-    const hemi = new THREE.HemisphereLight(0xfff1d6, 0x451a03, 1.3);
+    const hemi = new THREE.HemisphereLight(0xfff1d6, 0x451a03, 1.35);
     scene.add(hemi);
 
-    const key = new THREE.DirectionalLight(0xfffbeb, 2.2);
+    const key = new THREE.DirectionalLight(0xfffbeb, 2.25);
     key.position.set(3.2, 4.5, 4.0);
     scene.add(key);
 
@@ -82,6 +113,9 @@ export function getHelperPortrait3D(type: HelperType): string | null {
       if (hType === 'garrafa' && isGarrafaModelLoaded()) {
         renderedGarrafaWithGlb = true;
       }
+      if (hType === 'cadeira' && isCadeiraModelLoaded()) {
+        renderedCadeiraWithGlb = true;
+      }
       scene.remove(rig.root);
       rig.root.traverse((obj) => {
         if (obj instanceof THREE.Mesh) {
@@ -94,6 +128,7 @@ export function getHelperPortrait3D(type: HelperType): string | null {
       });
     }
   } catch {
+    failedWebgl = true;
     return null;
   } finally {
     renderer?.dispose();

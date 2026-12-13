@@ -178,7 +178,7 @@ function buildRiggedOwnerMesh(
       float nH = clamp((position.y - (${minY})) / (${height}), 0.0, 1.0);
       float nHeadMask = smoothstep(0.68, 0.80, nH);
       // Arm rig (handles all of Y=0.12..0.60 of bar_owner_character.glb without cutting off shoulders)
-      float nArmMask = smoothstep(0.22, 0.36, abs(position.x)) * smoothstep(0.06, 0.20, position.y) * smoothstep(0.66, 0.46, position.y);
+      float nArmMask = smoothstep(0.22, 0.36, abs(position.x)) * smoothstep(0.06, 0.20, position.y) * (1.0 - smoothstep(0.46, 0.66, position.y));
       if (nArmMask > 0.01) {
         float nSide = sign(position.x);
         float nShockOsc = uShockAmount * sin(uIdlePhase * 15.0 + nSide * 1.3) * 0.36;
@@ -212,7 +212,7 @@ function buildRiggedOwnerMesh(
       // Arm & elbow rig covering Y = 0.08..0.64 so whole arm animates dynamically without ever freezing
       float armHoriz = smoothstep(0.22, 0.36, abs(transformed.x));
       float elbowFlex = smoothstep(0.42, 0.72, abs(transformed.x));
-      float armVert = smoothstep(0.06, 0.20, transformed.y) * smoothstep(0.66, 0.46, transformed.y);
+      float armVert = smoothstep(0.06, 0.20, transformed.y) * (1.0 - smoothstep(0.46, 0.66, transformed.y));
       float armMask = armHoriz * armVert;
 
       if (armMask > 0.001) {

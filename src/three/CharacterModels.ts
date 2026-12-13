@@ -3,6 +3,11 @@ import { ENEMIES_CONFIG, type EnemyType, type NeighborType } from '../config/ene
 import type { HelperType } from '../config/helpersConfig';
 import type { ProjectileKind } from '../game/types';
 import {
+  attachCadeiraGlbToRig,
+  createCadeiraUniforms,
+  type CadeiraRigUniforms,
+} from './CadeiraModel';
+import {
   attachEsposaGlbToRig,
   createEsposaUniforms,
   type EsposaRigUniforms,
@@ -28,6 +33,7 @@ export interface CharacterRig {
   body: THREE.Group;
   hipPivot?: THREE.Group;
   esposaUniforms?: EsposaRigUniforms;
+  cadeiraUniforms?: CadeiraRigUniforms;
   garrafaUniforms?: GarrafaRigUniforms;
   mecanicoUniforms?: MecanicoRigUniforms;
   ownerUniforms?: OwnerRigUniforms;
@@ -597,20 +603,24 @@ export function createHelperModel(type: HelperType): CharacterRig {
   root.add(body);
 
   const useGlbGarrafa = type === 'garrafa';
-  const hipPivot = useGlbGarrafa ? new THREE.Group() : undefined;
-  const glbHost = useGlbGarrafa ? new THREE.Group() : undefined;
-  const placeholderGroup = useGlbGarrafa ? new THREE.Group() : undefined;
+  const useGlbCadeira = type === 'cadeira';
+  const useGlbHelper = useGlbGarrafa || useGlbCadeira;
+  const hipPivot = useGlbHelper ? new THREE.Group() : undefined;
+  const glbHost = useGlbHelper ? new THREE.Group() : undefined;
+  const placeholderGroup = useGlbHelper ? new THREE.Group() : undefined;
   if (hipPivot && glbHost && placeholderGroup) {
     body.add(hipPivot);
     hipPivot.add(glbHost, placeholderGroup);
   }
   const partHost = placeholderGroup ?? body;
   const garrafaUniforms = useGlbGarrafa ? createGarrafaUniforms() : undefined;
+  const cadeiraUniforms = useGlbCadeira ? createCadeiraUniforms() : undefined;
 
   const rig: CharacterRig = {
     root,
     body,
     hipPivot,
+    cadeiraUniforms,
     garrafaUniforms,
     head: new THREE.Group(),
     leftArm: new THREE.Group(),
@@ -839,6 +849,11 @@ export function createHelperModel(type: HelperType): CharacterRig {
 
   if (glbHost && placeholderGroup && garrafaUniforms) {
     attachGarrafaGlbToRig(glbHost, placeholderGroup, garrafaUniforms, (mesh) => {
+      rig.flashMeshes.push(mesh);
+    });
+  }
+  if (glbHost && placeholderGroup && cadeiraUniforms) {
+    attachCadeiraGlbToRig(glbHost, placeholderGroup, cadeiraUniforms, (mesh) => {
       rig.flashMeshes.push(mesh);
     });
   }

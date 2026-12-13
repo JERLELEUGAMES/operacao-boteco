@@ -75,6 +75,46 @@ export function updateHelperAnimation(
     }
   }
 
+  if (rig.cadeiraUniforms && rig.hipPivot) {
+    const cu = rig.cadeiraUniforms;
+    if (entity.dead) {
+      const progress = 1 - Math.max(0, entity.deathTimer) / 0.45;
+      rig.hipPivot.rotation.z = damp(rig.hipPivot.rotation.z, progress * (Math.PI / 2), 14, dt);
+      rig.hipPivot.position.y = damp(rig.hipPivot.position.y, -progress * 0.22, 14, dt);
+      applyFlashColor(rig, true);
+      return;
+    }
+
+    applyFlashColor(rig, entity.hitFlashTimer > 0, entity.stunTimer > 0);
+    cu.uIdlePhase.value = time + entity.col * 0.55;
+
+    // 3-phase heavy chair smash: quick wind-up (-0.34), explosive smash (+1.05), smooth recovery
+    let targetSwing = 0;
+    if (entity.attackAnimTimer > 0) {
+      const p = 1 - Math.min(1, Math.max(0, entity.attackAnimTimer / 0.35));
+      if (p < 0.28) {
+        targetSwing = -0.34 * Math.sin((p / 0.28) * Math.PI);
+      } else {
+        targetSwing = 1.05 * Math.sin(((p - 0.28) / 0.72) * Math.PI);
+      }
+    }
+    cu.uAttackSwing.value = damp(cu.uAttackSwing.value, targetSwing, 26, dt);
+
+    let targetSquash = entity.hitFlashTimer > 0 ? 1.0 : 0;
+    let targetHipY = 0;
+    if (entity.upgradeAnimTimer > 0) {
+      const jump = Math.sin((entity.upgradeAnimTimer / 0.65) * Math.PI);
+      targetHipY = jump * 0.42;
+      targetSquash = Math.max(targetSquash, jump * 0.65);
+    }
+    rig.hipPivot.rotation.z = damp(rig.hipPivot.rotation.z, 0, 14, dt);
+    rig.hipPivot.position.y = damp(rig.hipPivot.position.y, targetHipY, 16, dt);
+    cu.uHitSquash.value = damp(cu.uHitSquash.value, targetSquash, 18, dt);
+    cu.uStunShake.value = damp(cu.uStunShake.value, entity.stunTimer > 0 ? 1 : 0, 16, dt);
+    cu.uCheerAmount.value = damp(cu.uCheerAmount.value, 0, 14, dt);
+    return;
+  }
+
   if (rig.garrafaUniforms && rig.hipPivot) {
     const gu = rig.garrafaUniforms;
     if (entity.dead) {

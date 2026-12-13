@@ -31,6 +31,7 @@ import { buildCarameloModel } from './CarameloModel';
 import { buildCoolerProps } from './CoolerProps';
 import { buildPetiscos } from './Petiscos';
 import { EffectsManager } from './EffectsManager';
+import { preloadCadeiraModel } from './CadeiraModel';
 import { preloadEsposaModel } from './EsposaModel';
 import { preloadGarrafaModel } from './GarrafaModel';
 import { IntroCutsceneDirector, type CutsceneUiState } from './IntroCutscene';
@@ -160,6 +161,9 @@ export class BotecoScene {
       // Keep the placeholder available while the model cannot be loaded.
     });
     void preloadGarrafaModel().catch(() => {
+      // Keep the placeholder available while the model cannot be loaded.
+    });
+    void preloadCadeiraModel().catch(() => {
       // Keep the placeholder available while the model cannot be loaded.
     });
     void preloadMecanicoModel().catch(() => {
@@ -620,6 +624,9 @@ export class BotecoScene {
         this.menuWaiters.forEach((rig, idx) => {
           if (rig.garrafaUniforms) {
             rig.garrafaUniforms.uIdlePhase.value = this.elapsed + idx;
+          }
+          if (rig.cadeiraUniforms) {
+            rig.cadeiraUniforms.uIdlePhase.value = this.elapsed + idx;
           }
           rig.body.position.y = Math.sin(this.elapsed * 2.8 + idx) * 0.035;
           rig.body.rotation.z = Math.sin(this.elapsed * 1.9 + idx) * 0.045;
