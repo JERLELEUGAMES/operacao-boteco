@@ -83,9 +83,20 @@ export function getHelperPortrait3D(type: HelperType): string | null {
     renderer.toneMappingExposure = 1.2;
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(29, 1, 0.1, 20);
-    camera.position.set(1.75, 1.48, 2.68);
-    camera.lookAt(0.04, 1.02, 0);
+    const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 20);
+
+    const framingForType: Record<
+      HelperType,
+      { pos: [number, number, number]; target: [number, number, number]; rotY: number }
+    > = {
+      // Bust / face + shoulders + signature bottle/chair framing with generous headroom above caps
+      garrafa: { pos: [1.38, 1.56, 2.22], target: [0.02, 1.38, 0], rotY: -0.52 },
+      cadeira: { pos: [1.46, 1.66, 2.38], target: [-0.04, 1.44, 0], rotY: -0.52 },
+      pedrada: { pos: [1.48, 1.36, 2.26], target: [0.02, 1.02, 0], rotY: -0.58 },
+      trabuco: { pos: [1.48, 1.36, 2.26], target: [0.02, 1.02, 0], rotY: -0.58 },
+      latinha: { pos: [1.48, 1.36, 2.26], target: [0.02, 1.02, 0], rotY: -0.58 },
+      copo: { pos: [1.48, 1.36, 2.26], target: [0.02, 1.02, 0], rotY: -0.58 },
+    };
 
     const hemi = new THREE.HemisphereLight(0xfff1d6, 0x451a03, 1.35);
     scene.add(hemi);
@@ -103,8 +114,13 @@ export function getHelperPortrait3D(type: HelperType): string | null {
       : [type];
 
     for (const hType of types) {
+      const framing = framingForType[hType];
+      camera.position.set(...framing.pos);
+      camera.lookAt(...framing.target);
+      camera.updateMatrixWorld();
+
       const rig = createHelperModel(hType);
-      rig.root.rotation.y = -0.58;
+      rig.root.rotation.y = framing.rotY;
       if (rig.hpBarBg) rig.hpBarBg.visible = false;
       if (rig.hpBarFill) rig.hpBarFill.visible = false;
       scene.add(rig.root);

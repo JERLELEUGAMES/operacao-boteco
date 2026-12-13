@@ -127,7 +127,7 @@ function buildRiggedCadeiraMesh(
   const minY = asset.rawMinY.toFixed(4);
   const height = Math.max(asset.rawMaxY - asset.rawMinY, 0.001).toFixed(4);
 
-  mat.customProgramCacheKey = () => 'cadeira-procedural-rig-v2';
+  mat.customProgramCacheKey = () => 'cadeira-procedural-rig-v3';
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uIdlePhase = uniforms.uIdlePhase;
     shader.uniforms.uAttackSwing = uniforms.uAttackSwing;
@@ -168,8 +168,11 @@ function buildRiggedCadeiraMesh(
       float nArmBand = (1.0 - smoothstep(-0.38, -0.22, position.x)) * smoothstep(0.06, 0.20, position.y);
       float nChairBand = (1.0 - smoothstep(-0.50, -0.36, position.x)) * smoothstep(-0.35, -0.20, position.y);
       float nChairMask = max(nArmBand, nChairBand);
-      // Free left arm on +X drops from T-pose into brawler guard
-      float nLeftMask = smoothstep(0.42, 0.54, position.x) * smoothstep(0.14, 0.22, position.y) * (1.0 - smoothstep(0.38, 0.50, position.y));
+
+      // Free left arm on +X: past x=0.52 the entire arm/hand must have uniform weight 1.0 regardless of Y so palm/wrist never tear
+      float nLeftShoulderBand = smoothstep(0.42, 0.54, position.x) * smoothstep(0.12, 0.20, position.y) * (1.0 - smoothstep(0.38, 0.50, position.y));
+      float nLeftPureArmBand = smoothstep(0.52, 0.58, position.x) * (1.0 - smoothstep(0.38, 0.50, position.y));
+      float nLeftMask = max(nLeftShoulderBand, nLeftPureArmBand);
 
       float nWindUp = max(0.0, -uAttackSwing);
       float nStrike = max(0.0, uAttackSwing);
@@ -184,9 +187,13 @@ function buildRiggedCadeiraMesh(
         nCh = cadRotX(nCh, nSmashPitch);
         objectNormal = normalize(mix(objectNormal, nCh, nChairMask));
       } else if (nLeftMask > 0.001) {
+        float nArmDist = max(0.0, position.x - 0.42);
+        float nElbowMask = smoothstep(0.10, 0.24, nArmDist);
+        float nCurl = (0.68 + nWindUp * 0.22 - nStrike * 0.18) * nElbowMask;
         float lDrop = -1.08 + uCheerAmount * 1.25;
         float lSwing = -0.36 + sin(uIdlePhase * 2.2) * 0.08 + nStrike * 0.72 - nWindUp * 0.35 + uCheerAmount * 0.25;
-        vec3 nL = cadRotZ(objectNormal, lDrop);
+        vec3 nL = cadRotY(objectNormal, nCurl);
+        nL = cadRotZ(nL, lDrop);
         nL = cadRotX(nL, lSwing);
         objectNormal = normalize(mix(objectNormal, nL, nLeftMask));
       }
@@ -210,8 +217,10 @@ function buildRiggedCadeiraMesh(
       float cChairBand = (1.0 - smoothstep(-0.50, -0.36, transformed.x)) * smoothstep(-0.35, -0.20, transformed.y);
       float chairMask = max(cArmBand, cChairBand);
 
-      // 2. Free Left Arm brawler guard / counterbalance (+X)
-      float leftArmMask = smoothstep(0.42, 0.54, transformed.x) * smoothstep(0.14, 0.22, transformed.y) * (1.0 - smoothstep(0.38, 0.50, transformed.y));
+      // 2. Free Left Arm brawler guard / counterbalance (+X): uniform 1.0 mask across full forearm/wrist/hand (x >= 0.58)
+      float lShoulderBand = smoothstep(0.42, 0.54, transformed.x) * smoothstep(0.12, 0.20, transformed.y) * (1.0 - smoothstep(0.38, 0.50, transformed.y));
+      float lPureArmBand = smoothstep(0.52, 0.58, transformed.x) * (1.0 - smoothstep(0.38, 0.50, transformed.y));
+      float leftArmMask = max(lShoulderBand, lPureArmBand);
 
       float windUp = max(0.0, -uAttackSwing);
       float strike = max(0.0, uAttackSwing);
@@ -232,10 +241,11 @@ function buildRiggedCadeiraMesh(
 
       if (leftArmMask > 0.001) {
         vec3 leftShoulder = vec3(0.42, 0.26, -0.02);
-        vec3 leftElbow = vec3(0.68, 0.25, -0.03);
+        vec3 leftElbow = vec3(0.60, 0.25, -0.03);
         float armDist = max(0.0, transformed.x - 0.42);
-        float lElbowMask = smoothstep(0.16, 0.36, armDist);
-        float lCurl = (0.72 + windUp * 0.25 - strike * 0.20) * lElbowMask;
+        // Elbow bend finishes cleanly before the wrist (x = 0.52..0.66), so wrist & fingers rotate rigidly
+        float lElbowMask = smoothstep(0.10, 0.24, armDist);
+        float lCurl = (0.68 + windUp * 0.22 - strike * 0.18) * lElbowMask;
         vec3 lPos = leftElbow + cadRotY(transformed - leftElbow, lCurl);
 
         vec3 dl = lPos - leftShoulder;
