@@ -462,7 +462,14 @@ export const App: React.FC = () => {
     hud.phase === 'defeat';
 
   return (
-    <div className={inMatch ? "game-shell in-match" : "game-shell"}>
+    <div
+      className={inMatch ? "game-shell in-match" : "game-shell"}
+      style={{
+        ['--ui-wood' as string]: `url(${import.meta.env.BASE_URL}ui/wood-plank.webp)`,
+        ['--ui-wood-dark' as string]: `url(${import.meta.env.BASE_URL}ui/wood-dark.webp)`,
+        ['--ui-metal' as string]: `url(${import.meta.env.BASE_URL}ui/brushed-gold.webp)`,
+      }}
+    >
       <div ref={canvasHostRef} className="canvas-host" />
 
       {webglError && (

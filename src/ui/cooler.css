@@ -6,14 +6,14 @@
   padding: clamp(13px, 4vw, 22px);
   overflow-y: auto;
   color: var(--text-main);
-  background: #0f172a;
-  border: 2px solid #155e75;
+  background: #3d1806;
+  border: 2.5px solid #e0912c;
   border-radius: 16px;
-  box-shadow: 0 22px 60px #020617cc;
+  box-shadow: 0 22px 60px rgba(10, 4, 1, 0.82);
 }
 
 .cooler-panel::backdrop {
-  background: #020617bd;
+  background: rgba(12, 5, 1, 0.78);
 }
 
 .cooler-header,
@@ -56,7 +56,7 @@
   gap: var(--piece-gap);
   margin-inline: auto;
   padding: 5px 6px;
-  border-bottom: 3px solid #155e75;
+  border-bottom: 3px solid #c97b2c;
 }
 
 .cooler-column {
@@ -119,8 +119,8 @@
   min-height: 70px;
   padding: 6px 2px;
   color: var(--text-main);
-  background: #164e63;
-  border: 1px solid #0e7490;
+  background: linear-gradient(180deg, #743714, #471e08);
+  border: 1.5px solid #e0912c;
   border-radius: 8px;
   font: inherit;
   font-size: clamp(.67rem, 2.6vw, .85rem);
@@ -128,13 +128,13 @@
 }
 
 .cooler-gate:hover:not([aria-disabled='true']) {
-  background: #155e75;
+  background: linear-gradient(180deg, #8c441b, #5a270b);
 }
 
 .cooler-gate[aria-disabled='true'] {
   color: var(--text-muted);
-  background: #1e293b;
-  border-color: #334155;
+  background: #2b1104;
+  border-color: #78350f;
   cursor: default;
 }
 

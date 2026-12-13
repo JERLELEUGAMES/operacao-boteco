@@ -2,6 +2,7 @@ import React from 'react';
 import { CAMPAIGN, TRINCA } from '../config/campaignConfig';
 import { ORDERS, ORDER_IDS, type OrderId } from '../game/Orders';
 import type { HudSnapshot } from '../game/types';
+import { DefeatSkullLaurelIcon, TrophyLaurelIcon } from './UiIcons';
 
 interface EndScreenProps {
   orders: OrderId[];
@@ -27,7 +28,12 @@ export const EndScreen: React.FC<EndScreenProps> = ({
   return (
     <div className="end-backdrop" role="dialog" aria-modal="true">
       <div className={`end-card ${isVictory ? 'end-victory' : 'end-defeat'}`}>
-        <div className="end-emoji">{isVictory ? '🏆🍻🎉' : '🚪🔒👜'}</div>
+        <div className="end-emoji">
+          {isVictory ? <TrophyLaurelIcon size={72} /> : <DefeatSkullLaurelIcon size={72} />}
+        </div>
+        <div className={`end-kicker ${isVictory ? 'victory' : 'defeat'}`}>
+          {isVictory ? 'VITÓRIA!' : 'DERROTA!'}
+        </div>
         <h2 className="end-title">
           {isVictory
             ? (isFinalTurn ? 'O BOTECO ESTÁ SALVO!' : `Turno ${hud.turnIndex + 1} concluído!`)

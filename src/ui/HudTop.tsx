@@ -6,6 +6,15 @@ import type { HudSnapshot, WeatherType } from '../game/types';
 import { EnemyPortrait } from './CharacterIcons';
 import { BossHealth } from './BossOverlay';
 import { JUNCTION_WAVE, type JunctionMode } from '../game/Junction';
+import {
+  BeerMugIcon,
+  CoinIcon,
+  GearGlyph,
+  PauseGlyph,
+  RestartGlyph,
+  SkullIcon,
+  SoundGlyph,
+} from './UiIcons';
 
 interface HudTopProps {
   onJunction: (mode: JunctionMode | null) => void;
@@ -71,7 +80,7 @@ export const HudTop: React.FC<HudTopProps> = ({
       <div className="hud-brand wood-plaque-rivets">
         <div className="hud-logo-top">
           <span className="hud-logo">OPERAÇÃO</span>
-          <span className="hud-logo-beer" aria-hidden="true">🍺</span>
+          <BeerMugIcon size={18} />
         </div>
         <div className="hud-logo-main">BOTECO</div>
         <div className="hud-logo-ribbon">
@@ -82,7 +91,9 @@ export const HudTop: React.FC<HudTopProps> = ({
 
       <div className="hud-stats">
         <div className="stat-pill stat-gorjetas" title="Fichas disponíveis">
-          <span className="stat-icon">💰</span>
+          <span className="stat-icon">
+            <CoinIcon size={26} />
+          </span>
           <div>
             <div className="stat-label">FICHAS</div>
             <div className="stat-value" data-testid="gorjetas-value">
@@ -99,7 +110,7 @@ export const HudTop: React.FC<HudTopProps> = ({
                 key={i}
                 className={i < hud.lives ? 'life-heart active' : 'life-heart lost'}
               >
-                🍺
+                <BeerMugIcon size={22} dimmed={i >= hud.lives} />
               </span>
             ))}
           </div>
@@ -116,11 +127,14 @@ export const HudTop: React.FC<HudTopProps> = ({
                 : `${hud.enemiesRemainingInWave} ${hud.enemiesRemainingInWave === 1 ? 'restante' : 'restantes'}`}
             </span>
           </div>
-          <div className="wave-progress-track">
-            <div
-              className="wave-progress-fill"
-              style={{ width: `${Math.round(hud.waveProgress * 100)}%` }}
-            />
+          <div className="wave-progress-row">
+            <SkullIcon size={17} />
+            <div className="wave-progress-track">
+              <div
+                className="wave-progress-fill"
+                style={{ width: `${Math.round(hud.waveProgress * 100)}%` }}
+              />
+            </div>
           </div>
           {(hud.waveState === 'spawning' || hud.waveState === 'clearing') && (
             <span className="wave-tips">Moedas +{hud.waveTips.coins} · Petiscos +{hud.waveTips.snacks}</span>
@@ -230,7 +244,8 @@ export const HudTop: React.FC<HudTopProps> = ({
           onClick={onToggleAutoOrbit}
           title="Girar câmera 360° pelo boteco (ou arraste com botão direito / Q e E)"
         >
-          🔄 360°
+          <RestartGlyph size={14} />
+          <span>360°</span>
         </button>
         <button
           type="button"
@@ -238,14 +253,15 @@ export const HudTop: React.FC<HudTopProps> = ({
           onClick={onResetCamera}
           title="Voltar câmera para visão isométrica padrão"
         >
-          🎥 RESET
+          <span>CAM RESET</span>
         </button>
         <button
           type="button"
           className={`hud-btn ${isPaused ? 'hud-btn-accent' : ''}`}
           onClick={onTogglePause}
         >
-          {isPaused ? '▶ RETOMAR' : '⏸ PAUSAR'}
+          <PauseGlyph size={15} paused={isPaused} />
+          <span>{isPaused ? 'RETOMAR' : 'PAUSAR'}</span>
         </button>
         {onRestart && (
           <button
@@ -254,7 +270,8 @@ export const HudTop: React.FC<HudTopProps> = ({
             onClick={onRestart}
             title="Reiniciar turno atual"
           >
-            ↻ REINICIAR
+            <RestartGlyph size={15} />
+            <span>REINICIAR</span>
           </button>
         )}
         {(hud.phase === 'playing' || isPaused) && (
@@ -276,7 +293,7 @@ export const HudTop: React.FC<HudTopProps> = ({
           title={muted ? 'Ativar som' : 'Silenciar som'}
           aria-label={muted ? 'Ativar som' : 'Silenciar som'}
         >
-          {muted ? '🔇' : '🔊'}
+          <SoundGlyph size={17} muted={muted} />
         </button>
         <button
           type="button"
@@ -285,7 +302,7 @@ export const HudTop: React.FC<HudTopProps> = ({
           title="Configurações"
           aria-label="Configurações"
         >
-          ⚙️
+          <GearGlyph size={17} />
         </button>
       </div>
       <BossHealth hud={hud} />
@@ -296,12 +313,16 @@ export const HudTop: React.FC<HudTopProps> = ({
           onClick={onStartWave}
           title="Clique para chamar a onda agora"
         >
-          <span className="prep-mug" aria-hidden="true">🍺</span>
+          <span className="prep-mug" aria-hidden="true">
+            <BeerMugIcon size={22} />
+          </span>
           <span className="prep-label">
             A PRÓXIMA ONDA ESTÁ PRONTA · <strong>ONDA {hud.turnWave}/5</strong>
           </span>
           <span className="prep-cta">INICIAR ▶</span>
-          <span className="prep-mug" aria-hidden="true">🍺</span>
+          <span className="prep-mug" aria-hidden="true">
+            <BeerMugIcon size={22} />
+          </span>
         </button>
       )}
     </header>

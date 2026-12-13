@@ -1,7 +1,7 @@
 /* Give planning and combat the same camera rectangle, including on rotation. */
 .in-match {
   --rail: clamp(188px, 24vw, 265px);
-  background: #101a2b;
+  background: radial-gradient(circle at 50% 40%, #24130a 0%, #110804 100%);
 }
 .in-match .hud-top { align-items: flex-start; }
 .in-match .hud-controls { flex-wrap: wrap; justify-content: flex-end; max-width: 35vw; }
@@ -32,10 +32,10 @@
 .junction-picker { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; }
 .junction-picker select {
   min-height: 34px;
-  background: #172a40;
-  border: 1px solid #58bbd7;
-  border-radius: 5px;
-  color: #ffedb0;
+  background: #3d1806;
+  border: 1px solid #e0912c;
+  border-radius: 6px;
+  color: #fff7ed;
   flex: 1;
   font: inherit;
 }
@@ -159,7 +159,7 @@
     max-height: 44dvh;
     overflow: auto;
     overscroll-behavior: contain;
-    background: #101a2b;
+    background: #2b1104;
     pointer-events: auto;
   }
   .in-match .hud-stats {

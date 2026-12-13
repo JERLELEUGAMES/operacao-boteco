@@ -2,6 +2,7 @@ import React from 'react';
 import { HELPERS_CONFIG, type HelperType } from '../config/helpersConfig';
 import type { HudSnapshot } from '../game/types';
 import { HelperPortrait } from './CharacterIcons';
+import { CoinIcon } from './UiIcons';
 
 interface HelperBarProps {
   hud: HudSnapshot;
@@ -45,7 +46,8 @@ export const HelperBar: React.FC<HelperBarProps> = ({ hud, onSelectCard, childre
                 <div className="card-name">{cfg.shortName}</div>
                 <div className="card-role">{cfg.role}</div>
                 <div className={`card-cost ${canAfford ? 'ok' : 'low'}`}>
-                  💰 {cfg.cost}
+                  <CoinIcon size={15} />
+                  <span>{cfg.cost}</span>
                 </div>
               </div>
 

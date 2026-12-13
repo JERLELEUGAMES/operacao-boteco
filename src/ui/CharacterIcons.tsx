@@ -1,11 +1,31 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { ENEMIES_CONFIG, type EnemyType, type NeighborType } from '../config/enemiesConfig';
 import type { HelperType } from '../config/helpersConfig';
+import { getHelperPortrait3D } from '../three/PortraitRenderer3D';
 
 export const HelperPortrait: React.FC<{ type: HelperType; size?: number }> = ({
   type,
   size = 44,
 }) => {
+  const [src3d, setSrc3d] = useState<string | null>(() => getHelperPortrait3D(type));
+
+  useEffect(() => {
+    setSrc3d(getHelperPortrait3D(type));
+  }, [type]);
+
+  if (src3d) {
+    return (
+      <img
+        src={src3d}
+        alt=""
+        width={size}
+        height={size}
+        className="helper-portrait-3d"
+        draggable={false}
+      />
+    );
+  }
+
   switch (type) {
     case 'garrafa':
       return (

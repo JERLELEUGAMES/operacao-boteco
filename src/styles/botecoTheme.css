@@ -12,13 +12,30 @@
     radial-gradient(circle at calc(100% - 8px) 8px, #fef08a 0 2px, #b45309 2.3px, #451a03 3.8px, transparent 4.2px),
     radial-gradient(circle at 8px calc(100% - 8px), #fef08a 0 2px, #b45309 2.3px, #451a03 3.8px, transparent 4.2px),
     radial-gradient(circle at calc(100% - 8px) calc(100% - 8px), #fef08a 0 2px, #b45309 2.3px, #451a03 3.8px, transparent 4.2px);
-  --wood-grain: repeating-linear-gradient(
-    90deg,
-    rgba(255, 200, 120, 0.03) 0px,
-    rgba(255, 200, 120, 0.03) 3px,
-    rgba(0, 0, 0, 0.06) 3px,
-    rgba(0, 0, 0, 0.06) 8px
-  );
+  --wood-sheen: linear-gradient(180deg, rgba(138, 64, 22, 0.34) 0%, rgba(56, 22, 6, 0.56) 65%, rgba(28, 10, 2, 0.72) 100%);
+  --wood-dark-sheen: linear-gradient(180deg, rgba(84, 36, 12, 0.38) 0%, rgba(30, 11, 3, 0.68) 100%);
+  --gold-sheen: linear-gradient(180deg, rgba(254, 240, 138, 0.45) 0%, rgba(217, 119, 6, 0.38) 100%);
+}
+
+.ui-svg-icon {
+  display: inline-block;
+  flex-shrink: 0;
+  vertical-align: middle;
+  filter: drop-shadow(0 2px 3px rgba(18, 6, 1, 0.68));
+}
+
+.ui-svg-icon.dimmed {
+  opacity: 0.28;
+  filter: grayscale(0.95) brightness(0.7);
+}
+
+.helper-portrait-3d {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scale(1.1);
+  filter: drop-shadow(0 3px 5px rgba(14, 4, 1, 0.78));
 }
 
 .in-match {
@@ -53,38 +70,43 @@
 }
 
 .game-shell .btn-primary {
-  background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+  background-image: var(--gold-sheen), var(--ui-metal), linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+  background-size: 100% 100%, 240px 240px, 100% 100%;
   border-color: #fef08a;
   color: #2c1002;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.42);
 }
 
 .game-shell .btn-secondary {
-  background: linear-gradient(180deg, #7c3814 0%, #451a03 100%);
+  background-image: var(--wood-sheen), var(--ui-wood), linear-gradient(180deg, #7c3814 0%, #451a03 100%);
+  background-size: 100% 100%, 260px 260px, 100% 100%;
   border-color: #e0912c;
   color: #fff7ed;
 }
 
 .game-shell .btn-ghost {
-  background: linear-gradient(180deg, #59260c 0%, #331404 100%);
+  background-image: var(--wood-dark-sheen), var(--ui-wood-dark), linear-gradient(180deg, #59260c 0%, #331404 100%);
+  background-size: 100% 100%, 260px 260px, 100% 100%;
   border-color: #b4692e;
   color: #fed7aa;
 }
 
 /* ================= TOP-LEFT LOGO PLAQUE ================= */
 .in-match .hud-brand {
-  background:
+  background-image:
     var(--screw-bg),
-    var(--wood-grain),
+    var(--wood-sheen),
+    var(--ui-wood),
     linear-gradient(180deg, #7c3814 0%, #4d220a 60%, #331404 100%);
+  background-size: 100% 100%, 100% 100%, 260px 260px, 100% 100%;
   border: 2.5px solid #e0912c;
   border-radius: 14px;
   padding: 6px 14px;
   align-items: center;
   text-align: center;
   box-shadow:
-    inset 0 2px 0 rgba(255, 222, 160, 0.38),
-    0 6px 18px rgba(0, 0, 0, 0.6);
+    inset 0 2px 0 rgba(255, 222, 160, 0.42),
+    0 6px 18px rgba(0, 0, 0, 0.62);
 }
 
 .hud-logo-top {
@@ -139,16 +161,38 @@
 
 /* ================= PAINÉIS SUPERIORES DE MADEIRA ================= */
 .in-match .stat-pill {
-  background:
+  background-image:
     var(--screw-bg),
-    var(--wood-grain),
+    var(--wood-sheen),
+    var(--ui-wood),
     linear-gradient(180deg, #743714 0%, #4d220a 58%, #331404 100%);
+  background-size: 100% 100%, 100% 100%, 260px 260px, 100% 100%;
   border: 2.5px solid #e0912c;
   box-shadow:
-    inset 0 2px 0 rgba(255, 222, 160, 0.38),
+    inset 0 2px 0 rgba(255, 222, 160, 0.4),
     inset 0 -3px 0 rgba(0, 0, 0, 0.5),
     0 6px 16px rgba(0, 0, 0, 0.58);
   border-radius: 13px;
+}
+
+.wave-progress-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 2px 0;
+}
+
+.wave-progress-row .wave-progress-track {
+  flex: 1;
+  min-width: 90px;
+}
+
+.in-match .wave-progress-track {
+  background: rgba(15, 5, 1, 0.92);
+  border: 1.5px solid #e0912c;
+  height: 12px;
+  border-radius: 999px;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.85);
 }
 
 .in-match .stat-label {
@@ -166,12 +210,6 @@
 .in-match .wave-state-label {
   color: #fef08a;
   font-weight: 800;
-}
-
-.in-match .wave-progress-track {
-  background: #1a0a03;
-  border: 1.5px solid #c97b2c;
-  height: 11px;
 }
 
 .in-match .wave-progress-fill {
@@ -198,16 +236,22 @@
 
 /* Placas de Controle (Pausar, Reiniciar, Som, Config) */
 .in-match .hud-btn {
-  background:
-    var(--wood-grain),
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background-image:
+    var(--wood-sheen),
+    var(--ui-wood),
     linear-gradient(180deg, #7c3b16 0%, #471e08 100%);
+  background-size: 100% 100%, 240px 240px, 100% 100%;
   border: 2px solid #e0912c;
   color: #fff7ed;
   font-weight: 900;
   box-shadow:
-    inset 0 1.5px 0 rgba(255, 222, 160, 0.35),
+    inset 0 1.5px 0 rgba(255, 222, 160, 0.38),
     0 3px 0 #331404,
-    0 6px 12px rgba(0, 0, 0, 0.5);
+    0 6px 12px rgba(0, 0, 0, 0.52);
   text-shadow: 0 1px 2px #1f0a02;
   transition: transform 0.1s ease, border-color 0.12s ease;
 }
@@ -222,7 +266,8 @@
 }
 
 .in-match .hud-btn-accent {
-  background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+  background-image: var(--gold-sheen), var(--ui-metal), linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+  background-size: 100% 100%, 240px 240px, 100% 100%;
   border-color: #fef08a;
   color: #2c1103;
   text-shadow: none;
@@ -230,16 +275,18 @@
 
 /* ================= BANDEJA INFERIOR & CARTÕES DOS BEBUNS ================= */
 .in-match .helper-bar {
-  background:
+  background-image:
     var(--screw-bg),
-    var(--wood-grain),
+    var(--wood-sheen),
+    var(--ui-wood),
     linear-gradient(180deg, #7c3814 0%, #4b2109 62%, #2e1103 100%);
+  background-size: 100% 100%, 100% 100%, 300px 300px, 100% 100%;
   border: 3px solid #e0912c;
   border-radius: 16px;
   padding: 10px 14px;
   gap: 10px;
   box-shadow:
-    inset 0 2px 0 rgba(255, 220, 160, 0.4),
+    inset 0 2px 0 rgba(255, 220, 160, 0.42),
     inset 0 -3px 0 rgba(0, 0, 0, 0.55),
     0 14px 32px rgba(0, 0, 0, 0.7);
 }
@@ -248,17 +295,19 @@
   flex-direction: column;
   align-items: center;
   text-align: center;
-  min-width: 112px;
+  min-width: 114px;
   padding: 8px 8px 14px;
   gap: 4px;
-  background:
+  background-image:
     var(--screw-bg),
-    var(--wood-grain),
+    var(--wood-dark-sheen),
+    var(--ui-wood-dark),
     linear-gradient(180deg, #59270c 0%, #2a1104 100%);
+  background-size: 100% 100%, 100% 100%, 240px 240px, 100% 100%;
   border: 2.5px solid #e0912c;
   border-radius: 12px;
   box-shadow:
-    inset 0 1.5px 0 rgba(255, 214, 140, 0.28),
+    inset 0 1.5px 0 rgba(255, 214, 140, 0.32),
     0 4px 0 #1f0a02,
     0 6px 12px rgba(0, 0, 0, 0.5);
   transition: transform 0.12s ease, border-color 0.12s ease, filter 0.12s ease;
@@ -292,11 +341,13 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 50px;
-  height: 50px;
-  border-radius: 10px;
-  background: radial-gradient(circle, rgba(251, 191, 36, 0.28), rgba(28, 10, 2, 0.78));
-  border: 2px solid #c97b2c;
+  width: 56px;
+  height: 56px;
+  border-radius: 11px;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 35%, rgba(253, 224, 71, 0.34), rgba(28, 10, 2, 0.85));
+  border: 2px solid #e0912c;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.65);
 }
 
 .in-match .card-info {
@@ -319,9 +370,13 @@
 }
 
 .in-match .card-cost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
   font-size: 0.88rem;
   font-weight: 900;
-  margin-top: 1px;
+  margin-top: 2px;
 }
 
 .in-match .card-cost.ok {
@@ -372,19 +427,21 @@
   position: absolute;
   right: 14px;
   bottom: 10px;
-  width: 210px;
+  width: 214px;
   padding: 12px 14px;
   z-index: 21;
-  background:
+  background-image:
     var(--screw-bg),
-    var(--wood-grain),
+    var(--wood-dark-sheen),
+    var(--ui-wood-dark),
     linear-gradient(180deg, #5c280c 0%, #331404 100%);
+  background-size: 100% 100%, 100% 100%, 240px 240px, 100% 100%;
   border: 3px solid #e0912c;
   border-radius: 14px;
   text-align: center;
   box-shadow:
     inset 0 2px 0 rgba(255, 222, 160, 0.35),
-    0 10px 24px rgba(0, 0, 0, 0.65);
+    0 10px 24px rgba(0, 0, 0, 0.68);
   pointer-events: none;
 }
 
@@ -432,16 +489,64 @@
 .game-shell .sidewalk-panel,
 .game-shell .order-modal,
 .game-shell .campaign-modal {
-  background:
+  background-image:
     var(--screw-bg),
-    var(--wood-grain),
-    linear-gradient(180deg, #5e290d 0%, #361605 60%, #240d02 100%) !important;
-  border: 3px solid #e0912c !important;
+    var(--wood-dark-sheen),
+    var(--ui-wood-dark),
+    linear-gradient(180deg, #5e290d 0%, #361605 60%, #240d02 100%);
+  background-size: 100% 100%, 100% 100%, 300px 300px, 100% 100%;
+  border: 3px solid #e0912c;
   box-shadow:
-    inset 0 2px 0 rgba(255, 222, 160, 0.35),
+    inset 0 2px 0 rgba(255, 222, 160, 0.38),
     inset 0 -3px 0 rgba(0, 0, 0, 0.55),
-    0 20px 50px rgba(0, 0, 0, 0.78) !important;
+    0 20px 50px rgba(0, 0, 0, 0.78);
   color: #fff7ed;
+}
+
+.upgrade-portrait-frame {
+  width: 50px;
+  height: 50px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 2px solid #e0912c;
+  background: radial-gradient(circle at 50% 35%, rgba(253, 224, 71, 0.3), rgba(28, 10, 2, 0.85));
+  flex-shrink: 0;
+}
+
+.upgrade-level-badge {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #fbbf24, #d97706);
+  color: #2b1104;
+  font-size: 0.64rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  margin-bottom: 2px;
+}
+
+.end-kicker {
+  display: inline-block;
+  padding: 3px 14px;
+  border-radius: 999px;
+  font-weight: 900;
+  font-size: 0.92rem;
+  letter-spacing: 0.1em;
+  margin-bottom: 8px;
+}
+
+.end-kicker.victory {
+  background: linear-gradient(180deg, #4ade80, #16a34a);
+  border: 2px solid #bef264;
+  color: #ffffff;
+  text-shadow: 0 2px 0 #14532d;
+}
+
+.end-kicker.defeat {
+  background: linear-gradient(180deg, #f87171, #dc2626);
+  border: 2px solid #fca5a5;
+  color: #ffffff;
+  text-shadow: 0 2px 0 #7f1d1d;
 }
 
 .game-shell .modal-header {
@@ -503,9 +608,11 @@
 }
 
 .in-match .support-bar {
-  background:
-    var(--wood-grain),
+  background-image:
+    var(--wood-dark-sheen),
+    var(--ui-wood-dark),
     linear-gradient(180deg, #5c2b10, #331505);
+  background-size: 100% 100%, 240px 240px, 100% 100%;
   border: 2px solid #e0912c;
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.58);
 }
@@ -586,9 +693,11 @@
   padding: 9px 16px;
   border-radius: 10px;
   border: 2px solid #f59e0b;
-  background:
-    var(--wood-grain),
+  background-image:
+    var(--wood-sheen),
+    var(--ui-wood),
     linear-gradient(180deg, #743714, #3d1806);
+  background-size: 100% 100%, 240px 240px, 100% 100%;
   color: #fde047;
   font-weight: 900;
   font-size: 0.85rem;
@@ -751,27 +860,29 @@
 
 /* ================= BOTÕES VERDE & VERMELHO + BANNER PREP + ANIMAÇÕES ================= */
 .game-shell .btn-wood-green,
+.game-shell .btn-upgrade-green,
 .game-shell .upgrade-actions .btn-primary {
-  background: linear-gradient(180deg, #4ade80 0%, #16a34a 65%, #15803d 100%) !important;
-  border: 2.5px solid #bef264 !important;
-  color: #ffffff !important;
-  text-shadow: 0 2px 0 #14532d !important;
+  background: linear-gradient(180deg, #4ade80 0%, #16a34a 65%, #15803d 100%);
+  border: 2.5px solid #bef264;
+  color: #ffffff;
+  text-shadow: 0 2px 0 #14532d;
   box-shadow:
     inset 0 2px 0 rgba(255, 255, 255, 0.38),
     0 4px 0 #14532d,
-    0 8px 18px rgba(0, 0, 0, 0.5) !important;
+    0 8px 18px rgba(0, 0, 0, 0.5);
 }
 
 .game-shell .btn-wood-red,
+.game-shell .btn-remove-red,
 .game-shell .upgrade-actions .btn-danger {
-  background: linear-gradient(180deg, #f87171 0%, #dc2626 65%, #991b1b 100%) !important;
-  border: 2.5px solid #fca5a5 !important;
-  color: #ffffff !important;
-  text-shadow: 0 2px 0 #7f1d1d !important;
+  background: linear-gradient(180deg, #f87171 0%, #dc2626 65%, #991b1b 100%);
+  border: 2.5px solid #fca5a5;
+  color: #ffffff;
+  text-shadow: 0 2px 0 #7f1d1d;
   box-shadow:
     inset 0 2px 0 rgba(255, 255, 255, 0.3),
     0 4px 0 #7f1d1d,
-    0 8px 18px rgba(0, 0, 0, 0.5) !important;
+    0 8px 18px rgba(0, 0, 0, 0.5);
 }
 
 .hud-prep-banner {
@@ -785,10 +896,12 @@
   gap: 10px;
   padding: 6px 16px;
   border-radius: 14px;
-  background:
+  background-image:
     var(--screw-bg),
-    var(--wood-grain),
+    var(--wood-sheen),
+    var(--ui-wood),
     linear-gradient(180deg, #7c3814 0%, #4d220a 60%, #331404 100%);
+  background-size: 100% 100%, 100% 100%, 260px 260px, 100% 100%;
   border: 2.5px solid #e0912c;
   color: #fff7ed;
   font-weight: 900;

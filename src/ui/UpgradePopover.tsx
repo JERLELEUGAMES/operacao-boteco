@@ -10,6 +10,7 @@ import {
 } from '../config/helpersConfig';
 import type { HelperEntity } from '../game/types';
 import { HelperPortrait } from './CharacterIcons';
+import { CoinIcon } from './UiIcons';
 
 interface UpgradePopoverProps {
   helper: HelperEntity;
@@ -56,15 +57,18 @@ export const UpgradePopover: React.FC<UpgradePopoverProps> = ({
     <div
       className="upgrade-popover"
       style={{
-        left: `clamp(min(172px, 50%), ${screenX}px, max(50%, calc(100% - 172px)))`,
-        top: `clamp(8px, ${screenY - 150}px, calc(100% - min(540px, 75dvh) - 8px))`,
+        left: `clamp(min(176px, 50%), ${screenX + (typeof window !== 'undefined' && screenX > window.innerWidth * 0.52 ? -196 : 196)}px, max(50%, calc(100% - 176px)))`,
+        top: `clamp(min(238px, 28vh), ${screenY - 120}px, calc(100% - min(460px, 72dvh) - 12px))`,
       }}
       role="dialog"
       aria-label={`Gerenciar ${cfg.name}`}
     >
       <div className="upgrade-header">
-        <HelperPortrait type={helper.type} size={40} />
+        <div className="upgrade-portrait-frame">
+          <HelperPortrait type={helper.type} size={44} />
+        </div>
         <div className="upgrade-title-block">
+          <div className="upgrade-level-badge">TORRE NÍVEL {helper.level}</div>
           <div className="upgrade-name">{cfg.name}</div>
           <div className="upgrade-level">
             Nível {helper.level}/3 · {specialization?.label ?? cfg.role}
@@ -114,21 +118,27 @@ export const UpgradePopover: React.FC<UpgradePopoverProps> = ({
                 );
               })}
             </fieldset>
-            <button type="button" className="btn btn-primary btn-sm"
+            <button type="button" className="btn btn-upgrade-green btn-sm"
               disabled={!selected || gorjetas < cost} onClick={() => onUpgrade(helper.id, selected)}
             >
-              Confirmar melhoria · {cost} fichas
+              <span>⬆ MELHORAR ·</span>
+              <CoinIcon size={15} />
+              <span>{cost} fichas</span>
             </button>
           </>
         ) : cost !== null ? (
-          <button type="button" className="btn btn-primary btn-sm" disabled={gorjetas < cost} onClick={() => onUpgrade(helper.id)}>
-            Melhorar para nível {nextLevel} · {cost} fichas
+          <button type="button" className="btn btn-upgrade-green btn-sm" disabled={gorjetas < cost} onClick={() => onUpgrade(helper.id)}>
+            <span>⬆ MELHORAR (Nv {nextLevel}) ·</span>
+            <CoinIcon size={15} />
+            <span>{cost} fichas</span>
           </button>
         ) : (
           <div className="max-level-badge">Nível máximo</div>
         )}
-        <button type="button" className="btn btn-danger btn-sm" onClick={() => onRemove(helper.id)}>
-          Remover · +{refund} fichas
+        <button type="button" className="btn btn-remove-red btn-sm" onClick={() => onRemove(helper.id)}>
+          <span>🗑 REMOVER · +</span>
+          <CoinIcon size={15} />
+          <span>{refund} fichas</span>
         </button>
       </div>
     </div>
