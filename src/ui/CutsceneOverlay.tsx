@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
-import type { CutsceneUiState } from '../three/IntroCutscene';
+import type { CutsceneUiState } from '../three/CutsceneDirector';
+import { HELPERS_CONFIG } from '../config/helpersConfig';
 
 interface CutsceneOverlayProps {
   state: CutsceneUiState;
@@ -38,11 +39,13 @@ export const CutsceneOverlay: React.FC<CutsceneOverlayProps> = ({ state, onSkip 
     return () => window.removeEventListener('keydown', onKeyDown, true);
   }, [onSkip]);
 
+  const partner = state.kind === 'intro' ? null : HELPERS_CONFIG[state.kind];
   return (
     <div
-      className="cutscene-overlay"
+      className={partner ? 'cutscene-overlay cutscene-unlock' : 'cutscene-overlay'}
       role="dialog"
-      aria-label="Introdução cinematográfica"
+      aria-label={partner ? 'Novo parceiro: ' + partner.name : 'Introdução cinematográfica'}
+      aria-modal="true"
       data-testid="cutscene-overlay"
       onClick={(e) => e.stopPropagation()}
     >
@@ -59,7 +62,7 @@ export const CutsceneOverlay: React.FC<CutsceneOverlayProps> = ({ state, onSkip 
         onClick={onSkip}
         data-testid="skip-cutscene-btn"
       >
-        PULAR INTRODUÇÃO »
+        {partner ? 'PULAR CENA »' : 'PULAR INTRODUÇÃO »'}
       </button>
 
       {state.showTitleCard && (
@@ -86,7 +89,8 @@ export const CutsceneOverlay: React.FC<CutsceneOverlayProps> = ({ state, onSkip 
       )}
 
       {state.calloutTitle && (
-        <div className="cutscene-callout">
+        <div className="cutscene-callout" role="status">
+          {partner && <div className="cutscene-title-kicker">PARCEIRO DESBLOQUEADO</div>}
           <div className="cutscene-callout-title">{state.calloutTitle}</div>
           <div className="cutscene-callout-sub">{state.calloutSubtitle}</div>
         </div>

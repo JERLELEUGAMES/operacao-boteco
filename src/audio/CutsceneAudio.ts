@@ -1,3 +1,5 @@
+import type { AudioSettings } from './SoundManager';
+
 export type CutsceneCueId =
   | 'cena1_tranquila'
   | 'cena2_barulho'
@@ -12,13 +14,19 @@ export type CutsceneCueId =
   | 'cena5_acao'
   | 'cena5_esposa_grita'
   | 'cena5_ferrou'
-  | 'cena5_prepara';
+  | 'cena5_prepara'
+  | 'espuma'
+  | 'caixotes'
+  | 'garrafas'
+  | 'baloes'
+  | 'parceiro';
 
 export class CutsceneAudio {
   private ctx: AudioContext | null = null;
   private musicEl: HTMLAudioElement | null = null;
   private muted = false;
   private volume = 0.8;
+  private musicVolume = 0.8;
 
   public startMusic(): void {
     if (typeof window === 'undefined' || typeof Audio === 'undefined') return;
@@ -30,7 +38,7 @@ export class CutsceneAudio {
     }
     this.musicEl.currentTime = 0;
     this.syncMusicVolume();
-    if (!this.muted) {
+    if (!this.muted && this.musicVolume > 0) {
       void this.musicEl.play().catch(() => {
         // Ignore browser autoplay block if user has not interacted yet
       });
@@ -47,12 +55,13 @@ export class CutsceneAudio {
   private syncMusicVolume(): void {
     if (!this.musicEl) return;
     this.musicEl.muted = this.muted;
-    this.musicEl.volume = this.muted ? 0 : Math.max(0, Math.min(1, this.volume * 0.72));
+    this.musicEl.volume = this.muted ? 0 : Math.max(0, Math.min(1, this.musicVolume * 0.72));
   }
 
-  public setMuted(muted: boolean, volume = 0.8): void {
-    this.muted = muted;
-    this.volume = volume;
+  public setSettings(settings: AudioSettings): void {
+    this.muted = settings.muted;
+    this.volume = settings.masterVolume * settings.sfxVolume;
+    this.musicVolume = settings.masterVolume * settings.musicVolume;
     this.syncMusicVolume();
     if (!this.muted && this.musicEl && this.musicEl.paused && this.musicEl.currentTime > 0) {
       void this.musicEl.play().catch(() => {});
@@ -92,10 +101,28 @@ export class CutsceneAudio {
   }
 
   public triggerCue(cue: CutsceneCueId): void {
-    if (this.muted) return;
+    if (this.muted || this.volume === 0) return;
 
     // Subtle non-vocal SFX cues synced with scene events
     switch (cue) {
+      case 'espuma':
+        this.tone(490, 1240, 0.25, 'sine', 0.18);
+        this.tone(240, 790, 0.35, 'triangle', 0.12);
+        break;
+      case 'caixotes':
+        this.tone(165, 36, 0.38, 'triangle', 0.45);
+        this.tone(260, 50, 0.18, 'sawtooth', 0.1);
+        break;
+      case 'garrafas':
+        this.tone(1480, 1440, 0.22, 'sine', 0.18);
+        this.tone(2217, 2160, 0.15, 'sine', 0.08);
+        break;
+      case 'baloes':
+        this.tone(970, 75, 0.14, 'triangle', 0.25);
+        break;
+      case 'parceiro':
+        for (const note of [523, 659, 784, 1047]) this.tone(note, note, 0.68, 'triangle', 0.11);
+        break;
       case 'cena1_tranquila':
         this.tone(1240, 1480, 0.1, 'sine', 0.06);
         break;

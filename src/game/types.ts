@@ -1,5 +1,5 @@
 import type { EnemyType } from '../config/enemiesConfig';
-import type { HelperSpecialization, HelperType } from '../config/helpersConfig';
+import type { HelperSpecialization, HelperType, UnlockableHelper } from '../config/helpersConfig';
 import type { CoolerSnapshot } from './CoolerSystem';
 import type { SidewalkSetup } from './Sidewalk';
 import type { BossCombatSnapshot, BossCombatState } from './BossSystem';
@@ -185,6 +185,7 @@ export interface GameEventPayload {
   x?: number;
   value?: number;
   helperType?: HelperType;
+  unlockedHelper?: UnlockableHelper;
   enemyType?: EnemyType;
   projectileKind?: ProjectileKind;
   waveNumber?: number;

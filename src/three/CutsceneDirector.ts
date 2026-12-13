@@ -1,5 +1,7 @@
 import * as THREE from 'three';
-import type { HelperType } from '../config/helpersConfig';
+import type { AudioSettings } from '../audio/SoundManager';
+import { UnlockCutscene, UNLOCK_DURATION } from './UnlockCutscene';
+import type { HelperType, UnlockableHelper } from '../config/helpersConfig';
 import { CutsceneAudio, type CutsceneCueId } from '../audio/CutsceneAudio';
 import {
   createEnemyModel,
@@ -10,7 +12,10 @@ import {
 
 export const INTRO_CUTSCENE_DURATION = 36.5;
 
+export type CutsceneKind = 'intro' | UnlockableHelper;
+
 export interface CutsceneUiState {
+  kind: CutsceneKind;
   active: boolean;
   elapsed: number;
   fadeBlack: number;
@@ -54,7 +59,8 @@ function lerpShot(a: CameraShot, b: CameraShot, t: number, arcHeight = 0): Camer
   };
 }
 
-export class IntroCutsceneDirector {
+export class CutsceneDirector {
+  private unlock: UnlockCutscene | null = null;
   public readonly root = new THREE.Group();
   public active = false;
   public elapsed = 0;
@@ -72,10 +78,10 @@ export class IntroCutsceneDirector {
   private onComplete?: () => void;
 
   public start(
+    kind: CutsceneKind,
     gameplayCameraPos: THREE.Vector3,
     gameplayLookAt: THREE.Vector3,
-    muted: boolean,
-    volume: number,
+    audio: AudioSettings,
     onComplete: () => void
   ): void {
     this.cleanup();
@@ -85,14 +91,19 @@ export class IntroCutsceneDirector {
     this.elapsed = 0;
     this.active = true;
     this.firedCues.clear();
-    this.audio.setMuted(muted, volume);
+    this.audio.setSettings(audio);
     this.audio.startMusic();
 
-    this.stageActors();
+    if (kind === 'intro') {
+      this.stageActors();
+    } else {
+      this.unlock = new UnlockCutscene(kind);
+      this.root.add(this.unlock.root);
+    }
   }
 
-  public setAudioSettings(muted: boolean, volume: number): void {
-    this.audio.setMuted(muted, volume);
+  public setAudioSettings(audio: AudioSettings): void {
+    this.audio.setSettings(audio);
   }
 
   public skip(): void {
@@ -102,7 +113,6 @@ export class IntroCutsceneDirector {
 
   private finish(): void {
     this.active = false;
-    this.audio.stopMusic();
     this.cleanup();
     const cb = this.onComplete;
     this.onComplete = undefined;
@@ -180,6 +190,12 @@ export class IntroCutsceneDirector {
     const t = this.elapsed;
 
     // Trigger synchronized audio & dialogue cues
+    if (this.unlock) {
+      this.unlock.update(t, camera, this.audio);
+      if (t >= UNLOCK_DURATION) this.finish();
+      return;
+    }
+
     if (t >= 2.0) this.fireCueOnce('cena1_tranquila');
     if (t >= 6.4) this.fireCueOnce('cena2_barulho');
     if (t >= 9.6) this.fireCueOnce('cena2_nao');
@@ -417,6 +433,7 @@ export class IntroCutsceneDirector {
   }
 
   public getUiState(): CutsceneUiState {
+    if (this.unlock) return this.unlock.getUiState(this.elapsed);
     const t = this.elapsed;
     const fadeBlack = t < 1.2 ? 1 - clamp01(t / 1.2) : 0;
     const showTitleCard = t >= 0.4 && t <= 3.8;
@@ -476,6 +493,7 @@ export class IntroCutsceneDirector {
     }
 
     return {
+      kind: 'intro',
       active: this.active,
       elapsed: t,
       fadeBlack,
@@ -491,6 +509,7 @@ export class IntroCutsceneDirector {
 
   public cleanup(): void {
     this.audio.stopMusic();
+    this.unlock = null;
     this.ownerRig = null;
     this.bebums = [];
     this.wives = [];
@@ -501,6 +520,7 @@ export class IntroCutsceneDirector {
       const child = this.root.children[0];
       this.root.remove(child);
       child.traverse((obj) => {
+        if (obj instanceof THREE.InstancedMesh) obj.dispose();
         if (obj instanceof THREE.Mesh) {
           if (!obj.userData?.sharedGeometry) obj.geometry.dispose();
           if (Array.isArray(obj.material)) obj.material.forEach((m) => m.dispose());
