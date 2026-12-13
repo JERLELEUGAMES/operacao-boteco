@@ -5,6 +5,7 @@ interface MainMenuProps {
   resumeWave: number | null;
   onResume: () => void;
   onPlay: () => void;
+  onSurvival: () => void;
   onHowToPlay: () => void;
   onOpenSettings: () => void;
 }
@@ -13,6 +14,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
   resumeWave,
   onResume,
   onPlay,
+  onSurvival,
   onHowToPlay,
   onOpenSettings,
 }) => {
@@ -20,7 +22,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
     <div className="menu-overlay">
       <div className="menu-card">
         <div className="menu-brand-col">
-          <div className="menu-neon-tag">AQUELA BREJA • TOWER DEFENSE 3D</div>
+          <div className="menu-neon-tag">AQUELA BREJA • DIADEMA</div>
           <MenuLogo3D />
           <div className="menu-subtitle">OPERAÇÃO BOTECO — SEGURA A PATROA!</div>
         </div>
@@ -38,6 +40,9 @@ export const MainMenu: React.FC<MainMenuProps> = ({
             )}
             <button type="button" className={`btn ${resumeWave === null ? 'btn-primary btn-lg' : 'btn-secondary'}`} onClick={onPlay}>
               Escolher turno
+            </button>
+            <button type="button" className="btn btn-wood-green" onClick={onSurvival}>
+              Sobrevivência em Diadema
             </button>
             <button type="button" className="btn btn-secondary" onClick={onHowToPlay}>
               📖 COMO JOGAR

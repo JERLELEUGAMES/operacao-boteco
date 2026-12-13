@@ -5,6 +5,7 @@ import type { Caramelo } from '../game/SupportSystem';
 export interface CarameloModel {
   root: THREE.Group;
   update(dog: Caramelo, dt: number, camera: THREE.Quaternion): void;
+  run(dt: number, angle: number, moving: boolean, attacking: boolean): void;
 }
 
 const makeMaterial = (color: number, roughness = 0.78) =>
@@ -177,24 +178,7 @@ export function buildCarameloModel(): CarameloModel {
     ring.visible = !resting;
     ringCenter.visible = !resting;
 
-    const stride = moving ? Math.sin(elapsed * 15) : 0;
-    legs.forEach((leg, index) => {
-      leg.rotation.x = moving ? Math.sin(elapsed * 15 + (index === 0 || index === 3 ? 1 : 0) * Math.PI) * 0.5 : Math.sin(elapsed * 2 + index) * 0.025;
-    });
-    body.position.y = 0.48 + (moving ? Math.abs(Math.sin(elapsed * 15)) * 0.035 : Math.sin(elapsed * 2.5) * 0.018);
-    body.rotation.x = moving ? stride * 0.035 : Math.sin(elapsed * 1.8) * 0.012;
-    head.rotation.x = Boolean(car.attackAnim) ? -0.22 : Math.sin(elapsed * 2) * 0.018;
-    ears[0].rotation.z = -0.22 + (moving ? stride * 0.12 : Math.sin(elapsed * 2.4) * 0.035);
-    ears[1].rotation.z = 0.22 - (moving ? stride * 0.12 : Math.sin(elapsed * 2.4) * 0.035);
-    tailPivot.rotation.y = Math.sin(elapsed * (moving ? 14 : 8)) * (moving ? 0.65 : 0.48);
-
-    // attackAnim is a short motor timer; show a quick open-mouth bark and tongue.
-    const attacking = Boolean(car.attackAnim);
-    if (attacking) barkElapsed = 0.26;
-    barkElapsed = Math.max(0, barkElapsed - dt);
-    mouth.visible = barkElapsed > 0;
-    mouth.scale.set(1, 0.5 + Math.min(barkElapsed / 0.26, 1) * 0.7, 1);
-    tongue.visible = barkElapsed > 0.08;
+    animate(dt, moving, Boolean(car.attackAnim));
 
     const ratio = THREE.MathUtils.clamp(car.maxHp > 0 ? car.hp / car.maxHp : 0, 0, 1);
     hpFill.scale.x = ratio;
@@ -207,5 +191,32 @@ export function buildCarameloModel(): CarameloModel {
     ring.material.opacity = 0.72 + Math.sin(elapsed * 5) * 0.12;
   }
 
-  return { root, update };
+  function run(dt: number, angle: number, moving: boolean, attacking: boolean) {
+    elapsed += dt;
+    hpBillboard.visible = false;
+    dog.rotation.y = angle;
+    animate(dt, moving, attacking);
+  }
+
+  function animate(dt: number, moving: boolean, attacking: boolean) {
+    const stride = moving ? Math.sin(elapsed * 15) : 0;
+    legs.forEach((leg, index) => {
+      leg.rotation.x = moving ? Math.sin(elapsed * 15 + (index === 0 || index === 3 ? 1 : 0) * Math.PI) * 0.5 : Math.sin(elapsed * 2 + index) * 0.025;
+    });
+    body.position.y = 0.48 + (moving ? Math.abs(Math.sin(elapsed * 15)) * 0.035 : Math.sin(elapsed * 2.5) * 0.018);
+    body.rotation.x = moving ? stride * 0.035 : Math.sin(elapsed * 1.8) * 0.012;
+    head.rotation.x = attacking ? -0.22 : Math.sin(elapsed * 2) * 0.018;
+    ears[0].rotation.z = -0.22 + (moving ? stride * 0.12 : Math.sin(elapsed * 2.4) * 0.035);
+    ears[1].rotation.z = 0.22 - (moving ? stride * 0.12 : Math.sin(elapsed * 2.4) * 0.035);
+    tailPivot.rotation.y = Math.sin(elapsed * (moving ? 14 : 8)) * (moving ? 0.65 : 0.48);
+
+    // attackAnim is a short motor timer; show a quick open-mouth bark and tongue.
+    if (attacking) barkElapsed = 0.26;
+    barkElapsed = Math.max(0, barkElapsed - dt);
+    mouth.visible = barkElapsed > 0;
+    mouth.scale.set(1, 0.5 + Math.min(barkElapsed / 0.26, 1) * 0.7, 1);
+    tongue.visible = barkElapsed > 0.08;
+  }
+
+  return { root, update, run };
 }

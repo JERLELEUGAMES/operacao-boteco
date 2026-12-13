@@ -1,0 +1,195 @@
+import { describe, expect, it } from 'vitest';
+import { POSTS, POWER_IDS, STREET, type Power } from '../config/survivalConfig';
+import { Survival } from '../game/Survival';
+
+const still = { x: 0, y: 0 };
+const up = { x: 0, y: 1 };
+const frame = 1 / 60;
+
+function start() {
+  const game = new Survival();
+  game.start();
+  return game;
+}
+
+describe('O último ônibus', () => {
+  it('normaliza diagonais e congela a rua antes da partida e na pausa', () => {
+    const game = new Survival();
+    game.update(1, up);
+    expect(game.elapsed).toBe(0);
+    game.start();
+    game.update(0.25, { x: 1, y: 1 });
+    expect(Math.hypot(game.hero.x, game.hero.y)).toBeCloseTo(STREET.speed / 4);
+    game.pause();
+    const snapshot = structuredClone({ ...game });
+    game.update(9, up);
+    expect({ ...game }).toEqual(snapshot);
+    game.start();
+    game.update(frame, up);
+    expect(game.elapsed).toBeGreaterThan(0.25);
+  });
+
+  it('segura o jogador na barreira até quebrar os caixotes e permite passar por uma brecha', () => {
+    const game = start();
+    game.enemies = [];
+    game.hero.y = 6;
+    game.update(0.6, up);
+    expect(game.hero.y).toBeLessThan(7.11);
+    expect(game.broken).toBe(0);
+    game.update(1.5, up);
+    expect(game.hero.y).toBeGreaterThan(8);
+    expect(game.broken).toBe(2);
+    expect(game.boxes.some(b => b.y === 8 && b.x === 3)).toBe(true);
+    game.hero.x = 5;
+    game.hero.y = 17;
+    game.update(0.55, up);
+    expect(game.hero.y).toBeGreaterThan(18);
+  });
+
+  it('derrubar um inimigo deixa a moeda no chão e só a coleta conta para o nível', () => {
+    const game = start();
+    const e = game.enemies[0];
+    game.enemies = [e];
+    Object.assign(e, { x: 0, y: 1.75, hp: 1 });
+    game.update(frame, still);
+    expect(game.coins).toHaveLength(1);
+    expect(game.defeated).toBe(1);
+    expect(game.xp).toBe(0);
+    game.update(0.5, up);
+    expect(game.xp).toBe(1);
+    expect(game.coins).toHaveLength(0);
+  });
+
+  it('mantém o excedente, rejeita poder fora da oferta e não repete poderes no limite', () => {
+    const game = start();
+    game.coins.push(...Array.from({ length: 9 }, () => ({ x: 0, y: 0 })));
+    game.update(frame, still);
+    expect(game.phase).toBe('upgrade');
+    expect(game.xp).toBe(6);
+    expect(game.choices).toEqual(['faro', 'mao', 'gelo']);
+    game.update(10, up);
+    expect(game.elapsed).toBe(frame);
+    game.choose('troco');
+    expect(game.phase).toBe('upgrade');
+    game.choose('faro');
+    expect(game.phase).toBe('upgrade');
+    expect(game.xp).toBe(1);
+    expect(game.powers.faro).toBe(1);
+    game.choose('troco');
+    expect(game.phase).toBe('running');
+    for (const id of POWER_IDS) game.powers[id] = 2;
+    game.powers.troco = 1;
+    game.xp = game.required;
+    game.update(frame, still);
+    expect(game.choices).toEqual(['troco']);
+    game.choose('troco');
+    expect(game.maxed).toBe(true);
+    game.xp = game.required;
+    game.update(frame, still);
+    expect(game.phase).toBe('running');
+  });
+
+  it('combina Faro, Troco, Latinha e Pastel com três moedas longe do protagonista', () => {
+    const game = start();
+    game.enemies = [];
+    game.hero.hp = 50;
+    game.coins.push({ x: -4, y: 0 }, { x: -4, y: 0.1 }, { x: -4, y: -0.1 });
+    game.update(0.4, still);
+    expect(game.xp).toBe(0);
+    Object.assign(game.powers, { faro: 1, troco: 2, lanche: 1, lata: 2 });
+    game.update(0.4, still);
+    expect(game.collected).toBe(3);
+    game.choose('mao');
+    expect(game.haste).toBeGreaterThan(5);
+    expect(game.hero.hp).toBe(51);
+    const angle = game.angle;
+    game.update(0.1, still);
+    expect(game.angle - angle).toBeCloseTo(0.74);
+    expect(game.cans).toHaveLength(2);
+    expect(game.cans[0].x).toBeCloseTo(-game.cans[1].x);
+  });
+
+  it('Copo gelado dobra o dano da mordida em inimigos lentos', () => {
+    const remaining = (gelo: number) => {
+      const game = start();
+      game.powers.gelo = gelo;
+      const e = game.enemies[0];
+      Object.assign(e, { x: -1.1, y: 0, hp: 80 });
+      game.update(frame, still);
+      return e.hp;
+    };
+    expect(remaining(0)).toBe(80 - 20 - 15);
+    expect(remaining(1)).toBe(80 - 20 - 30);
+  });
+
+  it('o aliado cobre o próprio lado do cerco e a Pedrada aproveita o gelo', () => {
+    const defend = (kind: 'pedrada' | 'copo' | null, post: number, slow = 0) => {
+      const game = start();
+      Object.assign(game.hero, STREET.stop);
+      game.update(frame, still);
+      game.deploy(kind, post);
+      const target = game.enemies[0];
+      game.enemies = [target];
+      Object.assign(target, { x: -4, y: 64, hp: 100, slow });
+      game.update(frame, still);
+      return target;
+    };
+    expect(defend(null, 0).hp).toBe(100);
+    expect(defend('pedrada', 2).hp).toBe(100);
+    expect(defend('pedrada', 0).hp).toBe(74);
+    expect(defend('pedrada', 0, 1).hp).toBe(52);
+    expect(defend('copo', 0).slow).toBeGreaterThan(2);
+  });
+
+  it('só avança a espera dentro do círculo, com o parceiro fixo no posto escolhido', () => {
+    const game = start();
+    Object.assign(game.hero, STREET.stop, { hp: 50 });
+    game.update(frame, still);
+    expect(game.phase).toBe('deploy');
+    game.deploy('copo', 99);
+    expect(game.phase).toBe('deploy');
+    game.deploy('pedrada', 2);
+    expect(game.hero.hp).toBe(70);
+    expect(game.ally).toMatchObject({ ...POSTS[2], kind: 'pedrada' });
+    game.update(0.5, still);
+    expect(game.held).toBeCloseTo(0.5);
+    game.hero.x = -3;
+    game.update(1, still);
+    expect(game.held).toBeCloseTo(0.5);
+    game.deploy('copo', 0);
+    expect(game.ally?.kind).toBe('pedrada');
+    game.hero.x = STREET.stop.x;
+    game.update(0.2, still);
+    expect(game.held).toBeCloseTo(0.7);
+  });
+
+  it('a derrota encerra a partida mesmo se houver uma evolução disponível', () => {
+    const game = start();
+    game.hero.hp = 1;
+    game.xp = game.required;
+    Object.assign(game.enemies[0], { x: 0, y: 0, hp: 100 });
+    game.update(frame, still);
+    expect(game.phase).toBe('lost');
+    game.start();
+    game.update(2, up);
+    expect(game.elapsed).toBe(frame);
+  });
+
+  it.each([30, 60])('permite atravessar, montar uma combinação e vencer a %i Hz', fps => {
+    const game = start();
+    const order: Power[] = ['faro', 'troco', 'lata', 'lanche', 'mao'];
+    for (let i = 0; i < fps * 80 && game.phase !== 'won'; i++) {
+      if (game.phase === 'upgrade') game.choose(order.find(id => game.choices.includes(id)) ?? game.choices[0]);
+      if (game.phase === 'deploy') game.deploy('copo', 0);
+      game.update(1 / fps, game.decided ? {
+        x: STREET.stop.x - game.hero.x, y: STREET.stop.y - game.hero.y,
+      } : up);
+    }
+    expect(game.phase).toBe('won');
+    expect(game.broken).toBeGreaterThanOrEqual(4);
+    expect(game.collected).toBeGreaterThan(20);
+    expect(game.held).toBeCloseTo(STREET.wait);
+    expect(game.powers.faro).toBeGreaterThan(0);
+    expect(game.powers.troco).toBeGreaterThan(0);
+  });
+});

@@ -25,6 +25,7 @@ import { SettingsModal } from './ui/SettingsModal';
 import { SidewalkPanel } from './ui/SidewalkPanel';
 import { SpeechBubbles, type ProjectedBubble } from './ui/SpeechBubbles';
 import { SupportBar, supportShortcut } from './ui/SupportBar';
+import { SurvivalStage } from './ui/SurvivalStage';
 import { TaskModal } from './ui/TaskModal';
 import { TutorialOverlay } from './ui/TutorialOverlay';
 import { UpgradePopover } from './ui/UpgradePopover';
@@ -38,6 +39,12 @@ export const App: React.FC = () => {
   const engineRef = useRef<GameEngine | null>(null);
   const sceneRef = useRef<BotecoScene | null>(null);
   const soundRef = useRef<SoundManager | null>(null);
+  const onStreet = useRef(false);
+  const [street, setStreet] = useState<'menu' | 'campaign' | null>(null);
+  const openStreet = useCallback((from: 'menu' | 'campaign') => {
+    onStreet.current = true;
+    setStreet(from);
+  }, []);
 
   if (!engineRef.current) {
     const armor = new URLSearchParams(window.location.search).get('blindagem');
@@ -94,6 +101,7 @@ export const App: React.FC = () => {
       sceneRef.current?.handleGameEvent(event);
 
       if (event.type === 'wave_start') setShowCooler(false);
+      if (event.type === 'wave_clear' && event.waveNumber === 7) openStreet('campaign');
       if (event.type === 'victory') pendingUnlock.current = event.unlockedHelper;
 
       if (event.type === 'checkpoint_changed' || event.type === 'victory' || event.type === 'defeat') {
@@ -115,7 +123,7 @@ export const App: React.FC = () => {
     });
 
     return unsub;
-  }, []);
+  }, [openStreet]);
 
   useEffect(() => {
     const syncCampaign = (event: StorageEvent) => {
@@ -159,6 +167,7 @@ export const App: React.FC = () => {
       return;
     }
     sceneRef.current = botecoScene;
+    if (new URLSearchParams(window.location.search).get('modo') === 'sobrevivencia') openStreet('menu');
 
     // Start menu music and unlock on first user interaction
     soundRef.current?.playMenuMusic();
@@ -175,6 +184,10 @@ export const App: React.FC = () => {
     const tick = (now: number) => {
       const dt = Math.min((now - lastTime) / 1000, 0.25);
       lastTime = now;
+      if (onStreet.current) {
+        rafId = window.requestAnimationFrame(tick);
+        return;
+      }
 
       engine.update(dt);
       // Keep the victory celebration first. The reward is already saved, even on skip.
@@ -241,7 +254,7 @@ export const App: React.FC = () => {
       botecoScene.dispose();
       sceneRef.current = null;
     };
-  }, []);
+  }, [openStreet]);
 
   useEffect(() => {
     soundRef.current?.setGamePaused(Boolean(cutsceneUi?.active) || (hud.phase === 'paused' && !jukeboxOrigin));
@@ -250,7 +263,7 @@ export const App: React.FC = () => {
   // Keyboard shortcuts (1-6 cards, Esc deselect/pause, P pause)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (sceneRef.current?.isCutsceneActive()) return;
+      if (onStreet.current || sceneRef.current?.isCutsceneActive()) return;
       const engine = engineRef.current!;
       if (showCooler || showSidewalk || showSettings || jukeboxOrigin || engine.taskSystem.activeTask?.isOpen || e.repeat
         || (e.target instanceof HTMLElement && /INPUT|SELECT|TEXTAREA/.test(e.target.tagName))) return;
@@ -304,7 +317,7 @@ export const App: React.FC = () => {
   useEffect(() => {
     const onHidden = () => {
       const engine = engineRef.current!;
-      if (document.hidden && engine.phase === 'playing' && !engine.taskSystem.activeTask?.isOpen) {
+      if (!onStreet.current && document.hidden && engine.phase === 'playing' && !engine.taskSystem.activeTask?.isOpen) {
         engine.setPaused(true);
         setHud(engine.getSnapshot());
       }
@@ -487,7 +500,7 @@ export const App: React.FC = () => {
 
   return (
     <div
-      className={inMatch && !cutsceneUi?.active ? "game-shell in-match" : "game-shell"}
+      className={inMatch && !street && !cutsceneUi?.active ? "game-shell in-match" : "game-shell"}
       style={{
         ['--ui-wood' as string]: `url(${import.meta.env.BASE_URL}ui/wood-plank.webp)`,
         ['--ui-wood-dark' as string]: `url(${import.meta.env.BASE_URL}ui/wood-dark.webp)`,
@@ -519,8 +532,26 @@ export const App: React.FC = () => {
         </div>
       )}
 
-      {!webglError && hud.phase === 'menu' && (
+      {street && sceneRef.current && (
+        <SurvivalStage
+          renderer={sceneRef.current}
+          sound={soundRef.current}
+          campaign={street === 'campaign'}
+          muted={audioSettings.muted}
+          onMute={handleToggleMute}
+          onExit={() => {
+            onStreet.current = false;
+            if (street === 'menu') soundRef.current!.playMenuMusic();
+            else soundRef.current!.setGamePaused(false);
+            setStreet(null);
+            syncHudNow();
+          }}
+        />
+      )}
+
+      {!street && !webglError && hud.phase === 'menu' && (
         <MainMenu
+          onSurvival={() => openStreet('menu')}
           resumeWave={campaign.checkpoint ? campaign.checkpoint.waveIndex + 1 : null}
           onResume={handleResume}
           onPlay={() => setShowCampaign(true)}
@@ -547,7 +578,7 @@ export const App: React.FC = () => {
         />
       )}
 
-      {!webglError && inMatch && !cutsceneUi?.active && (
+      {!street && !webglError && inMatch && !cutsceneUi?.active && (
         <>
           <HudTop
             hud={hud}

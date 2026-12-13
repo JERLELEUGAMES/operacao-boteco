@@ -58,6 +58,7 @@ export class BotecoScene {
   private container: HTMLElement;
   private engine: GameEngine;
   private renderer: THREE.WebGLRenderer;
+  private resizeCount = 0;
   private composer: EffectComposer | null = null;
   private readonly compactRendering: boolean;
   private scene: THREE.Scene;
@@ -296,7 +297,11 @@ export class BotecoScene {
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h);
     this.composer?.setSize(w, h);
+    this.resizeCount++;
   }
+
+  // Resizing the shared canvas clears even a previously rendered, paused scene.
+  public get canvasRevision(): number { return this.resizeCount; }
 
   private applyCameraSpherical(): void {
     const sinPhi = Math.sin(this.polar);
@@ -1046,6 +1051,10 @@ export class BotecoScene {
 
   public clearTransientEffects(): void {
     this.effects.clear();
+  }
+
+  public renderStreet(scene: THREE.Scene, camera: THREE.Camera): void {
+    this.renderer.render(scene, camera);
   }
 
   public dispose(): void {
