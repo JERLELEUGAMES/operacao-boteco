@@ -25,30 +25,38 @@ O navegador guarda a última preparação válida. Use **Retomar onda** para vol
 
 ## Sobrevivência em Diadema
 
-O Mecânico avisou que o Kadett está pronto. Em **O último ônibus**, atravesse a rua com o Caramelo e segure o ponto por 25 segundos. A fase aparece depois da onda 7. Você também pode entrar pelo menu ou [jogar a travessia no servidor local](http://localhost:5185/?modo=sobrevivencia).
+O Mecânico avisou que o Kadett está pronto. Em **O último ônibus**, vá com o Caramelo até o ponto, segure a área por 25 segundos e embarque. A fase aparece depois da onda 7. Você também pode entrar pelo menu ou [jogar a travessia no servidor local](http://localhost:5185/?modo=sobrevivencia).
 
-- Mova-se com **WASD**, **setas** ou arrastando o dedo ou o mouse. Os socos atingem tudo no anel de alcance. Fique perto dos caixotes para quebrá-los. Os mais baixos, de barra verde, cedem primeiro.
+- Escolha a **Rua da Feira** (61 m, mais moedas) ou o **Beco do Giba** (41 m, passagem estreita e uma emboscada na saída do boteco). Na pausa ou no fim, **Escolher outro caminho** inicia uma nova tentativa.
+- Ande com **WASD** ou arraste à esquerda. O **Soco** atinge tudo no anel e permite andar também pelas setas. Fique perto dos caixotes para quebrá-los. Os mais baixos, de barra verde, cedem primeiro.
+- Aperte **Q** ou toque no nome do ataque para alternar entre **Soco**, **Garrafão** (impacto e empurrão em área), **Labareda** (garrafa encantada que deixa fogo no chão) e **Taco de sinuca** (atinge todos em linha). Nos três últimos, mire com o mouse, as setas ou arraste à direita. O golpe dispara quando há algo na mira e o intervalo terminou. O Caramelo e as latinhas continuam por conta própria.
 - Os adversários ocupam espaço. Ande contra um deles para empurrá-lo. Se a turma estiver prensada contra uma barreira, procure uma brecha ou quebre as caixas.
-- Cada trecho tem um grupo limitado de adversários. Depois do aviso **Trecho livre!**, atravesse a próxima fileira de caixotes para encontrar mais gente. Voltar e cruzar a mesma fileira outra vez não renova o grupo.
+- Cada trecho tem um grupo limitado de adversários. Depois do aviso **Trecho livre!**, atravesse a próxima fileira de caixotes para encontrar mais gente. A cada duas fileiras novas, você recupera até 6 de vida. Voltar e cruzar a mesma fileira não renova o grupo.
 - As evoluções custam 3, 4, 5, 6, 7 e 8 moedas. Depois, o custo sobe de duas em duas. Escolha com **1**, **2**, **3**, clique ou toque. Enquanto a rua está azul, o tempo corre a **16%**. A música segue normal. Ainda dá para andar, tomar dano ou até pegar o ônibus.
 - Cada poder tem quatro níveis. Para ativar um combo, junte os dois poderes e some pelo menos quatro níveis entre eles, como II + II ou III + I. A carta com borda dourada ativa um combo. A pausa mostra o guia completo e marca os combos ativos.
 - Ao entrar no círculo, escolha um posto fixo para o Véio do Copo ou o Tio da Pedrada. Também dá para dispensar a ajuda. Sair do círculo pausa a espera e a chegada de reforços. Quem já está na rua continua perseguindo você.
+- Depois de 7 s no ponto, o **Síndico do Ponto** entra na briga. Saia do círculo vermelho antes do pisão. Quando os 25 s terminarem, você terá 10 s para acabar com o Síndico, caso ainda esteja de pé, e dar sinal pisando no amarelo à direita. Siga os pontos verdes até a porta à esquerda em até 8 s.
 - Use **Esc**, **P** ou o botão de pausa para interromper ou reiniciar. A combinação vale por uma tentativa. Pular, perder ou repetir a travessia preserva a preparação da onda 8. Pelo menu, a campanha salva também fica intacta.
 
-### Qual caminho seguir?
+### De olho na turma
+
+O **Entregador** dispara na faixa amarela. O **Porteiro** resiste aos empurrões. A **Sogra** chama dois parentes que não deixam moedas. A **Socorrista** cura os vizinhos próximos. O **Batedor** leva até três moedas do nível atual. Derrube-o para recuperá-las. O **Fiscal** suspende um poder por até 4 s. Derrubá-lo encerra a suspensão.
+
+### Combinações
 
 | Poderes | Efeito do combo |
 | --- | --- |
-| Mão pesada + Abre a roda | **Chega pra lá** cria uma onda maior a cada terceiro soco. |
+| Mão pesada + Abre a roda | **Chega pra lá** solta uma onda em volta do soco ou na ponta da mira a cada três golpes. |
 | Copo gelado + Mordida dupla | **Quebra-gelo** faz o Caramelo espalhar dano e lentidão ao morder um alvo lento. |
-| Copo gelado + Abre a roda | **Frente fria** congela a turma a cada terceiro soco. |
+| Copo gelado + Abre a roda | **Frente fria** congela os alvos a cada terceiro golpe. |
 | Faro de ouro + Troco quente | **Troco em dobro** libera uma onda de dano a cada cinco moedas. |
-| Troco quente + Latinha giratória | **Latinha elétrica** acerta um segundo alvo enquanto durar a aceleração. |
+| Troco quente + Latinha giratória | **Furacão de latinhas** põe seis latas em órbitas opostas. O dano salta para outro alvo enquanto durar a aceleração. |
+| Faro de ouro + Mordida dupla | **Matilha caramelo** traz dois cães para cercar outros alvos e recolher moedas. |
 | Pastel da feira + Faro de ouro | **Marmita reserva** protege contra um golpe a cada doze moedas. |
 
 Passe sobre os itens para coletá-los. O Caramelo busca só moedas. O **Caldo de cana** restaura 28 de vida e fica no chão se a vida estiver cheia. O **Cafezinho** acelera os passos e ajuda a empurrar por 8 s. O **Canhão de espuma** ataca grupos automaticamente por 7 s e deixa os alvos lentos.
 
-No primeiro cruzamento depois dos caixotes, a **Pimenta braba** à esquerda aumenta o dano do soco em 60% e reduz a velocidade em 25% por 9 s. À direita, o **Fiado** rende seis moedas e chama quatro cobradores. Também dá para passar pelo meio e seguir sem pegar nenhum dos dois.
+Na Rua da Feira, no primeiro cruzamento depois dos caixotes, a **Pimenta braba** à esquerda aumenta o dano do golpe principal em 60% e reduz a velocidade em 25% por 9 s. À direita, o **Fiado** rende seis moedas e chama quatro cobradores. Também dá para passar pelo meio e seguir sem pegar nenhum dos dois.
 
 ## Jukebox
 
@@ -81,7 +89,7 @@ npm run preview -- --base /operacao-boteco/
 
 ## Comparações de balanceamento
 
-Use `VITE_SIMULACAO=1 npm test -- SurvivalBalance --reporter=default` para comparar quatro estratégias de sobrevivência em 100 trajetos por cenário. A simulação compara o avanço direto e o avanço a um quarto do passo, ambos circulando no ponto. Um terceiro cenário repete o avanço direto e fica parado ao chegar. Os trajetos variam a direção, o parceiro e o posto. O jogador espera 2,5 segundos reais antes de escolher cada poder. O relatório mostra chegadas, nível na chegada, vitórias e médias de nível, combos e vida nas vitórias.
+Use `VITE_SIMULACAO=1 npm test -- SurvivalBalance --reporter=default` para comparar quatro estratégias de sobrevivência em 100 trajetos por cenário. A simulação compara o avanço direto e o avanço a um quarto do passo, ambos circulando no ponto. Também percorre o beco e repete o avanço direto ficando parado no ponto. Os trajetos variam a direção, o parceiro e o posto. O jogador espera 2,5 segundos reais antes de escolher cada poder. O relatório mostra chegadas, nível na chegada, derrotas do chefão, sinais ao ônibus, vitórias e médias de nível, combos e vida nas vitórias.
 
 A suíte usa 25 sementes por estratégia. Para ampliar para 100 e imprimir as derrotas por onda, as fugas na junção e as perdas de torres contra blindadas, use o comando abaixo em Bash.
 
