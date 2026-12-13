@@ -44,6 +44,8 @@ import {
   createBrickBumpTexture,
   createBrickTexture,
   createChalkboardTexture,
+  createConcreteCurbBumpTexture,
+  createConcreteCurbTexture,
   createCounterWoodTexture,
   createFiadoSignTexture,
   createManholeTexture,
@@ -104,9 +106,9 @@ export function buildBotecoMap(): BotecoMapHandles {
     new THREE.MeshStandardMaterial({
       map: stoneSubTex,
       bumpMap: stoneSubBump,
-      bumpScale: 0.045,
-      roughness: 0.86,
-      envMapIntensity: 1.15,
+      bumpScale: 0.052,
+      roughness: 0.82,
+      envMapIntensity: 0.35,
     })
   );
   courtyardBase.position.set(-1.1, -0.06, 0.25);
@@ -159,16 +161,16 @@ export function buildBotecoMap(): BotecoMapHandles {
   const matAltA = new THREE.MeshStandardMaterial({
     map: texAltA,
     bumpMap: paverBump,
-    bumpScale: 0.048,
-    roughness: 0.8,
-    envMapIntensity: 1.25,
+    bumpScale: 0.055,
+    roughness: 0.76,
+    envMapIntensity: 0.38,
   });
   const matAltB = new THREE.MeshStandardMaterial({
     map: texAltB,
     bumpMap: paverBump,
-    bumpScale: 0.048,
-    roughness: 0.8,
-    envMapIntensity: 1.25,
+    bumpScale: 0.055,
+    roughness: 0.76,
+    envMapIntensity: 0.38,
   });
 
   const tileGeometry = new THREE.BoxGeometry(TILE_SIZE - 0.05, 0.05, TILE_SIZE - 0.05);
@@ -540,7 +542,12 @@ export function buildBotecoMap(): BotecoMapHandles {
     map: createAgedBotecoWallTexture(6, 1.3),
     roughness: 0.85,
   });
-  const wallCapMat = new THREE.MeshStandardMaterial({ color: 0xa8947d, roughness: 0.8 });
+  const wallCapMat = new THREE.MeshStandardMaterial({
+    map: createConcreteCurbTexture(6, 1),
+    bumpMap: createConcreteCurbBumpTexture(6, 1),
+    bumpScale: 0.03,
+    roughness: 0.84,
+  });
 
   const backWall = new THREE.Mesh(new THREE.BoxGeometry(13.6, 2.85, 0.38), backWallMat);
   backWall.position.set(1.5, 1.42, -5.65);

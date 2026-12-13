@@ -6,6 +6,8 @@ import {
   createBrickTexture,
   createCounterWoodTexture,
   createCrateLabelTexture,
+  createOakBarrelBumpTexture,
+  createOakBarrelTexture,
   createPlasterWallTexture,
   createSoccerBallTexture,
   createTerracottaBumpTexture,
@@ -780,8 +782,13 @@ export function createStylizedTree(): THREE.Group {
 
 export function createOakBarrel(): THREE.Group {
   const g = new THREE.Group();
-  const woodMat = mat(0x7c4a21, 0.72);
-  const hoopMat = mat(0x334155, 0.45, 0.7);
+  const woodMat = new THREE.MeshStandardMaterial({
+    map: createOakBarrelTexture(2, 1),
+    bumpMap: createOakBarrelBumpTexture(2, 1),
+    bumpScale: 0.035,
+    roughness: 0.62,
+  });
+  const hoopMat = mat(0x27303f, 0.38, 0.78);
 
   const body = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.34, 0.88, 14), woodMat);
   body.position.y = 0.44;

@@ -254,6 +254,58 @@ export function createCounterWoodTexture(
   return tex;
 }
 
+export function createOakBarrelTexture(repeatX = 1, repeatY = 1): THREE.CanvasTexture {
+  const key = `oak_barrel_albedo_${repeatX}_${repeatY}`;
+  const cached = textureCache.get(key);
+  if (cached) return cached;
+
+  const [canvas, ctx] = makeCanvas(256, 256);
+  ctx.fillStyle = '#6f3e19';
+  ctx.fillRect(0, 0, 256, 256);
+  const tex = toTex(canvas, repeatX, repeatY, key);
+  hydrateCanvasTexture(tex, canvas, 'oak-barrel.webp');
+  return tex;
+}
+
+export function createOakBarrelBumpTexture(repeatX = 1, repeatY = 1): THREE.CanvasTexture {
+  const key = `oak_barrel_bump_${repeatX}_${repeatY}`;
+  const cached = textureCache.get(key);
+  if (cached) return cached;
+
+  const [canvas, ctx] = makeCanvas(256, 256);
+  ctx.fillStyle = '#909090';
+  ctx.fillRect(0, 0, 256, 256);
+  const tex = toBumpTex(canvas, repeatX, repeatY, key);
+  hydrateCanvasTexture(tex, canvas, 'oak-barrel.webp', { grayscaleBump: true });
+  return tex;
+}
+
+export function createConcreteCurbTexture(repeatX = 4, repeatY = 1): THREE.CanvasTexture {
+  const key = `concrete_curb_albedo_${repeatX}_${repeatY}`;
+  const cached = textureCache.get(key);
+  if (cached) return cached;
+
+  const [canvas, ctx] = makeCanvas(256, 256);
+  ctx.fillStyle = '#9e9282';
+  ctx.fillRect(0, 0, 256, 256);
+  const tex = toTex(canvas, repeatX, repeatY, key);
+  hydrateCanvasTexture(tex, canvas, 'sidewalk-concrete.webp');
+  return tex;
+}
+
+export function createConcreteCurbBumpTexture(repeatX = 4, repeatY = 1): THREE.CanvasTexture {
+  const key = `concrete_curb_bump_${repeatX}_${repeatY}`;
+  const cached = textureCache.get(key);
+  if (cached) return cached;
+
+  const [canvas, ctx] = makeCanvas(256, 256);
+  ctx.fillStyle = '#808080';
+  ctx.fillRect(0, 0, 256, 256);
+  const tex = toBumpTex(canvas, repeatX, repeatY, key);
+  hydrateCanvasTexture(tex, canvas, 'sidewalk-concrete.webp', { grayscaleBump: true });
+  return tex;
+}
+
 export function createAsphaltTexture(
   repeatX = 12,
   repeatY = 9

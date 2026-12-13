@@ -123,8 +123,8 @@ export class BotecoScene {
     this.onThunder = onThunder;
 
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0x1b1d36);
-    this.scene.fog = new THREE.Fog(0x1b1d36, 36, 74);
+    this.scene.background = new THREE.Color(0x0d1226);
+    this.scene.fog = new THREE.Fog(0x0d1226, 36, 74);
 
     this.camera = new THREE.PerspectiveCamera(
       30,
@@ -144,15 +144,15 @@ export class BotecoScene {
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.shadowMap.autoUpdate = false;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.12;
+    this.renderer.toneMappingExposure = 1.08;
     container.appendChild(this.renderer.domElement);
 
-    // Subtle PBR environment light for GLB characters + async preloading
+    // Subtle PBR environment light (kept restrained so shadows stay deep & crisp)
     const pmrem = new THREE.PMREMGenerator(this.renderer);
     const roomEnv = new RoomEnvironment();
     this.envRenderTarget = pmrem.fromScene(roomEnv, 0.04);
     this.scene.environment = this.envRenderTarget.texture;
-    this.scene.environmentIntensity = 0.55;
+    this.scene.environmentIntensity = 0.28;
     roomEnv.dispose();
     pmrem.dispose();
     void preloadEsposaModel().catch(() => {
@@ -181,7 +181,7 @@ export class BotecoScene {
       this.composer = new EffectComposer(this.renderer);
       this.composer.setPixelRatio(1);
       this.composer.addPass(new RenderPass(this.scene, this.camera));
-      this.composer.addPass(new UnrealBloomPass(new THREE.Vector2(), 0.24, 0.45, 0.88));
+      this.composer.addPass(new UnrealBloomPass(new THREE.Vector2(), 0.3, 0.5, 0.82));
       this.composer.addPass(new OutputPass());
     }
 
@@ -190,45 +190,50 @@ export class BotecoScene {
   }
 
   private setupLights(): void {
-    this.hemiLight = new THREE.HemisphereLight(0xffd6a5, 0x5c2d16, 0.88);
+    this.hemiLight = new THREE.HemisphereLight(0x5b7bb8, 0x281308, 0.38);
     this.scene.add(this.hemiLight);
 
-    this.dirLight = new THREE.DirectionalLight(0xffe4b5, 1.24);
-    this.dirLight.position.set(10, 20, 14);
+    this.dirLight = new THREE.DirectionalLight(0xffdfad, 2.35);
+    this.dirLight.position.set(11, 13.5, 11.5);
     this.dirLight.castShadow = true;
-    this.dirLight.shadow.mapSize.setScalar(this.compactRendering ? 768 : 1024);
-    this.dirLight.shadow.bias = -0.0005;
-    this.dirLight.shadow.normalBias = 0.02;
-    this.dirLight.shadow.camera.near = 2;
-    this.dirLight.shadow.camera.far = 55;
-    this.dirLight.shadow.camera.left = -16;
-    this.dirLight.shadow.camera.right = 16;
-    this.dirLight.shadow.camera.top = 14;
-    this.dirLight.shadow.camera.bottom = -14;
+    this.dirLight.shadow.mapSize.setScalar(this.compactRendering ? 1024 : 2048);
+    this.dirLight.shadow.bias = -0.0003;
+    this.dirLight.shadow.normalBias = 0.018;
+    this.dirLight.shadow.camera.near = 3;
+    this.dirLight.shadow.camera.far = 48;
+    this.dirLight.shadow.camera.left = -13.8;
+    this.dirLight.shadow.camera.right = 13.8;
+    this.dirLight.shadow.camera.top = 10.5;
+    this.dirLight.shadow.camera.bottom = -10.5;
     this.scene.add(this.dirLight);
 
-    // Warm rim directional light from behind-left for depth & silhouette pop
-    const rimDir = new THREE.DirectionalLight(0xffb74d, 0.55);
-    rimDir.position.set(-14, 9, -12);
+    // Cool night-blue back rim light for clear silhouette separation against shadows
+    const rimDir = new THREE.DirectionalLight(0x7aa6ff, 0.58);
+    rimDir.position.set(-14, 10, -12);
     this.scene.add(rimDir);
 
-    // Warm golden boteco counter & shelf glow
-    this.barWarmLight = new THREE.PointLight(0xffb74d, 8.8, 17);
-    this.barWarmLight.position.set(-8.9, 3.0, -1.0);
+    // Warm golden boteco counter & shelf glow with real localized shadow casting
+    this.barWarmLight = new THREE.PointLight(0xffad42, 13.5, 16, 1.45);
+    this.barWarmLight.position.set(-8.3, 3.15, -0.9);
+    if (!this.compactRendering) {
+      this.barWarmLight.castShadow = true;
+      this.barWarmLight.shadow.mapSize.setScalar(512);
+      this.barWarmLight.shadow.bias = -0.0008;
+    }
     this.scene.add(this.barWarmLight);
 
-    // Warm string-light patio spill
-    this.patioFillLight = new THREE.PointLight(0xffb86c, 5.6, 28);
-    this.patioFillLight.position.set(-1.5, 5.2, -3.5);
+    // Restrained string-light patio spill so center courtyard keeps crisp directional shadows
+    this.patioFillLight = new THREE.PointLight(0xffb86c, 2.4, 24, 1.5);
+    this.patioFillLight.position.set(-1.0, 5.2, -3.5);
     this.scene.add(this.patioFillLight);
 
     // Warm entrance gate lantern on the right
-    this.gateWarmLight = new THREE.PointLight(0xffb74d, 5.4, 14);
-    this.gateWarmLight.position.set(9.2, 3.3, 0);
+    this.gateWarmLight = new THREE.PointLight(0xffb74d, 4.2, 12, 1.4);
+    this.gateWarmLight.position.set(9.2, 3.2, 0);
     this.scene.add(this.gateWarmLight);
 
     // Subtle warm bounce on foreground sidewalk & tables
-    this.sidewalkBounceLight = new THREE.PointLight(0xf59e0b, 2.8, 15);
+    this.sidewalkBounceLight = new THREE.PointLight(0xf59e0b, 1.6, 12, 1.5);
     this.sidewalkBounceLight.position.set(1.2, 2.2, 5.2);
     this.scene.add(this.sidewalkBounceLight);
 
@@ -627,10 +632,10 @@ export class BotecoScene {
     }
 
     // String lights, churrasqueira fire/embers/smoke, swaying plants, TV soccer & Brazilian flag
-    this.barWarmLight.intensity = (8.2 + Math.sin(this.elapsed * 7.5) * 0.45) * this.warmLightFactor;
-    this.patioFillLight.intensity = 5.4 * this.warmLightFactor;
-    this.gateWarmLight.intensity = (5.2 + Math.sin(this.elapsed * 5.2) * 0.25) * this.warmLightFactor;
-    this.sidewalkBounceLight.intensity = 2.7 * this.warmLightFactor;
+    this.barWarmLight.intensity = (13.2 + Math.sin(this.elapsed * 7.5) * 0.7) * this.warmLightFactor;
+    this.patioFillLight.intensity = 2.4 * this.warmLightFactor;
+    this.gateWarmLight.intensity = (4.2 + Math.sin(this.elapsed * 5.2) * 0.25) * this.warmLightFactor;
+    this.sidewalkBounceLight.intensity = 1.6 * this.warmLightFactor;
     this.mapHandles.churrasqueiraGlow.intensity = 4.6 + Math.sin(this.elapsed * 13) * 0.9;
     this.mapHandles.flameMeshes.forEach((flame, idx) => {
       flame.scale.y = 0.85 + Math.sin(this.elapsed * 16 + idx * 1.4) * 0.3;

@@ -310,7 +310,6 @@ export const App: React.FC = () => {
   const enterMatch = (playCutscene = false) => {
     soundRef.current?.unlock();
     soundRef.current?.playClick();
-    soundRef.current?.startMusic();
     sceneRef.current?.clearTransientEffects();
     sceneRef.current?.resetCameraView();
     setShowCampaign(false);
@@ -318,6 +317,7 @@ export const App: React.FC = () => {
     setTutorialDismissed(false);
 
     if (playCutscene && sceneRef.current) {
+      soundRef.current?.stopMusic();
       const engine = engineRef.current!;
       engine.setPaused(true);
       const audio = soundRef.current?.getSettings();
@@ -326,12 +326,14 @@ export const App: React.FC = () => {
         audio?.masterVolume ?? 0.8,
         () => {
           engineRef.current!.setPaused(false);
+          soundRef.current?.startMusic();
           setCutsceneUi(null);
           syncHudNow();
         }
       );
       setCutsceneUi(sceneRef.current.getCutsceneUiState());
     } else {
+      soundRef.current?.startMusic();
       setCutsceneUi(null);
     }
 
@@ -344,7 +346,12 @@ export const App: React.FC = () => {
     return engineRef.current!.trincaUnlocked ? { ...current, trincaUnlocked: true as const } : current;
   };
 
-  const handleStartGame = (turnIndex: number, freeLoadout = false, sidewalk: SidewalkKind | null = null) => {
+  const handleStartGame = (
+    turnIndex: number,
+    freeLoadout = false,
+    sidewalk: SidewalkKind | null = null,
+    playCutscene = turnIndex === 0
+  ) => {
     const engine = engineRef.current!;
     const latest = getLatestCampaign();
     const replacingSave = latest.checkpoint
@@ -354,7 +361,7 @@ export const App: React.FC = () => {
     engine.trincaUnlocked ||= latest.trincaUnlocked === true;
     const previousRun = activeRun.current;
     activeRun.current = { id: createRunId(), replace: true };
-    if (engine.startNewGame(turnIndex, freeLoadout, sidewalk)) enterMatch(true);
+    if (engine.startNewGame(turnIndex, freeLoadout, sidewalk)) enterMatch(playCutscene);
     else activeRun.current = previousRun;
   };
 
@@ -390,7 +397,7 @@ export const App: React.FC = () => {
     syncHudNow();
   };
 
-  const handleRestart = () => handleStartGame(hud.turnIndex, hud.freeLoadout, hud.sidewalk?.kind);
+  const handleRestart = () => handleStartGame(hud.turnIndex, hud.freeLoadout, hud.sidewalk?.kind, true);
 
   const handleOpenSidewalk = () => {
     const engine = engineRef.current!;
@@ -429,13 +436,17 @@ export const App: React.FC = () => {
   const handleChangeAudio = (partial: Partial<AudioSettings>) => {
     soundRef.current!.unlock();
     soundRef.current!.updateSettings(partial);
-    setAudioSettings(soundRef.current!.getSettings());
+    const updated = soundRef.current!.getSettings();
+    setAudioSettings(updated);
+    sceneRef.current?.setCutsceneAudio(updated.muted, updated.masterVolume);
   };
 
   const handleToggleMute = () => {
     soundRef.current!.unlock();
     soundRef.current!.toggleMute();
-    setAudioSettings(soundRef.current!.getSettings());
+    const updated = soundRef.current!.getSettings();
+    setAudioSettings(updated);
+    sceneRef.current?.setCutsceneAudio(updated.muted, updated.masterVolume);
   };
 
   const handleOpenJukebox = () => {

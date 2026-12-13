@@ -42,10 +42,14 @@ function easeOutCubic(t: number): number {
   return 1 - Math.pow(1 - x, 3);
 }
 
-function lerpShot(a: CameraShot, b: CameraShot, t: number): CameraShot {
+function lerpShot(a: CameraShot, b: CameraShot, t: number, arcHeight = 0): CameraShot {
   const k = clamp01(t);
+  const pos = a.pos.clone().lerp(b.pos, k);
+  if (arcHeight !== 0) {
+    pos.y += Math.sin(k * Math.PI) * arcHeight;
+  }
   return {
-    pos: a.pos.clone().lerp(b.pos, k),
+    pos,
     look: a.look.clone().lerp(b.look, k),
   };
 }
@@ -82,6 +86,7 @@ export class IntroCutsceneDirector {
     this.active = true;
     this.firedCues.clear();
     this.audio.setMuted(muted, volume);
+    this.audio.startMusic();
 
     this.stageActors();
   }
@@ -97,7 +102,7 @@ export class IntroCutsceneDirector {
 
   private finish(): void {
     this.active = false;
-    this.audio.stopSpeech();
+    this.audio.stopMusic();
     this.cleanup();
     const cb = this.onComplete;
     this.onComplete = undefined;
@@ -282,41 +287,42 @@ export class IntroCutsceneDirector {
 
   private evaluateCameraShot(t: number): CameraShot {
     // Keyframes matching Scenes 1..6 (Dolly In, Pan, Whip Pan, Close-Up, Low Angle, Crane Up)
+    // All owner shots keep >= 3.1m clearance outside the bar veranda posts & above/away from all Bebuns heads.
     const wideNight: CameraShot = {
-      pos: new THREE.Vector3(6.5, 11.5, 15.5),
+      pos: new THREE.Vector3(6.8, 11.8, 15.8),
       look: new THREE.Vector3(-2.5, 1.5, -1.5),
     };
     const overRoofToBar: CameraShot = {
-      pos: new THREE.Vector3(-3.8, 3.6, 3.2),
-      look: new THREE.Vector3(-8.8, 1.4, -1.4),
+      pos: new THREE.Vector3(-3.2, 3.85, 3.5),
+      look: new THREE.Vector3(-8.8, 1.48, -1.35),
     };
     const ownerCloseUp: CameraShot = {
-      pos: new THREE.Vector3(-6.7, 1.85, -0.45),
-      look: new THREE.Vector3(-9.35, 1.45, -1.35),
+      pos: new THREE.Vector3(-6.05, 2.22, 0.42),
+      look: new THREE.Vector3(-9.35, 1.52, -1.35),
     };
     const gateSight: CameraShot = {
-      pos: new THREE.Vector3(4.2, 2.2, 2.8),
-      look: new THREE.Vector3(10.5, 1.1, 0.2),
+      pos: new THREE.Vector3(4.2, 2.45, 3.1),
+      look: new THREE.Vector3(10.5, 1.15, 0.15),
     };
     const ownerDramaticZoom: CameraShot = {
-      pos: new THREE.Vector3(-7.3, 1.72, -0.95),
-      look: new THREE.Vector3(-9.35, 1.48, -1.35),
+      pos: new THREE.Vector3(-6.45, 2.08, -0.05),
+      look: new THREE.Vector3(-9.35, 1.56, -1.35),
     };
     const bebumsPanStart: CameraShot = {
-      pos: new THREE.Vector3(-0.5, 3.2, 5.2),
-      look: new THREE.Vector3(-4.2, 1.0, -2.5),
+      pos: new THREE.Vector3(-0.4, 3.25, 5.4),
+      look: new THREE.Vector3(-4.2, 1.05, -2.5),
     };
     const bebumsPanEnd: CameraShot = {
-      pos: new THREE.Vector3(-1.5, 2.8, 5.8),
-      look: new THREE.Vector3(-4.5, 1.0, 2.0),
+      pos: new THREE.Vector3(-1.4, 2.95, 5.9),
+      look: new THREE.Vector3(-4.5, 1.05, 1.8),
     };
     const ownerLowAngle: CameraShot = {
-      pos: new THREE.Vector3(-6.4, 1.15, 0.2),
+      pos: new THREE.Vector3(-5.85, 1.62, 2.25),
       look: new THREE.Vector3(-9.35, 1.68, -1.35),
     };
     const gateLowAngle: CameraShot = {
-      pos: new THREE.Vector3(5.6, 1.15, 2.2),
-      look: new THREE.Vector3(10.8, 1.15, 0.0),
+      pos: new THREE.Vector3(5.6, 1.35, 2.5),
+      look: new THREE.Vector3(10.8, 1.2, 0.0),
     };
     const gameplayFinal: CameraShot = {
       pos: this.gameplayCameraPos.clone(),
@@ -325,25 +331,25 @@ export class IntroCutsceneDirector {
 
     if (t < 6.0) {
       // Cena 1: Travelling smooth from wide night roof to Bar Owner medium shot
-      return lerpShot(wideNight, overRoofToBar, easeInOutCubic(t / 5.8));
+      return lerpShot(wideNight, overRoofToBar, easeInOutCubic(t / 5.8), 0.8);
     }
     if (t < 9.0) {
-      // Cena 2a: Dolly in to Close-up on Owner
+      // Cena 2a: Dolly in to safe Close-up on Owner
       return lerpShot(overRoofToBar, ownerCloseUp, easeOutCubic((t - 6.0) / 1.8));
     }
     if (t < 12.0) {
-      // Cena 2b: Whip pan to right entrance gate
-      return lerpShot(ownerCloseUp, gateSight, easeInOutCubic((t - 9.0) / 0.85));
+      // Cena 2b: Arced Whip pan above Bebuns to right entrance gate
+      return lerpShot(ownerCloseUp, gateSight, easeInOutCubic((t - 9.0) / 0.85), 1.45);
     }
     if (t < 18.0) {
-      // Cena 3: Whip back to Owner & dramatic dolly-in zoom
-      if (t < 12.8) return lerpShot(gateSight, ownerCloseUp, easeInOutCubic((t - 12.0) / 0.75));
+      // Cena 3: Arced Whip back to Owner & dramatic dolly-in zoom
+      if (t < 12.8) return lerpShot(gateSight, ownerCloseUp, easeInOutCubic((t - 12.0) / 0.75), 1.45);
       return lerpShot(ownerCloseUp, ownerDramaticZoom, easeInOutCubic((t - 14.2) / 3.2));
     }
     if (t < 27.0) {
-      // Cena 4: Pan across Bebuns, then Low Angle commander speech
+      // Cena 4: Pan across Bebuns, then arced sweep to Low Angle commander speech (never clips Trabuco/Latinha)
       if (t < 22.5) return lerpShot(bebumsPanStart, bebumsPanEnd, easeInOutCubic((t - 18.0) / 4.2));
-      return lerpShot(bebumsPanEnd, ownerLowAngle, easeInOutCubic((t - 22.5) / 1.8));
+      return lerpShot(bebumsPanEnd, ownerLowAngle, easeInOutCubic((t - 22.5) / 1.8), 1.35);
     }
     if (t < 33.5) {
       // Cena 5: Low angle at gate, then cut to scared Owner
@@ -428,7 +434,7 @@ export class IntroCutsceneDirector {
   }
 
   public cleanup(): void {
-    this.audio.stopSpeech();
+    this.audio.stopMusic();
     this.ownerRig = null;
     this.bebums = [];
     this.wives = [];

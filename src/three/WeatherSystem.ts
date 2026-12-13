@@ -15,48 +15,48 @@ interface WeatherPreset {
 
 const PRESETS: Record<WeatherType, WeatherPreset> = {
   sol: {
-    skyColor: new THREE.Color(0x5b8fd4),
-    hemiSky: new THREE.Color(0xdbeafe),
-    hemiGround: new THREE.Color(0x7c5840),
-    hemiIntensity: 1.25,
-    dirColor: new THREE.Color(0xfff3d1),
-    dirIntensity: 1.55,
+    skyColor: new THREE.Color(0x4c82cc),
+    hemiSky: new THREE.Color(0xcce4ff),
+    hemiGround: new THREE.Color(0x4e3422),
+    hemiIntensity: 0.56,
+    dirColor: new THREE.Color(0xfff1c4),
+    dirIntensity: 2.75,
     rainOpacity: 0,
     sunMotesOpacity: 0.5,
-    paverRoughness: 0.84,
+    paverRoughness: 0.78,
   },
   noite: {
-    skyColor: new THREE.Color(0x161932),
-    hemiSky: new THREE.Color(0xffd6a5),
-    hemiGround: new THREE.Color(0x5c2d16),
-    hemiIntensity: 0.88,
-    dirColor: new THREE.Color(0xffe4b5),
-    dirIntensity: 1.24,
+    skyColor: new THREE.Color(0x0d1226),
+    hemiSky: new THREE.Color(0x5b7bb8),
+    hemiGround: new THREE.Color(0x281308),
+    hemiIntensity: 0.38,
+    dirColor: new THREE.Color(0xffdfad),
+    dirIntensity: 2.35,
     rainOpacity: 0,
     sunMotesOpacity: 0,
-    paverRoughness: 0.72,
+    paverRoughness: 0.62,
   },
   chuva: {
-    skyColor: new THREE.Color(0x263147),
-    hemiSky: new THREE.Color(0x94a3b8),
-    hemiGround: new THREE.Color(0x2d2420),
-    hemiIntensity: 0.85,
+    skyColor: new THREE.Color(0x1b2438),
+    hemiSky: new THREE.Color(0x88a0c2),
+    hemiGround: new THREE.Color(0x181310),
+    hemiIntensity: 0.42,
     dirColor: new THREE.Color(0xbae6fd),
-    dirIntensity: 0.85,
-    rainOpacity: 0.42,
+    dirIntensity: 1.45,
+    rainOpacity: 0.44,
     sunMotesOpacity: 0,
-    paverRoughness: 0.44,
+    paverRoughness: 0.28,
   },
   tempestade: {
-    skyColor: new THREE.Color(0x121728),
-    hemiSky: new THREE.Color(0x64748b),
-    hemiGround: new THREE.Color(0x1e1918),
-    hemiIntensity: 0.72,
+    skyColor: new THREE.Color(0x0b0f1e),
+    hemiSky: new THREE.Color(0x596b82),
+    hemiGround: new THREE.Color(0x120e0d),
+    hemiIntensity: 0.3,
     dirColor: new THREE.Color(0x93c5fd),
-    dirIntensity: 0.68,
-    rainOpacity: 0.65,
+    dirIntensity: 1.15,
+    rainOpacity: 0.68,
     sunMotesOpacity: 0,
-    paverRoughness: 0.34,
+    paverRoughness: 0.22,
   },
 };
 
@@ -151,11 +151,11 @@ export class WeatherSystem {
     const preset = PRESETS[weather];
     const blend = Math.min(1, dt * 1.8);
 
-    // Dynamic sun/moon celestial arc tied to elapsed game time
-    const arcAngle = gameTime * 0.042;
-    const sunX = Math.cos(arcAngle) * 14.5;
-    const sunY = 16.5 + Math.sin(arcAngle * 0.7) * 5.0;
-    const sunZ = 10.5 + Math.sin(arcAngle) * 3.5;
+    // Oblique sun/moon celestial arc casts long, grounded shadows across the courtyard
+    const arcAngle = gameTime * 0.036;
+    const sunX = 9.5 + Math.cos(arcAngle) * 5.2;
+    const sunY = 12.8 + Math.sin(arcAngle * 0.7) * 2.8;
+    const sunZ = 10.5 + Math.sin(arcAngle) * 3.0;
     dirLight.position.lerp(new THREE.Vector3(sunX, sunY, sunZ), blend * 0.7);
 
     // Subtle golden-hour / dusk tint modulation over time
