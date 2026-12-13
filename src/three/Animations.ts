@@ -75,6 +75,40 @@ export function updateHelperAnimation(
     }
   }
 
+  if (rig.garrafaUniforms && rig.hipPivot) {
+    const gu = rig.garrafaUniforms;
+    if (entity.dead) {
+      const progress = 1 - Math.max(0, entity.deathTimer) / 0.45;
+      rig.hipPivot.rotation.z = damp(rig.hipPivot.rotation.z, progress * (Math.PI / 2), 14, dt);
+      rig.hipPivot.position.y = damp(rig.hipPivot.position.y, -progress * 0.22, 14, dt);
+      applyFlashColor(rig, true);
+      return;
+    }
+
+    applyFlashColor(rig, entity.hitFlashTimer > 0, entity.stunTimer > 0);
+    gu.uIdlePhase.value = time + entity.col * 0.65;
+
+    let targetAttack = 0;
+    if (entity.attackAnimTimer > 0) {
+      targetAttack = Math.sin((entity.attackAnimTimer / 0.35) * Math.PI);
+    }
+    gu.uAttackSwing.value = damp(gu.uAttackSwing.value, targetAttack, 24, dt);
+
+    let targetSquash = entity.hitFlashTimer > 0 ? 1.0 : 0;
+    let targetHipY = 0;
+    if (entity.upgradeAnimTimer > 0) {
+      const jump = Math.sin((entity.upgradeAnimTimer / 0.65) * Math.PI);
+      targetHipY = jump * 0.42;
+      targetSquash = Math.max(targetSquash, jump * 0.65);
+    }
+    rig.hipPivot.rotation.z = damp(rig.hipPivot.rotation.z, 0, 14, dt);
+    rig.hipPivot.position.y = damp(rig.hipPivot.position.y, targetHipY, 16, dt);
+    gu.uHitSquash.value = damp(gu.uHitSquash.value, targetSquash, 18, dt);
+    gu.uStunShake.value = damp(gu.uStunShake.value, entity.stunTimer > 0 ? 1 : 0, 16, dt);
+    gu.uCheerAmount.value = damp(gu.uCheerAmount.value, 0, 14, dt);
+    return;
+  }
+
   if (entity.dead) {
     const progress = 1 - Math.max(0, entity.deathTimer) / 0.45;
     rig.body.rotation.z = damp(rig.body.rotation.z, progress * (Math.PI / 2), 14, dt);

@@ -1,22 +1,48 @@
 import * as THREE from 'three';
 import type { HelperType } from '../config/helpersConfig';
 import { createHelperModel } from './CharacterModels';
+import { isGarrafaModelLoaded, preloadGarrafaModel } from './GarrafaModel';
 
 const portraitCache = new Map<HelperType, string>();
 let renderedAll = false;
+let renderedGarrafaWithGlb = false;
+const listeners = new Set<() => void>();
+
+export function subscribeHelperPortraits(cb: () => void): () => void {
+  listeners.add(cb);
+  return () => listeners.delete(cb);
+}
 
 /**
  * Renders studio-lit 3D portraits directly from the actual in-game 3D Bebum models once,
- * returning cached transparent/warm-backed data URLs for the UI cards & upgrade panels.
+ * returning cached data URLs for the UI cards & upgrade panels. Automatically re-renders
+ * the 'garrafa' portrait once cartoon-man-beer.glb finishes preloading.
  */
 export function getHelperPortrait3D(type: HelperType): string | null {
+  if (typeof window === 'undefined') return null;
+
+  if (type === 'garrafa' && isGarrafaModelLoaded() && !renderedGarrafaWithGlb) {
+    renderedAll = false;
+    portraitCache.delete('garrafa');
+  }
+
   const existing = portraitCache.get(type);
   if (existing) return existing;
-  if (renderedAll || typeof window === 'undefined') return null;
+  if (renderedAll) return null;
 
   renderedAll = true;
-  let renderer: THREE.WebGLRenderer | null = null;
+  if (!isGarrafaModelLoaded()) {
+    void preloadGarrafaModel()
+      .then(() => {
+        if (renderedGarrafaWithGlb) return;
+        renderedAll = false;
+        portraitCache.delete('garrafa');
+        listeners.forEach((cb) => cb());
+      })
+      .catch(() => {});
+  }
 
+  let renderer: THREE.WebGLRenderer | null = null;
   try {
     const size = 144;
     renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
@@ -41,27 +67,33 @@ export function getHelperPortrait3D(type: HelperType): string | null {
     rim.position.set(-3.0, 2.2, -2.5);
     scene.add(rim);
 
-    const types: HelperType[] = ['garrafa', 'pedrada', 'trabuco', 'latinha', 'cadeira', 'copo'];
+    const types: HelperType[] = portraitCache.size === 0
+      ? ['garrafa', 'pedrada', 'trabuco', 'latinha', 'cadeira', 'copo']
+      : [type];
+
     for (const hType of types) {
       const rig = createHelperModel(hType);
-      // Slight angled hero pose facing camera & showing held signature prop
       rig.root.rotation.y = -0.58;
       if (rig.hpBarBg) rig.hpBarBg.visible = false;
       if (rig.hpBarFill) rig.hpBarFill.visible = false;
       scene.add(rig.root);
       renderer.render(scene, camera);
       portraitCache.set(hType, renderer.domElement.toDataURL('image/png'));
+      if (hType === 'garrafa' && isGarrafaModelLoaded()) {
+        renderedGarrafaWithGlb = true;
+      }
       scene.remove(rig.root);
       rig.root.traverse((obj) => {
         if (obj instanceof THREE.Mesh) {
-          obj.geometry.dispose();
-          if (Array.isArray(obj.material)) obj.material.forEach((m) => m.dispose());
-          else obj.material.dispose();
+          if (!obj.userData?.sharedGeometry) obj.geometry.dispose();
+          if (!obj.userData?.sharedTextures) {
+            if (Array.isArray(obj.material)) obj.material.forEach((m) => m.dispose());
+            else obj.material.dispose();
+          }
         }
       });
     }
   } catch {
-    // Graceful SVG fallback in headless / non-WebGL environments
     return null;
   } finally {
     renderer?.dispose();

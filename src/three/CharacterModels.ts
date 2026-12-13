@@ -8,6 +8,11 @@ import {
   type EsposaRigUniforms,
 } from './EsposaModel';
 import {
+  attachGarrafaGlbToRig,
+  createGarrafaUniforms,
+  type GarrafaRigUniforms,
+} from './GarrafaModel';
+import {
   attachMecanicoGlbToRig,
   createMecanicoUniforms,
   type MecanicoRigUniforms,
@@ -23,6 +28,7 @@ export interface CharacterRig {
   body: THREE.Group;
   hipPivot?: THREE.Group;
   esposaUniforms?: EsposaRigUniforms;
+  garrafaUniforms?: GarrafaRigUniforms;
   mecanicoUniforms?: MecanicoRigUniforms;
   ownerUniforms?: OwnerRigUniforms;
   nameTag?: THREE.Sprite;
@@ -590,9 +596,22 @@ export function createHelperModel(type: HelperType): CharacterRig {
   const body = new THREE.Group();
   root.add(body);
 
+  const useGlbGarrafa = type === 'garrafa';
+  const hipPivot = useGlbGarrafa ? new THREE.Group() : undefined;
+  const glbHost = useGlbGarrafa ? new THREE.Group() : undefined;
+  const placeholderGroup = useGlbGarrafa ? new THREE.Group() : undefined;
+  if (hipPivot && glbHost && placeholderGroup) {
+    body.add(hipPivot);
+    hipPivot.add(glbHost, placeholderGroup);
+  }
+  const partHost = placeholderGroup ?? body;
+  const garrafaUniforms = useGlbGarrafa ? createGarrafaUniforms() : undefined;
+
   const rig: CharacterRig = {
     root,
     body,
+    hipPivot,
+    garrafaUniforms,
     head: new THREE.Group(),
     leftArm: new THREE.Group(),
     rightArm: new THREE.Group(),
@@ -627,7 +646,7 @@ export function createHelperModel(type: HelperType): CharacterRig {
   rig.leftLeg.position.set(-0.12, 0.42, 0);
   rig.rightLeg = createLimb(pantsColor, 0.08, 0.26, 0x451a03, rig);
   rig.rightLeg.position.set(0.12, 0.42, 0);
-  body.add(rig.leftLeg, rig.rightLeg);
+  partHost.add(rig.leftLeg, rig.rightLeg);
 
   // Torso (Grandão is broader, Pedrada & Copo have beer belly!)
   const torsoRadiusTop = type === 'cadeira' ? 0.32 : 0.23;
@@ -642,7 +661,7 @@ export function createHelperModel(type: HelperType): CharacterRig {
     shirtColor
   );
   torso.position.y = 0.72;
-  body.add(torso);
+  partHost.add(torso);
 
   // Suspenders on Véio do Copo
   if (type === 'copo') {
@@ -653,7 +672,7 @@ export function createHelperModel(type: HelperType): CharacterRig {
         0x78350f
       );
       strap.position.set(sx, 0.74, 0.24);
-      body.add(strap);
+      partHost.add(strap);
     }
   }
 
@@ -664,7 +683,7 @@ export function createHelperModel(type: HelperType): CharacterRig {
   rig.leftArm.position.set(type === 'cadeira' ? -0.36 : -0.28, 0.94, 0);
   rig.rightArm = createLimb(armColor, armRadius, 0.28, skinColor, rig);
   rig.rightArm.position.set(type === 'cadeira' ? 0.36 : 0.28, 0.94, 0);
-  body.add(rig.leftArm, rig.rightArm);
+  partHost.add(rig.leftArm, rig.rightArm);
 
   // Head
   const faceVar: FaceVariant =
@@ -694,7 +713,7 @@ export function createHelperModel(type: HelperType): CharacterRig {
 
   rig.head = buildHead(skinColor, createFaceTexture(faceVar, skinHexStr), hatColor, rig, hatStyle);
   rig.head.position.set(0, 1.24, 0);
-  body.add(rig.head);
+  partHost.add(rig.head);
 
   // Signature Props per Bebum
   if (type === 'garrafa') {
@@ -816,7 +835,13 @@ export function createHelperModel(type: HelperType): CharacterRig {
     rig.rightArm.rotation.x = -0.8;
   }
 
-  body.add(rig.prop);
+  partHost.add(rig.prop);
+
+  if (glbHost && placeholderGroup && garrafaUniforms) {
+    attachGarrafaGlbToRig(glbHost, placeholderGroup, garrafaUniforms, (mesh) => {
+      rig.flashMeshes.push(mesh);
+    });
+  }
 
   const badge = createLevelBadge();
   rig.levelBadge = badge;

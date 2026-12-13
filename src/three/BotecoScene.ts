@@ -32,6 +32,7 @@ import { buildCoolerProps } from './CoolerProps';
 import { buildPetiscos } from './Petiscos';
 import { EffectsManager } from './EffectsManager';
 import { preloadEsposaModel } from './EsposaModel';
+import { preloadGarrafaModel } from './GarrafaModel';
 import { IntroCutsceneDirector, type CutsceneUiState } from './IntroCutscene';
 import { buildLaneMarkers } from './LaneMarkers';
 import { preloadMecanicoModel } from './MecanicoModel';
@@ -156,6 +157,9 @@ export class BotecoScene {
     roomEnv.dispose();
     pmrem.dispose();
     void preloadEsposaModel().catch(() => {
+      // Keep the placeholder available while the model cannot be loaded.
+    });
+    void preloadGarrafaModel().catch(() => {
       // Keep the placeholder available while the model cannot be loaded.
     });
     void preloadMecanicoModel().catch(() => {
@@ -614,6 +618,9 @@ export class BotecoScene {
         this.menuShowcaseGroup.visible = true;
         this.targetAzimuth = this.defaultAzimuth + Math.sin(this.elapsed * 0.4) * 0.12;
         this.menuWaiters.forEach((rig, idx) => {
+          if (rig.garrafaUniforms) {
+            rig.garrafaUniforms.uIdlePhase.value = this.elapsed + idx;
+          }
           rig.body.position.y = Math.sin(this.elapsed * 2.8 + idx) * 0.035;
           rig.body.rotation.z = Math.sin(this.elapsed * 1.9 + idx) * 0.045;
         });

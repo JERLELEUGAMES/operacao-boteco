@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ENEMIES_CONFIG, type EnemyType, type NeighborType } from '../config/enemiesConfig';
 import type { HelperType } from '../config/helpersConfig';
-import { getHelperPortrait3D } from '../three/PortraitRenderer3D';
+import { getHelperPortrait3D, subscribeHelperPortraits } from '../three/PortraitRenderer3D';
 
 export const HelperPortrait: React.FC<{ type: HelperType; size?: number }> = ({
   type,
@@ -11,6 +11,9 @@ export const HelperPortrait: React.FC<{ type: HelperType; size?: number }> = ({
 
   useEffect(() => {
     setSrc3d(getHelperPortrait3D(type));
+    return subscribeHelperPortraits(() => {
+      setSrc3d(getHelperPortrait3D(type));
+    });
   }, [type]);
 
   if (src3d) {

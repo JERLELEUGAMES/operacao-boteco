@@ -202,24 +202,36 @@ export class IntroCutsceneDirector {
       u.uWipePhase.value = t * 5.2;
 
       if (t < 6.0) {
-        // Cena 1: calm wiping glass, then happy sip around t = 4.2..5.8
-        u.uWipeAmp.value = t < 4.0 ? 1.0 : 0.1;
-        u.uDrinkAmount.value = t >= 4.0 ? Math.sin(clamp01((t - 4.0) / 1.8) * Math.PI) : 0;
-        u.uHeadTurn.value = Math.sin(t * 0.9) * 0.12;
+        // Cena 1: calm wiping glass dynamically, talking happily, then sip around t = 4.0..5.8
+        const isDrinking = t >= 4.0;
+        u.uTipTalkAmount.value = t >= 2.0 && t < 4.0 ? 0.45 : 0.0;
+        u.uWipeAmp.value = isDrinking ? 0.15 : 1.0;
+        u.uDrinkAmount.value = isDrinking ? Math.sin(clamp01((t - 4.0) / 1.8) * Math.PI) : 0;
+        u.uHeadTurn.value = Math.sin(t * 1.1) * 0.18;
+        u.uHeadNod.value = t >= 2.0 && t < 4.0 ? Math.sin(t * 4.5) * 0.08 : 0;
         u.uShockAmount.value = 0;
         u.uCommandAmount.value = 0;
         u.uCheerAmount.value = 0;
       } else if (t < 12.0) {
-        // Cena 2: freeze wiping, turn head toward right gate, shock!
+        // Cena 2: suspicious hand gesture looking at gate, then shocked arms waving!
+        const isShocked = t >= 9.3;
         u.uWipeAmp.value = 0;
         u.uDrinkAmount.value = 0;
-        u.uHeadTurn.value = easeInOutCubic((t - 6.2) / 1.4) * -0.55;
-        u.uShockAmount.value = t >= 9.4 ? easeOutCubic((t - 9.4) / 0.5) : 0;
+        u.uTipTalkAmount.value = isShocked ? 0.25 : 0.78;
+        u.uHeadTurn.value = easeInOutCubic((t - 6.1) / 1.3) * -0.58;
+        u.uHeadNod.value = isShocked ? Math.sin(t * 9) * 0.08 : 0.06;
+        u.uShockAmount.value = isShocked ? easeOutCubic((t - 9.3) / 0.45) : 0;
         u.uCommandAmount.value = 0;
+        u.uCheerAmount.value = 0;
       } else if (t < 18.0) {
-        // Cena 3: slam glass, look at phone, utter despair
-        u.uHeadTurn.value = 0;
-        u.uShockAmount.value = t >= 14.3 ? 1.0 : 0.45;
+        // Cena 3: slam glass, check phone actively, utter panic gesturing!
+        const isPanic = t >= 14.2;
+        u.uHeadTurn.value = isPanic ? Math.sin(t * 6.5) * 0.22 : -0.15;
+        u.uHeadNod.value = isPanic ? Math.sin(t * 10) * 0.09 : 0.14;
+        u.uTipTalkAmount.value = isPanic ? 0.85 : 0.95;
+        u.uShockAmount.value = isPanic ? 0.95 : 0.35;
+        u.uCommandAmount.value = isPanic ? 0.35 : 0;
+        u.uWipeAmp.value = 0;
         u.uDrinkAmount.value = 0;
         if (this.glassProp) {
           this.glassProp.position.y = t < 12.4 ? 1.32 + (12.4 - t) * 0.4 : 1.28;
@@ -229,29 +241,55 @@ export class IntroCutsceneDirector {
           this.phoneProp.rotation.z = Math.sin(t * 35) * 0.05;
         }
       } else if (t < 27.0) {
-        // Cena 4: commander speech pointing & cheering!
+        // Cena 4: energetic commander speech pointing dynamically & two-arm cheering!
+        const isCheering = t >= 24.8;
         u.uShockAmount.value = 0;
-        u.uHeadTurn.value = Math.sin(t * 2.2) * 0.25;
-        u.uCommandAmount.value = t >= 18.3 && t < 25.0 ? 1.0 : 0.2;
-        u.uCheerAmount.value = t >= 25.0 ? 1.0 : 0;
-        this.ownerRig.hipPivot.position.y = t >= 18.2 ? 0.28 + Math.abs(Math.sin(t * 6)) * 0.06 : 0;
+        u.uDrinkAmount.value = 0;
+        u.uWipeAmp.value = 0;
+        u.uHeadTurn.value = Math.sin(t * 2.6) * 0.28;
+        u.uHeadNod.value = Math.sin(t * 6.2) * 0.10;
+        u.uTipTalkAmount.value = isCheering ? 0.35 : 0.72;
+        u.uCommandAmount.value = isCheering ? 0.25 : 1.0;
+        u.uCheerAmount.value = isCheering ? 1.0 : 0;
+        this.ownerRig.hipPivot.position.y = t >= 18.2 ? 0.28 + Math.abs(Math.sin(t * 6.5)) * 0.07 : 0;
       } else {
-        // Cena 5 & 6: terrified warning
-        this.ownerRig.hipPivot.position.y = Math.sin(t * 18) * 0.025;
-        u.uCommandAmount.value = 0;
+        // Cena 5 & 6: frantic warning gestures & shaking hands
+        this.ownerRig.hipPivot.position.y = Math.sin(t * 16) * 0.032;
+        u.uCommandAmount.value = 0.55;
         u.uCheerAmount.value = 0;
+        u.uTipTalkAmount.value = 0.65;
         u.uShockAmount.value = 1.0;
-        u.uHeadTurn.value = Math.sin(t * 8) * 0.14;
+        u.uWipeAmp.value = 0;
+        u.uHeadTurn.value = Math.sin(t * 8.5) * 0.18;
+        u.uHeadNod.value = Math.sin(t * 12) * 0.09;
       }
     }
 
-    // Animate all 6 Bebuns in Cena 4..6
+    // Animate all 6 Bebuns in Cena 4..6 (including GLB Garrafa uniform animation!)
     this.bebums.forEach((b, idx) => {
       const turnProgress = clamp01((t - 18.4) / 1.0);
       if (t >= 18.4) {
         // Face toward the Bar Owner then cheer toward entrance!
         const targetRot = t >= 24.8 ? Math.PI / 2 : -Math.PI / 2;
         b.rig.body.rotation.y += (targetRot - b.rig.body.rotation.y) * Math.min(1, dt * 6);
+      }
+      if (b.rig.garrafaUniforms && b.rig.hipPivot) {
+        const gu = b.rig.garrafaUniforms;
+        gu.uIdlePhase.value = t + idx;
+        if (t >= 19.0 && t < 27.0) {
+          b.rig.hipPivot.position.y = Math.abs(Math.sin(t * 7 + idx)) * 0.15;
+          gu.uCheerAmount.value = 1.0;
+          gu.uAttackSwing.value = Math.max(0, Math.sin(t * 6)) * 0.35;
+        } else if (t >= 27.0) {
+          b.rig.hipPivot.position.y = Math.sin(t * 4 + idx) * 0.03;
+          gu.uCheerAmount.value = 0.25;
+          gu.uAttackSwing.value = 0;
+        } else {
+          b.rig.hipPivot.position.y = Math.sin(t * 2.2 + idx) * 0.02 * (1 - turnProgress);
+          gu.uCheerAmount.value = 0;
+          gu.uAttackSwing.value = 0;
+        }
+        return;
       }
       if (t >= 19.0 && t < 27.0) {
         b.rig.body.position.y = Math.abs(Math.sin(t * 7 + idx)) * 0.16;
