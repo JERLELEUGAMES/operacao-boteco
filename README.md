@@ -57,7 +57,7 @@ npm run preview -- --base /operacao-boteco/
 A suíte usa 25 sementes por estratégia. Para ampliar para 100 e imprimir as derrotas por onda, as fugas na junção e as perdas de torres contra blindadas, use o comando abaixo em Bash.
 
 ```bash
-VITE_SIMULACAO=1 npm test -- CampaignBalance Junction
+VITE_SIMULACAO=1 npm test -- CampaignBalance Junction --reporter=default
 ```
 
 Cada estratégia recebe as mesmas filas por semente. A simulação padrão inclui os petiscos automáticos e deixa de fora moedas, minigames, Caramelo e poderes. O relatório também mede o efeito de coletar automaticamente as fichas do chão com a estratégia de Garrafas.
