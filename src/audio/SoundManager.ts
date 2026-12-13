@@ -441,6 +441,37 @@ export class SoundManager {
     }
   }
 
+  public playArcade(cue: 'pool' | 'button' | 'pocket' | 'whistle' | 'pour'): void {
+    const ctx = this.ensureContext();
+    const gain = this.sfxGain;
+    if (!ctx || !gain) return;
+    const now = ctx.currentTime;
+    switch (cue) {
+      case 'pool':
+        this.playNoise(now, .035, 2700, 'bandpass', .22, gain);
+        this.playTone(1420, 'sine', now, .055, .13, gain, 830);
+        break;
+      case 'button':
+        this.playNoise(now, .06, 1200, 'bandpass', .21, gain);
+        this.playTone(380, 'triangle', now, .08, .15, gain, 170);
+        break;
+      case 'pocket':
+        this.playNoise(now, .12, 510, 'lowpass', .28, gain);
+        this.playTone(240, 'sine', now, .16, .15, gain, 85);
+        this.playTone(710, 'triangle', now + .08, .17, .11, gain);
+        break;
+      case 'whistle':
+        for (const delay of [0, .14]) {
+          this.playTone(1530, 'sine', now + delay, .135, .08, gain, 1980);
+          this.playNoise(now + delay, .12, 1720, 'bandpass', .08, gain);
+        }
+        break;
+      case 'pour':
+        this.playNoise(now, .32, 1550, 'bandpass', .07, gain);
+        this.playTone(380, 'sine', now + .04, .1, .035, gain, 660);
+    }
+  }
+
   public playThunder(): void {
     const ctx = this.ensureContext();
     if (!ctx || !this.sfxGain) return;

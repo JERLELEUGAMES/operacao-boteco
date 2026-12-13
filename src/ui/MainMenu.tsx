@@ -5,6 +5,7 @@ interface MainMenuProps {
   resumeWave: number | null;
   onResume: () => void;
   onPlay: () => void;
+  onArcade: () => void;
   onSurvival: () => void;
   onHowToPlay: () => void;
   onOpenSettings: () => void;
@@ -14,6 +15,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
   resumeWave,
   onResume,
   onPlay,
+  onArcade,
   onSurvival,
   onHowToPlay,
   onOpenSettings,
@@ -29,7 +31,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
 
         <div className="menu-actions-col">
           <p className="menu-tagline">
-            Defenda o boteco em seis turnos. Passe pelas cinco ondas de cada turno para liberar novas ferramentas.
+            Defenda o boteco em seis turnos ou escolha uma partida no salão de jogos.
           </p>
 
           <div className="menu-actions">
@@ -41,7 +43,10 @@ export const MainMenu: React.FC<MainMenuProps> = ({
             <button type="button" className={`btn ${resumeWave === null ? 'btn-primary btn-lg' : 'btn-secondary'}`} onClick={onPlay}>
               Escolher turno
             </button>
-            <button type="button" className="btn btn-wood-green" onClick={onSurvival}>
+            <button type="button" className="btn btn-wood-green" onClick={onArcade}>
+              Salão de jogos
+            </button>
+            <button type="button" className="btn btn-secondary" onClick={onSurvival}>
               Sobrevivência em Diadema
             </button>
             <button type="button" className="btn btn-secondary" onClick={onHowToPlay}>

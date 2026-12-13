@@ -30,6 +30,12 @@ import { TaskModal } from './ui/TaskModal';
 import { TutorialOverlay } from './ui/TutorialOverlay';
 import { UpgradePopover } from './ui/UpgradePopover';
 
+const Arcade = React.lazy(() => import('./ui/arcade/Arcade'));
+function initialArcade() {
+  const mode = new URLSearchParams(window.location.search).get('modo');
+  return mode && ['jogos', 'tatica', 'sinuca', 'paulista', 'botao', 'chope'].includes(mode) ? mode : null;
+}
+
 export const App: React.FC = () => {
   const [campaign, setCampaign] = useState(readCampaign);
   const [orders, setOrders] = useState(readOrders);
@@ -39,6 +45,8 @@ export const App: React.FC = () => {
   const engineRef = useRef<GameEngine | null>(null);
   const sceneRef = useRef<BotecoScene | null>(null);
   const soundRef = useRef<SoundManager | null>(null);
+  const [arcade, setArcade] = useState(initialArcade);
+  const inArcade = useRef(!!arcade);
   const onStreet = useRef(false);
   const [street, setStreet] = useState<'menu' | 'campaign' | null>(null);
   const openStreet = useCallback((from: 'menu' | 'campaign') => {
@@ -184,7 +192,7 @@ export const App: React.FC = () => {
     const tick = (now: number) => {
       const dt = Math.min((now - lastTime) / 1000, 0.25);
       lastTime = now;
-      if (onStreet.current) {
+      if (inArcade.current || onStreet.current) {
         rafId = window.requestAnimationFrame(tick);
         return;
       }
@@ -263,7 +271,7 @@ export const App: React.FC = () => {
   // Keyboard shortcuts (1-6 cards, Esc deselect/pause, P pause)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (onStreet.current || sceneRef.current?.isCutsceneActive()) return;
+      if (inArcade.current || onStreet.current || sceneRef.current?.isCutsceneActive()) return;
       const engine = engineRef.current!;
       if (showCooler || showSidewalk || showSettings || jukeboxOrigin || engine.taskSystem.activeTask?.isOpen || e.repeat
         || (e.target instanceof HTMLElement && /INPUT|SELECT|TEXTAREA/.test(e.target.tagName))) return;
@@ -549,8 +557,23 @@ export const App: React.FC = () => {
         />
       )}
 
-      {!street && !webglError && hud.phase === 'menu' && (
+      {arcade && !webglError && (
+        <React.Suspense fallback={<div className="menu-overlay">Abrindo o salão…</div>}>
+          <Arcade initial={arcade} sound={soundRef.current} muted={audioSettings.muted} onMute={handleToggleMute}
+            onExit={() => {
+              inArcade.current = false;
+              setArcade(null);
+              soundRef.current!.playMenuMusic();
+            }} />
+        </React.Suspense>
+      )}
+
+      {!arcade && !street && !webglError && hud.phase === 'menu' && (
         <MainMenu
+          onArcade={() => {
+            inArcade.current = true;
+            setArcade('jogos');
+          }}
           onSurvival={() => openStreet('menu')}
           resumeWave={campaign.checkpoint ? campaign.checkpoint.waveIndex + 1 : null}
           onResume={handleResume}
