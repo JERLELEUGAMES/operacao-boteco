@@ -1048,6 +1048,10 @@ export class BotecoScene {
     this.effects.clear();
   }
 
+  public renderStreet(scene: THREE.Scene, camera: THREE.Camera): void {
+    this.renderer.render(scene, camera);
+  }
+
   public dispose(): void {
     const dom = this.renderer.domElement;
     dom.removeEventListener('pointermove', this.onPointerMove);

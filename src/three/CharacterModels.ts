@@ -377,6 +377,7 @@ type HatStyle =
   | 'canCrown'
   | 'bald'
   | 'bun'
+  | 'streetCap'
   | 'sleek'
   | 'sograBun'
   | 'curlers'
@@ -413,7 +414,7 @@ function buildHead(
   nose.position.set(0, -0.02, 0.23);
   head.add(nose);
 
-  if (hatType === 'cap') {
+  if (hatType === 'cap' || hatType === 'streetCap') {
     const crown = registerFlashMesh(
       rig,
       new THREE.Mesh(
@@ -422,7 +423,7 @@ function buildHead(
       ),
       hairColor
     );
-    crown.position.y = 0.03;
+    crown.position.y = hatType === 'streetCap' ? 0.1 : 0.03;
     head.add(crown);
 
     const visor = registerFlashMesh(
@@ -433,7 +434,7 @@ function buildHead(
       ),
       hairColor
     );
-    visor.position.set(0, 0.06, 0.14);
+    visor.position.set(0, hatType === 'streetCap' ? 0.12 : 0.06, 0.14);
     head.add(visor);
   } else if (hatType === 'bandana') {
     const band = registerFlashMesh(
@@ -1285,7 +1286,7 @@ export function createOwnerModel(): CharacterRig {
   return rig;
 }
 
-export function createHidingFriendModel(): CharacterRig {
+export function createHidingFriendModel(walking = false): CharacterRig {
   const root = new THREE.Group();
   const body = new THREE.Group();
   root.add(body);
@@ -1355,9 +1356,26 @@ export function createHidingFriendModel(): CharacterRig {
   rig.rightArm.add(cup);
   rig.rightArm.rotation.x = -0.85;
 
-  rig.head = buildHead(0xf1c27d, createFaceTexture('friend', '#f1c27d'), 0x451a03, rig, 'cap');
+  rig.head = buildHead(0xf1c27d, createFaceTexture('friend', '#f1c27d'),
+    walking ? 0x1d4ed8 : 0x451a03, rig, walking ? 'streetCap' : 'cap');
   rig.head.position.set(0, 1.22, 0);
   body.add(rig.head);
+
+  if (walking) {
+    cup.visible = false;
+    numberBadge.visible = false;
+    const one = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.2, 0.04), numberBadge.material);
+    const zero = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.022, 5, 14), numberBadge.material);
+    one.position.set(0.08, 0.69, -0.25);
+    zero.position.set(-0.05, 0.69, -0.25);
+    zero.scale.y = 1.35;
+    body.add(one, zero);
+    rig.leftLeg = createLimb(0x1d4ed8, 0.09, 0.31, 0xfafafa, rig);
+    rig.rightLeg = createLimb(0x1d4ed8, 0.09, 0.31, 0xfafafa, rig);
+    rig.leftLeg.position.set(-0.13, 0.44, 0);
+    rig.rightLeg.position.set(0.13, 0.44, 0);
+    body.add(rig.leftLeg, rig.rightLeg);
+  }
 
   return rig;
 }

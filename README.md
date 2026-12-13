@@ -23,6 +23,16 @@ Defenda o **Aquela Breja** em um tower defense 3D com humor brasileiro. O jogo u
 
 O navegador guarda a última preparação válida. Use **Retomar onda** para voltar a ela. Se fechar durante o combate, a onda recomeça da preparação.
 
+## Sobrevivência em Diadema
+
+O Mecânico avisou que o Kadett está pronto. Em **O último ônibus**, atravesse a rua com o Caramelo e segure o ponto por 25 segundos. A fase aparece depois da onda 7. Você também pode entrar pelo menu ou [jogar a travessia no servidor local](http://localhost:5185/?modo=sobrevivencia).
+
+- Mova-se com **WASD**, **setas** ou arrastando o dedo ou o mouse. Os socos atingem tudo no anel de alcance. Fique perto dos caixotes para quebrá-los. Os mais baixos, de barra verde, cedem primeiro.
+- Recolha as moedas dos adversários. A primeira evolução custa 3 moedas, e cada nova evolução pede mais 2. Escolha com **1**, **2**, **3** ou toque na opção. Cada poder tem dois níveis.
+- Combine **Faro de ouro** com **Troco quente** para acelerar os socos e a **Latinha giratória** com as moedas do Caramelo. O **Copo gelado** deixa a turma lenta e dobra o dano das mordidas.
+- Ao entrar no círculo, escolha um posto fixo para o Véio do Copo ou o Tio da Pedrada. Também dá para dispensar a ajuda. Sair do círculo pausa a espera e os adversários continuam chegando.
+- Use **Esc**, **P** ou o botão de pausa para interromper ou reiniciar. A combinação vale por uma tentativa. Pular, perder ou repetir a travessia preserva a preparação da onda 8. Pelo menu, a campanha salva também fica intacta.
+
 ## Jukebox
 
 O botão ♫ abre a jukebox e pausa o combate. A roda automática sorteia os temas sem repetir até completar a volta. As setas percorrem a roda, inclusive com a música pausada. Escolha uma faixa na lista para repeti-la. A roda inclui Choro do Boteco e sete arranjos de [temas históricos](public/audio/CREDITOS.md). As três novas transcrições também estão disponíveis em [MIDI](scripts/midi).
@@ -53,6 +63,8 @@ npm run preview -- --base /operacao-boteco/
 ```
 
 ## Comparações de balanceamento
+
+Para comparar quatro combinações em 100 trajetos de sobrevivência cada, use `VITE_SIMULACAO=1 npm test -- SurvivalBalance --reporter=default`. O relatório mostra chegadas ao ponto, vitórias e nível médio nas vitórias. Os trajetos variam a direção, o parceiro e o posto. Ao avistar o ponto, o jogador simulado segue até o círculo e se movimenta dentro dele.
 
 A suíte usa 25 sementes por estratégia. Para ampliar para 100 e imprimir as derrotas por onda, as fugas na junção e as perdas de torres contra blindadas, use o comando abaixo em Bash.
 
