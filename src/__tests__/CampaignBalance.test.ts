@@ -140,6 +140,31 @@ it.each(['repetir', 'garrafas', 'bloquear', 'desacelerar'] as const)(
 );
 
 if (report) {
+  it('compara dois Copos nas pontas ou nos corredores 2 e 4 durante o segundo turno', async () => {
+    for (const rows of [[1, 3], [0, 4]]) {
+      const results = await runSeeds(seed => withSeed(seed, game => {
+        game.completedTurns = 1;
+        game.startNewGame(1);
+        for (let row = 0; row < GRID_ROWS; row++) game.placeHelper(row, 0, 'garrafa');
+        for (const row of rows) game.placeHelper(row, 1, 'copo');
+        expect(game.gorjetas).toBe(0);
+
+        for (let wave = 0; wave < WAVES_PER_TURN; wave++) {
+          if (wave > 0) {
+            const { incomingBossRow, laneForecast } = game.getSnapshot();
+            const row = incomingBossRow ?? [...laneForecast].sort((a, b) => b.enemies - a.enemies)[0].row;
+            const bottle = game.getHelperAt(row, 0);
+            if (bottle) game.upgradeHelper(bottle.id);
+            else game.placeHelper(row, 0, 'garrafa');
+          }
+          if (!playWave(game)) return false;
+        }
+        return true;
+      }));
+      console.log('Copos', rows.map(row => row + 1), { vitorias: results.filter(Boolean).length });
+    }
+  }, 30000);
+
   it('mede a vantagem da coleta automática para o plano só de Garrafas', async () => {
     const results = await runSeeds(seed => simulateCampaign(seed, 'garrafas', true));
     console.log('Garrafas com coleta', { vitorias: results.filter(waves => waves === 30).length });

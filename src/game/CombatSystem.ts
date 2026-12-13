@@ -2,6 +2,7 @@ import { POWERS } from '../config/supportConfig';
 import { dogGuards, hitDog, updateSupport, type SupportState } from './SupportSystem';
 import type { BossReinforcement } from '../config/wavesConfig';
 import { ENEMIES_CONFIG, NEIGHBOR_ABILITIES } from '../config/enemiesConfig';
+import { inHelperRange, inTrabucoFan } from './HelperRange';
 import { crossJunction, hasLineOfSight, limitKnockbackX, type JunctionMode } from './Junction';
 import {
   COOLER_BARRICADE_X,
@@ -112,111 +113,87 @@ export class CombatSystem {
         helper.attackCooldown = Math.max(0, helper.attackCooldown - attackDt);
       }
 
-      if (helper.attackCooldown > 0) continue;
+      if (helper.attackCooldown > 0 || helper.burstRemaining > 0) continue;
+      const target = this.findTarget(helper, stats.range, ctx);
+      if (!target) continue;
+      helper.attackCooldown = stats.attackInterval;
 
       if (ranged) {
-        const target = helper.burstRemaining === 0 ? this.findRangedTarget(helper, stats.range, ctx) : null;
-        if (target) {
-          this.spawnProjectile(helper, ranged.kind, ranged.speed, stats.damage, ctx, target);
-          if (stats.burstCount) {
-            helper.burstRemaining = stats.burstCount - 1;
-            helper.burstTimer = burstInterval;
-          }
-          helper.attackCooldown = stats.attackInterval;
-          helper.attackAnimTimer = helper.type === 'trabuco' ? 0.22 : 0.35;
+        this.spawnProjectile(helper, ranged.kind, ranged.speed, stats.damage, ctx, target);
+        if (stats.burstCount) {
+          helper.burstRemaining = stats.burstCount - 1;
+          helper.burstTimer = burstInterval;
         }
+        helper.attackAnimTimer = helper.type === 'trabuco' ? 0.22 : 0.35;
       } else if (helper.type === 'cadeira') {
-        // Grandão da Cadeira: close-range chair smash on same lane
-        let closest: EnemyEntity | null = null;
-        let closestDist = Infinity;
-        for (const e of ctx.enemies) {
-          if (e.state === 'dying' || e.row !== helper.row || !hasLineOfSight(ctx.junction, e.row, helper.x, e.x)) continue;
-          if (e.x >= helper.x - 0.35 && e.x <= helper.x + stats.range) {
-            const dist = Math.abs(e.x - helper.x);
-            if (dist < closestDist) {
-              closestDist = dist;
-              closest = e;
-            }
-          }
-        }
-
-        if (closest) {
-          const damage = CombatSystem.damageEnemy(closest, stats.damage, ctx);
-          helper.attackCooldown = stats.attackInterval;
-          helper.attackAnimTimer = 0.38;
-          ctx.emit({
-            type: 'chair_hit',
-            row: helper.row,
-            x: closest.x,
-            value: damage,
-            helperType: 'cadeira',
-          });
-          if (helper.specialization === 'cadeirada' && closest.hp > 0 && !helper.pushCooldown) {
-            this.pushEnemy(closest, helper, ctx);
-          }
+        const damage = CombatSystem.damageEnemy(target, stats.damage, ctx);
+        helper.attackAnimTimer = 0.38;
+        ctx.emit({
+          type: 'chair_hit',
+          row: helper.row,
+          x: target.x,
+          value: damage,
+          helperType: 'cadeira',
+        });
+        if (helper.specialization === 'cadeirada' && target.hp > 0 && !helper.pushCooldown) {
+          this.pushEnemy(target, helper, ctx);
         }
       } else if (helper.type === 'copo') {
-        // Véio do Copo: creates a beer puddle on the ground under the closest enemy in lane
-        let closest: EnemyEntity | null = null;
-        let closestX = Infinity;
-        for (const e of ctx.enemies) {
-          if (e.state === 'dying' || e.row !== helper.row || !hasLineOfSight(ctx.junction, e.row, helper.x, e.x)) continue;
-          if (e.x >= helper.x - 0.1 && e.x <= helper.x + stats.range && e.x < closestX) {
-            closestX = e.x;
-            closest = e;
-          }
+        const targetX = Math.min(ENEMY_SPAWN_X - 0.5, Math.max(BOTECO_LINE_X + 0.25, target.x - 0.25));
+        const puddleRow = ctx.mosaicExit !== null && target.row === MOSAIC_ROW
+          && Math.floor(targetX) === Math.floor(MOSAIC_X) ? ctx.mosaicExit : target.row;
+        // Cap at 2 puddles per destination lane.
+        const lanePuddles = ctx.puddles.filter((p) => p.row === puddleRow);
+        if (lanePuddles.length >= 2) {
+          const oldest = lanePuddles[0];
+          const idx = ctx.puddles.indexOf(oldest);
+          if (idx !== -1) ctx.puddles.splice(idx, 1);
         }
 
-        if (closest) {
-          const targetX = Math.min(ENEMY_SPAWN_X - 0.5, Math.max(helper.x + 0.5, closest.x - 0.25));
-          const puddleRow = ctx.mosaicExit !== null && helper.row === MOSAIC_ROW
-            && Math.floor(targetX) === Math.floor(MOSAIC_X) ? ctx.mosaicExit : helper.row;
-          // Cap at 2 puddles per destination lane.
-          const lanePuddles = ctx.puddles.filter((p) => p.row === puddleRow);
-          if (lanePuddles.length >= 2) {
-            const oldest = lanePuddles[0];
-            const idx = ctx.puddles.indexOf(oldest);
-            if (idx !== -1) ctx.puddles.splice(idx, 1);
-          }
+        ctx.puddles.push({
+          id: ctx.nextId('puddle'),
+          row: puddleRow,
+          x: targetX,
+          radius: 0.72,
+          slowPercent: stats.slowPercent ?? 40,
+          slowDuration: stats.slowDuration ?? 4.0,
+          age: 0,
+          lifetime: stats.puddleDuration ?? 7.0,
+        });
 
-          ctx.puddles.push({
-            id: ctx.nextId('puddle'),
-            row: puddleRow,
-            x: targetX,
-            radius: 0.72,
-            slowPercent: stats.slowPercent ?? 40,
-            slowDuration: stats.slowDuration ?? 4.0,
-            age: 0,
-            lifetime: stats.puddleDuration ?? 7.0,
-          });
-
-          if (stats.damage > 0) {
-            CombatSystem.damageEnemy(closest, stats.damage, ctx);
-          }
-
-          helper.attackCooldown = stats.attackInterval;
-          helper.attackAnimTimer = 0.48;
-          ctx.emit({
-            type: 'puddle_splash',
-            row: puddleRow,
-            x: targetX,
-            helperType: 'copo',
-          });
+        if (stats.damage > 0) {
+          CombatSystem.damageEnemy(target, stats.damage, ctx);
         }
+
+        helper.attackAnimTimer = 0.48;
+        ctx.emit({
+          type: 'puddle_splash',
+          row: puddleRow,
+          x: targetX,
+          helperType: 'copo',
+        });
       }
     }
   }
 
-  private findRangedTarget(helper: HelperEntity, range: number, ctx: CombatContext): EnemyEntity | null {
-    const rowReach = helper.specialization === 'pedrada_lateral' || helper.specialization === 'tiro_lateral' ? 1 : 0;
+  private findTarget(helper: HelperEntity, range: number, ctx: CombatContext): EnemyEntity | null {
+    const preferOwnLane = helper.type === 'copo' || (helper.type === 'trabuco' && !helper.specialization);
     let closest: EnemyEntity | null = null;
+    let sideTarget: EnemyEntity | null = null;
+    let best = Infinity;
     for (const enemy of ctx.enemies) {
-      if (enemy.state === 'dying' || Math.abs(enemy.row - helper.row) > rowReach
-        || enemy.x < helper.x - 0.15 || enemy.x > helper.x + range || enemy.x > ENEMY_SPAWN_X - 0.05
-        || !hasLineOfSight(ctx.junction, enemy.row, helper.x, enemy.x)) continue;
-      if (!closest || enemy.x < closest.x || (enemy.x === closest.x && enemy.row === helper.row)) closest = enemy;
+      if (enemy.state === 'dying' || !inHelperRange(helper, range, enemy.row, enemy.x, ctx.junction)) continue;
+      if (preferOwnLane && enemy.row !== helper.row) {
+        if (!sideTarget || enemy.x < sideTarget.x) sideTarget = enemy;
+        continue;
+      }
+      const distance = helper.type === 'cadeira' ? Math.abs(enemy.x - helper.x) : enemy.x;
+      if (distance < best || (distance === best && enemy.row === helper.row && closest?.row !== helper.row)) {
+        closest = enemy;
+        best = distance;
+      }
     }
-    return closest;
+    return closest ?? sideTarget;
   }
 
   private pushEnemy(enemy: EnemyEntity, helper: HelperEntity, ctx: CombatContext): void {
@@ -335,6 +312,8 @@ export class CombatSystem {
       if (enemy.state === 'dying' || enemy.row !== projectile.row) continue;
       if (projectile.hitEnemyIds?.has(enemy.id)) continue;
       if (enemy.x < collisionStart || enemy.x > collisionEnd) continue;
+      if (projectile.kind === 'pellet' && projectile.sourceRow !== undefined && projectile.sourceX !== undefined
+        && !inTrabucoFan(projectile.sourceX, projectile.sourceRow, enemy.x, enemy.row, projectile.specialization)) continue;
       if (!hasLineOfSight(ctx.junction, projectile.row, projectile.sourceX ?? projectile.x, enemy.x)) continue;
       if (!closest || enemy.x < closest.x) closest = enemy;
     }

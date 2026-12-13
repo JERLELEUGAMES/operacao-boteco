@@ -33,7 +33,7 @@ export const HowToPlayModal: React.FC<HowToPlayModalProps> = ({ onClose }) => {
             <div className="howto-step">
               <span className="step-badge">2</span>
               <div>
-                <strong>Posicione sua defesa:</strong> Você começa com Garrafa e Cadeira. Escolha um cartão e posicione a torre nos corredores sinalizados. Inicie a onda quando terminar de preparar a defesa.
+                <strong>Posicione sua defesa.</strong> Escolha um cartão e passe o mouse ou segure o dedo sobre uma casa. O azul mostra onde a torre pode mirar. Clique ou solte o dedo para posicionar. Arraste para cancelar o toque. Inicie a onda quando terminar.
               </div>
             </div>
             <div className="howto-step">
