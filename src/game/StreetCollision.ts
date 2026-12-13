@@ -1,4 +1,4 @@
-import { STREET } from '../config/survivalConfig';
+import { ALLEY, ROUTES, STREET, type Route } from '../config/survivalConfig';
 import type { Point } from './Survival';
 
 export const BODY_GAP = 0.84;
@@ -7,9 +7,18 @@ const EDGE = STREET.halfWidth - 0.42;
 const limit = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(n, hi));
 
 interface Street {
+  route?: Route;
   hero: Point;
   enemies: Point[];
   boxes: Point[];
+}
+
+export function streetEdge(route: Route | undefined, y: number) {
+  return route === 'beco' && y < ALLEY.exit ? ALLEY.halfWidth - 0.42 : EDGE;
+}
+
+function start(route?: Route) {
+  return route === 'beco' ? ROUTES.beco.start - 3 : STREET.start;
 }
 
 function crateAt(street: Street, x: number, y: number) {
@@ -21,7 +30,7 @@ function overlaps(x: number, y: number, p: Point, gap: number) {
 }
 
 export function canSpawn(street: Street, x: number, y: number) {
-  return Math.abs(x) <= EDGE && y >= STREET.start && y <= STREET.end &&
+  return Math.abs(x) <= streetEdge(street.route, y) && y >= start(street.route) && y <= STREET.end &&
     !crateAt(street, x, y) && !overlaps(x, y, street.hero, HERO_GAP) &&
     !street.enemies.some(other => overlaps(x, y, other, BODY_GAP));
 }
@@ -31,10 +40,11 @@ export function canSpawn(street: Street, x: number, y: number) {
 export function moveBody(street: Street, body: Point, dx: number, dy: number, shove = 0, depth = 0) {
   const player = body === street.hero;
   const gap = player ? HERO_GAP : BODY_GAP;
-  let x = limit(body.x + dx, -EDGE, EDGE);
-  let y = limit(body.y + dy, STREET.start, STREET.end);
+  const edge = streetEdge(street.route, body.y);
+  let x = limit(body.x + dx, -edge, edge);
+  let y = limit(body.y + dy, start(street.route), STREET.end);
   if (crateAt(street, x, body.y)) x = body.x;
-  if (crateAt(street, x, y)) y = body.y;
+  if (crateAt(street, x, y) || Math.abs(x) > streetEdge(street.route, y)) y = body.y;
 
   // Keep the tangential part of a step so a blocked pursuer can circle around.
   for (let pass = 0; pass < 4; pass++) {
@@ -51,12 +61,12 @@ export function moveBody(street: Street, body: Point, dx: number, dy: number, sh
         const force = (separation - distance) * shove;
         moveBody(street, other, nx * force, ny * force, shove * 0.75, depth + 1);
       }
-      x = limit(other.x - nx * (separation + 0.0001), -EDGE, EDGE);
-      y = limit(other.y - ny * (separation + 0.0001), STREET.start, STREET.end);
+      x = limit(other.x - nx * (separation + 0.0001), -edge, edge);
+      y = limit(other.y - ny * (separation + 0.0001), start(street.route), STREET.end);
       adjusted = true;
     }
     if (!adjusted) {
-      if (!pass || !crateAt(street, x, y)) {
+      if (!pass || (!crateAt(street, x, y) && Math.abs(x) <= streetEdge(street.route, y))) {
         body.x = x;
         body.y = y;
       }

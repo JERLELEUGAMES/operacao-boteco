@@ -103,8 +103,9 @@ describe('O último ônibus', () => {
     const angle = game.angle;
     game.update(0.1, still);
     expect(game.angle - angle).toBeCloseTo(0.1 * 3.7 * 1.45);
-    expect(game.cans).toHaveLength(2);
-    expect(game.cans[0].x).toBeCloseTo(-game.cans[1].x);
+    expect(game.combos).toContain('lata');
+    expect(game.cans).toHaveLength(6);
+    expect(Math.hypot(game.cans[3].x, game.cans[3].y)).toBeCloseTo(2.55);
   });
 
   it('Copo gelado dobra o dano da mordida em inimigos lentos', () => {
@@ -174,17 +175,20 @@ describe('O último ônibus', () => {
     };
     wait();
     const first = game.defeated;
-    expect(first).toBe(3 + STREET.reinforcementsPerBlock);
+    // Sogra may call relatives, but they never add coins to the street budget.
+    expect(game.collected + game.coins.length).toBe(3 + STREET.reinforcementsPerBlock);
     game.hero.y = 11;
     game.update(frame, still);
     expect(game.blockClear).toBe(false);
     wait();
-    expect(game.defeated).toBe(first + STREET.reinforcementsPerBlock);
+    const second = game.defeated;
+    expect(second - first).toBeGreaterThanOrEqual(STREET.reinforcementsPerBlock);
+    expect(game.collected + game.coins.length).toBe(3 + 2 * STREET.reinforcementsPerBlock);
     game.hero.y = 5;
     game.update(1, still);
     game.hero.y = 11;
     wait();
-    expect(game.defeated).toBe(first + STREET.reinforcementsPerBlock);
+    expect(game.defeated).toBe(second);
     // The debt collectors are tied to Fiado, even on a cleared street.
     game.items = [{ x: 0, y: 11, kind: 'fiado' }];
     game.update(frame, still);
@@ -233,10 +237,11 @@ describe('O último ônibus', () => {
       if (game.phase === 'upgrade') game.choose(order.find(id => game.choices.includes(id)) ?? game.choices[0]);
       if (game.phase === 'deploy') game.deploy('copo', 0);
       game.update(1 / fps, game.decided ? {
-        x: STREET.stop.x - game.hero.x, y: STREET.stop.y - game.hero.y,
+        x: game.destination.x - game.hero.x, y: game.destination.y - game.hero.y,
       } : up);
     }
     expect(game.phase).toBe('won');
+    expect(game.signalled && game.bossDefeated).toBe(true);
     expect(game.broken).toBeGreaterThanOrEqual(4);
     expect(game.collected).toBeGreaterThan(20);
     expect(game.held).toBeCloseTo(STREET.wait);
