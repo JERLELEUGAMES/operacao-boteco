@@ -78,7 +78,7 @@ export const HelperBar: React.FC<HelperBarProps> = ({ hud, onSelectCard, childre
 
       {hud.selectedCard ? (
         <div className="placement-hint">
-          Toque ou clique para posicionar · Arraste para girar
+          Azul indica a mira · Toque ou clique para posicionar
         </div>
       ) : (
         <div className="camera-hint">

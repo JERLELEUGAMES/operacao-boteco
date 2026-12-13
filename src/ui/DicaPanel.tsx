@@ -58,6 +58,14 @@ function pickDynamicTip(hud: HudSnapshot, cycleIndex: number): TipContent {
       mood: 'urgent',
     };
   }
+  if (hud.selectedCard === 'copo') {
+    return {
+      before: 'O VÉIO MIRA EM ',
+      highlight: 'ATÉ TRÊS CORREDORES',
+      after: ' E JOGA UMA POÇA POR VEZ!',
+      mood: 'point',
+    };
+  }
   if (hud.selectedCard) {
     return {
       before: 'CLIQUE EM UM ESPAÇO VAZIO PARA ',

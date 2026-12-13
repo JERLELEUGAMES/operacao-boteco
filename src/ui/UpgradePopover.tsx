@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { SELL_REFUND_RATIO } from '../config/gameConfig';
+import React, { useEffect, useState } from 'react';
+import { GRID_COLS, GRID_ROWS, SELL_REFUND_RATIO } from '../config/gameConfig';
 import {
   getHelperLevelStats,
   getHelperSpecializations,
@@ -8,12 +8,16 @@ import {
   HELPERS_CONFIG,
   type HelperSpecialization,
 } from '../config/helpersConfig';
+import { getRangeTiles, previewAim } from '../game/HelperRange';
+import type { JunctionMode } from '../game/Junction';
 import type { HelperEntity } from '../game/types';
 import { HelperPortrait } from './CharacterIcons';
 import { CoinIcon } from './UiIcons';
 
 interface UpgradePopoverProps {
   helper: HelperEntity;
+  junction: JunctionMode | null;
+  onPreview: (option?: HelperSpecialization) => void;
   gorjetas: number;
   screenX: number;
   screenY: number;
@@ -23,9 +27,12 @@ interface UpgradePopoverProps {
 }
 
 const decimal = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 });
+const corridors = new Intl.ListFormat('pt-BR');
 
 export const UpgradePopover: React.FC<UpgradePopoverProps> = ({
   helper,
+  junction,
+  onPreview,
   gorjetas,
   screenX,
   screenY,
@@ -34,6 +41,13 @@ export const UpgradePopover: React.FC<UpgradePopoverProps> = ({
   onClose,
 }) => {
   const [selected, setSelected] = useState<HelperSpecialization | undefined>(undefined);
+  useEffect(() => {
+    onPreview(selected);
+    return () => onPreview(undefined);
+  }, [onPreview, selected]);
+  const aim = previewAim(helper, selected);
+  const tiles = getRangeTiles(aim, junction);
+  const rows = new Set(tiles.map(tile => String(tile.row + 1)));
   const cfg = HELPERS_CONFIG[helper.type];
   const specialization = helper.specialization ? HELPER_SPECIALIZATIONS[helper.specialization] : undefined;
   const current = getHelperLevelStats(helper.type, helper.level, helper.specialization);
@@ -57,8 +71,8 @@ export const UpgradePopover: React.FC<UpgradePopoverProps> = ({
     <div
       className="upgrade-popover"
       style={{
-        left: `clamp(min(176px, 50%), ${screenX + (typeof window !== 'undefined' && screenX > window.innerWidth * 0.52 ? -196 : 196)}px, max(50%, calc(100% - 176px)))`,
-        top: `clamp(min(238px, 28vh), ${screenY - 120}px, calc(100% - min(460px, 72dvh) - 12px))`,
+        left: screenX >= 360 ? '176px' : 'calc(100% - 176px)',
+        top: `clamp(12px, ${screenY - 120}px, calc(100% - var(--panel-height) - 12px))`,
       }}
       role="dialog"
       aria-label={`Gerenciar ${cfg.name}`}
@@ -86,6 +100,27 @@ export const UpgradePopover: React.FC<UpgradePopoverProps> = ({
       </div>
 
       <dl className="upgrade-stats">
+        <div className="upgrade-stat-line upgrade-aim">
+          <dt>
+            {aim.level === helper.level ? 'Mira atual' : 'Mira no nível 3'}
+            <strong>{rows.size === 1 ? 'Corredor' : 'Corredores'} {corridors.format(rows)}</strong>
+          </dt>
+          <dd>
+            <svg viewBox={`0 0 ${GRID_COLS * 12} ${GRID_ROWS * 10}`} role="img"
+              aria-label={`Posição no corredor ${helper.row + 1}, casa ${helper.col + 1}. Alcance em azul.`}>
+              <defs>
+                <pattern id="aim-grid" width="12" height="10" patternUnits="userSpaceOnUse">
+                  <rect x="1" y="1" width="10" height="8" rx="1.5" fill="#694530" />
+                </pattern>
+              </defs>
+              <rect width="100%" height="100%" fill="url(#aim-grid)" />
+              {tiles.map(({ row, col }) => (
+                <rect key={row * GRID_COLS + col} x={col * 12 + 1} y={row * 10 + 1} width="10" height="8" rx="1.5"
+                  fill={row === helper.row && col === helper.col ? '#ffcb44' : '#53dbff'} />
+              ))}
+            </svg>
+          </dd>
+        </div>
         {stats.map(({ label, current, next, unit }) => current === undefined ? null : (
           <div key={label} className="upgrade-stat-line">
             <dt>{label}</dt>

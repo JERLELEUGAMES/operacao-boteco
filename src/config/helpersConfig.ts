@@ -124,7 +124,7 @@ export const HELPERS_CONFIG: Record<HelperType, HelperConfig> = {
     name: 'Véio do Copo',
     shortName: 'Véio Copo',
     role: 'Controle por poças',
-    description: 'Cria poças de cerveja que desaceleram os adversários no corredor.',
+    description: 'A poça desacelera quem passa. Sem alvo na própria fila, o Véio mira em quem estiver mais perto do balcão nas filas vizinhas.',
     cost: 150,
     cardCooldown: 7.0,
     accentColor: '#06b6d4',

@@ -432,6 +432,10 @@ export const App: React.FC = () => {
     syncHudNow();
   };
 
+  const previewUpgrade = useCallback((option?: HelperSpecialization) => {
+    if (sceneRef.current) sceneRef.current.upgradePreview = option;
+  }, []);
+
   const handleUpgradeHelper = (helperId: string, specialization?: HelperSpecialization) => {
     engineRef.current!.upgradeHelper(helperId, specialization);
     syncHudNow();
@@ -647,6 +651,8 @@ export const App: React.FC = () => {
               <UpgradePopover
                 key={hud.selectedHelperData.id}
                 helper={hud.selectedHelperData}
+                junction={hud.junction}
+                onPreview={previewUpgrade}
                 gorjetas={hud.gorjetas}
                 screenX={popoverCoords.x}
                 screenY={popoverCoords.y}

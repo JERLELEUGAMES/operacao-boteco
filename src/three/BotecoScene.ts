@@ -7,11 +7,13 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import type { AudioSettings } from '../audio/SoundManager';
 import { COOLER_BARRICADE_X, COOLER_CRATE_HP, COOLER_ICE_X } from '../config/coolerConfig';
 import {
+  colToLogicalX,
   logicalToWorldX,
   rowToWorldZ,
 } from '../config/gameConfig';
-import type { HelperType } from '../config/helpersConfig';
+import type { HelperSpecialization, HelperType } from '../config/helpersConfig';
 import type { GameEngine } from '../game/GameEngine';
+import { previewAim } from '../game/HelperRange';
 import type { GameEventPayload } from '../game/types';
 import {
   updateEnemyAnimation,
@@ -40,6 +42,7 @@ import { buildLaneMarkers } from './LaneMarkers';
 import { preloadMecanicoModel } from './MecanicoModel';
 import { preloadOwnerModel } from './OwnerModel';
 import { JUNCTION_WAVE, visualRow } from '../game/Junction';
+import { createRangePaint } from './RangePaint';
 import { createArmorMarker, createRoutePaint } from './RoutePaint';
 import { buildBotecoMap, type BotecoMapHandles } from './MapBuilder';
 import { buildSidewalkProps } from './SidewalkProps';
@@ -66,6 +69,8 @@ export class BotecoScene {
   private coolerProps = buildCoolerProps();
   private laneMarkers = buildLaneMarkers();
   private routePaint = createRoutePaint();
+  private rangePaint = createRangePaint();
+  public upgradePreview?: HelperSpecialization;
   private armorMarkers = new Map<string, ReturnType<typeof createArmorMarker>>();
   private sidewalkProps = buildSidewalkProps();
   private hemiLight!: THREE.HemisphereLight;
@@ -181,7 +186,7 @@ export class BotecoScene {
     this.scene.add(this.cutscene.root);
     this.scene.add(this.weatherSystem.root);
     this.scene.add(this.coolerProps.root, this.laneMarkers.root, this.sidewalkProps.root);
-    this.scene.add(this.routePaint.mesh, this.caramelo.root);
+    this.scene.add(this.routePaint.mesh, this.rangePaint.mesh, this.caramelo.root);
 
     this.buildMenuShowcase();
     this.scene.add(this.menuShowcaseGroup);
@@ -411,6 +416,7 @@ export class BotecoScene {
       const isOrbitButton = this.pointerDownButton === 2 || this.pointerDownButton === 1;
 
       if ((isOrbitButton || canLeftOrbit) && (this.isDraggingOrbit || distFromDown > 8)) {
+        this.hoveredTile = null;
         this.isDraggingOrbit = true;
         this.autoOrbit360 = false;
         this.targetAzimuth -= dx * 0.008;
@@ -422,6 +428,10 @@ export class BotecoScene {
       this.lastPointerPos = { x: e.clientX, y: e.clientY };
     }
 
+    this.updateHover(e);
+  };
+
+  private updateHover(e: PointerEvent): void {
     if (this.engine.phase !== 'playing') {
       this.hoveredTile = null;
       this.mapHandles.hoverHighlight.visible = false;
@@ -454,7 +464,7 @@ export class BotecoScene {
       this.hoveredTile = null;
       this.renderer.domElement.style.cursor = 'default';
     }
-  };
+  }
 
   private onPointerDown = (e: PointerEvent): void => {
     if (e.pointerType === 'touch') {
@@ -474,6 +484,7 @@ export class BotecoScene {
     this.pointerDownPos = { x: e.clientX, y: e.clientY };
     this.lastPointerPos = { x: e.clientX, y: e.clientY };
     this.isDraggingOrbit = false;
+    if (e.pointerType === 'touch' && this.engine.selectedCard) this.updateHover(e);
   };
 
   private finishPointer(e: PointerEvent): void {
@@ -482,6 +493,7 @@ export class BotecoScene {
       this.isDraggingOrbit = false;
     }
     if (this.touchPoints.delete(e.pointerId)) {
+      this.hoveredTile = null;
       this.pinchDistance = this.getPinchDistance();
       if (this.touchPoints.size === 0) this.multiTouch = false;
     }
@@ -797,12 +809,15 @@ export class BotecoScene {
   }
 
   private updateHighlights(): void {
+    this.rangePaint.mesh.visible = false;
     const selectedCard = this.engine.selectedCard;
     if (this.engine.phase === 'playing' && selectedCard && this.hoveredTile) {
       const { row, col } = this.hoveredTile;
       const valid = this.engine.canPlaceHelper(row, col, selectedCard);
-      const wx = logicalToWorldX(col + 0.5);
+      const x = colToLogicalX(col);
+      const wx = logicalToWorldX(x);
       const wz = rowToWorldZ(row);
+      if (valid) this.rangePaint.show({ type: selectedCard, row, x, level: 1 }, this.engine.junction);
 
       this.mapHandles.hoverHighlight.visible = true;
       this.mapHandles.hoverHighlight.position.set(wx, 0.04, wz);
@@ -837,6 +852,7 @@ export class BotecoScene {
       ? this.engine.helpers.find((h) => h.id === this.engine.selectedHelperId && !h.dead)
       : null;
     if (selectedHelper && this.engine.phase === 'playing') {
+      this.rangePaint.show(previewAim(selectedHelper, this.upgradePreview), this.engine.junction);
       this.mapHandles.selectedHighlight.visible = true;
       this.mapHandles.selectedHighlight.position.set(
         logicalToWorldX(selectedHelper.x),
@@ -1046,6 +1062,7 @@ export class BotecoScene {
     this.weatherSystem.dispose();
     this.petiscos.dispose();
     this.routePaint.texture.dispose();
+    this.rangePaint.texture.dispose();
     for (const marker of this.armorMarkers.values()) marker.dispose();
     this.effects.clear();
     this.cutscene.dispose();

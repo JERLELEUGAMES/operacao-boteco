@@ -24,7 +24,7 @@ export const CAMPAIGN: readonly CampaignTurn[] = [
   },
   {
     name: 'Hora do pique',
-    tactic: 'A Professora dá o sinal e o Tio da Van dispara. Use o Copo para segurar as duplas.',
+    tactic: 'A Professora dá o sinal e o Tio da Van dispara. No meio, o Copo pode frear as duplas em até três corredores.',
     budget: 800,
     waveIncome: [150, 150, 150, 150],
     reward: 'Pedrada',

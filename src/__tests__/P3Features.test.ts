@@ -177,6 +177,24 @@ describe('Portas em contrapeso', () => {
 
 describe('Mosaico da calçada', () => {
   it.each([
+    { source: 1, target: 2, destination: 3 },
+    { source: 2, target: 1, destination: 1 },
+  ])('só desvia a poça que cai no azulejo, mesmo com o Copo no corredor $source', ({
+    source, target, destination,
+  }) => {
+    const game = new GameEngine();
+    game.completedTurns = 1;
+    game.startNewGame(1, false, 'mosaico');
+    game.playSidewalk(3);
+    const copo = game.placeHelper(source, 1, 'copo')!;
+    game.startWave();
+    copo.attackCooldown = 0;
+    game.spawnEnemy('esposa', target).x = 4.75;
+    game.update(1 / 60);
+    expect(game.puddles).toMatchObject([{ row: destination, x: 4.5 }]);
+  });
+
+  it.each([
     { channel: 1, target: 4.75, destination: 1 },
     { channel: 3, target: 4.75, destination: 3 },
     { channel: 3, target: 5.8, destination: 2 },

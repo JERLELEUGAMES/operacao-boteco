@@ -742,10 +742,11 @@ body,
 
 /* ================= UPGRADE POPOVER ================= */
 .upgrade-popover {
+  --panel-height: min(680px, 100dvh - 24px);
   position: absolute;
   transform: translateX(-50%);
   width: min(332px, calc(100vw - 16px));
-  max-height: min(540px, 75dvh);
+  max-height: var(--panel-height);
   overflow-y: auto;
   background: linear-gradient(180deg, #5e290d 0%, #361605 60%, #240d02 100%);
   border: 2.5px solid var(--panel-border);
@@ -819,6 +820,24 @@ body,
 .upgrade-stat-line dd {
   margin: 0;
   text-align: right;
+}
+
+.upgrade-aim {
+  align-items: center;
+  border-bottom: 1px solid #e0912c55;
+  padding-bottom: 6px;
+  margin-bottom: 3px;
+}
+
+.upgrade-aim strong {
+  display: block;
+  color: #89e7ff;
+  margin-top: 3px;
+}
+
+.upgrade-aim svg {
+  display: block;
+  width: 98px;
 }
 
 .upgrade-description {
