@@ -196,7 +196,7 @@ export function makeBus() {
     for (const z of [-2, 2]) part(x * 1.16, 0.42, z, 0.36, 0.84, 0.84, 0x15151c);
     part(x, 0.96, 3.61, 0.4, 0.22, 0.1, 0xfff9c4);
   }
-  sign(bus, 'DIADEMA', '#151523', 0, 2.56, 3.62, 2.29);
+  sign(bus, 'DIADEMA', '#151523', 0, 2.65, 3.83, 2.29);
   return bus;
 }
 

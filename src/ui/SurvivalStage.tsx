@@ -131,7 +131,7 @@ export function SurvivalStage({ renderer, sound, campaign, muted, onMute, onExit
         refresh();
       }
       const width = host.clientWidth, height = host.clientHeight;
-      const key = [game.phase, selectedPost.current, width, height, ticket.current?.offsetHeight].join('/');
+      const key = [game.phase, selectedPost.current, renderer.canvasRevision, width, height, ticket.current?.offsetHeight].join('/');
       if (width && height && (game.phase === 'running' || key !== lastScene)) {
         view.update(game, width, height, game.phase === 'running' ? dt : 0, selectedPost.current, ticket.current?.getBoundingClientRect());
         renderer.renderStreet(view.scene, view.camera);
