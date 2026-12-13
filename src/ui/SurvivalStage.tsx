@@ -1,6 +1,7 @@
 import React, { useEffect, useReducer, useRef, useState } from 'react';
 import type { SoundManager } from '../audio/SoundManager';
-import { ALLIES, POSTS, POWERS, POWER_IDS, STREET, type Ally, type Power } from '../config/survivalConfig';
+import { ALLIES, COMBOS, COMBO_IDS, ITEMS, POSTS, POWERS, POWER_IDS, RANKS, STREET, type Ally, type Power } from '../config/survivalConfig';
+import { comboHint } from '../game/StreetPowers';
 import { Survival, type StreetSound } from '../game/Survival';
 import type { GameEventType } from '../game/types';
 import type { BotecoScene } from '../three/BotecoScene';
@@ -19,7 +20,7 @@ interface Props {
 
 const soundEvents: Record<StreetSound, GameEventType> = {
   punch: 'chair_hit', coin: 'tip_collect', upgrade: 'upgrade_helper', hit: 'helper_hit',
-  break: 'puddle_splash', won: 'victory', lost: 'defeat', deploy: 'wave_start',
+  break: 'puddle_splash', won: 'victory', lost: 'defeat', deploy: 'wave_start', item: 'team_boost',
 };
 
 const stamps: Record<Power, React.ReactNode> = {
@@ -48,17 +49,32 @@ function Bus() {
 function StreetHud({ game, onPause }: { game: Survival; onPause: () => void }) {
   const wait = Math.ceil(STREET.wait - game.held);
   const toStop = Math.atan2(STREET.stop.x - game.hero.x, STREET.stop.y - game.hero.y);
+  const rush = game.held > STREET.rushAfter;
   const powers = POWER_IDS.filter(id => game.powers[id]);
+  const nearby = game.nearbyItem;
+  const trades = game.items.filter(i => (i.kind === 'pimenta' || i.kind === 'fiado') &&
+    i.y >= game.hero.y - 0.85 && i.y <= game.hero.y + 6.3 && !game.decided);
+  const previews = trades.length ? trades : nearby ? [nearby] : [];
+  const preview = previews.map(pickup => {
+    const item = ITEMS[pickup.kind];
+    return <b className="street-item" key={pickup.kind} style={{borderColor: item.color}}>
+      <strong style={{color: item.color}}>
+        {pickup.x < game.hero.x - 0.8 ? '← ' : ''}{item.name}{pickup.x > game.hero.x + 0.8 ? ' →' : ''}
+      </strong>
+      {item.effect}{item.seconds ? ' por ' + item.seconds + ' s' : ''}
+    </b>;
+  });
+  const active = (['cafe', 'pimenta', 'espuma'] as const).filter(k => game.buffs[k] > 0);
   return <>
     <header className="street-hud">
       <div className="street-stats">
         <div><span>♥ {game.hero.hp}</span><b>Nível {game.level}</b><span>● {game.maxed ? 'Máx.' : game.xp + '/' + game.required}</span></div>
         <progress aria-label="Vida" value={game.hero.hp} max={STREET.hp}/>
-        <progress aria-label="Moedas para evoluir" value={game.maxed ? game.required : game.xp} max={game.required}/>
+        <progress aria-label="Moedas para evoluir" value={game.maxed ? game.required : Math.min(game.xp, game.required)} max={game.required}/>
       </div>
       <div className="street-destination">
         <Bus/>
-        {game.atStop ? 'Segure o ponto' : game.decided ? 'Volte ao círculo' :
+        {game.atStop ? (rush ? 'Última leva!' : 'Segure o ponto') : game.decided ? 'Volte ao círculo' :
           game.hero.y >= STREET.stop.y - 5 ? 'Entre no círculo' : 'Ponto de ônibus'}
         {!game.atStop && <span style={{ transform: 'rotate(' + toStop + 'rad)' }}>↑</span>}
         <b>{game.decided ? wait + ' s' : game.meters + ' m'}</b>
@@ -66,14 +82,40 @@ function StreetHud({ game, onPause }: { game: Survival; onPause: () => void }) {
       </div>
       <button className="street-pause" aria-label="Pausar travessia" onClick={onPause}>Ⅱ</button>
     </header>
-    <footer className="street-stack">
+    <aside className="street-effects">
+      {game.shield && <b>Escudo</b>}
       {game.haste > 0 && <b>Troco quente · {Math.ceil(game.haste)} s</b>}
-      {game.blocked && !game.decided && <b>Continue perto para quebrar</b>}
-      {!powers.length && !game.blocked && <b>Recolha 3 moedas para evoluir</b>}
+      {active.map(k => <b key={k} style={{color: ITEMS[k].color}}>{ITEMS[k].name} · {Math.ceil(game.buffs[k])} s</b>)}
+      {game.phase === 'upgrade' && trades.length > 0 && <div className="street-trades">{preview}</div>}
+    </aside>
+    {game.phase !== 'upgrade' && <footer className="street-stack">
+      {game.notice && <b role="status">{game.notice.text}</b>}
+      {previews.length ? <div className="street-trades">{preview}</div> : game.notice ? null :
+        game.blocked && !game.decided ? <b>Continue perto para quebrar</b> :
+        !powers.length && <b>Recolha 3 moedas para evoluir</b>}
       <div>{powers.map(id => <span key={id} title={POWERS[id].name} aria-label={POWERS[id].name + ' ' + game.powers[id]}>
         <Stamp id={id}/>{game.powers[id]}
       </span>)}</div>
-    </footer>
+    </footer>}
+  </>;
+}
+
+function PowerChoices({ game, choose }: { game: Survival; choose: (id: Power) => void }) {
+  return <>
+    <header><strong>Nível {game.level} · Escolha um poder</strong><span>Tempo a {STREET.choiceSpeed * 100}%</span></header>
+    <div className="street-choices">
+      {game.choices.map((id, i) => {
+        const power = POWERS[id];
+        const rank = game.powers[id];
+        const hint = comboHint(game.powers, id);
+        return <button key={id} className={hint?.ready ? 'street-linkup' : ''} onClick={() => choose(id)}>
+          <Stamp id={id}/>
+          <span><strong>{power.name} <em>{RANKS[rank]}</em></strong>
+            {power.effects[rank]}{hint && <small>{hint.ready && 'Ativa '}{hint.text}</small>}</span>
+          <kbd>{i + 1}</kbd>
+        </button>;
+      })}
+    </div>
   </>;
 }
 
@@ -91,7 +133,8 @@ export function SurvivalStage({ renderer, sound, campaign, muted, onMute, onExit
   const drag = useRef<{ id: number; x: number; y: number; dx: number; dy: number } | null>(null);
   const phase = game.phase;
   const exitLabel = campaign ? 'Voltar à onda 8' : 'Voltar ao menu';
-  const playing = phase === 'running';
+  const playing = game.active;
+  const intro = phase === 'intro';
 
   function release() {
     if (stick.current) stick.current.hidden = true;
@@ -123,17 +166,19 @@ export function SurvivalStage({ renderer, sound, campaign, muted, onMute, onExit
       for (const event of game.sounds) sound.handleGameEvent({ type: soundEvents[event] });
       game.sounds.clear();
       if (game.phase !== before) {
-        release();
-        keys.clear();
+        if (!game.active) {
+          release();
+          keys.clear();
+        }
         refresh();
-      } else if (game.phase === 'running' && now - hudTime > 50) {
+      } else if (game.active && now - hudTime > 50) {
         hudTime = now;
         refresh();
       }
       const width = host.clientWidth, height = host.clientHeight;
       const key = [game.phase, selectedPost.current, renderer.canvasRevision, width, height, ticket.current?.offsetHeight].join('/');
-      if (width && height && (game.phase === 'running' || key !== lastScene)) {
-        view.update(game, width, height, game.phase === 'running' ? dt : 0, selectedPost.current, ticket.current?.getBoundingClientRect());
+      if (width && height && (game.active || key !== lastScene)) {
+        view.update(game, width, height, game.timeScale * dt, selectedPost.current, ticket.current?.getBoundingClientRect());
         renderer.renderStreet(view.scene, view.camera);
         lastScene = key;
       }
@@ -144,7 +189,7 @@ export function SurvivalStage({ renderer, sound, campaign, muted, onMute, onExit
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const key = e.key.toLowerCase();
       if (controls.includes(key)) {
-        if (game.phase === 'running') {
+        if (game.active) {
           e.preventDefault();
           keys.add(key);
         }
@@ -192,9 +237,9 @@ export function SurvivalStage({ renderer, sound, campaign, muted, onMute, onExit
       surface.current?.focus({ preventScroll: true });
     } else {
       release();
-      if (phase !== 'intro') sound.setGamePaused(true);
+      if (!intro) sound.setGamePaused(true);
     }
-  }, [playing, phase, sound]);
+  }, [playing, intro, sound]);
 
   function retry() {
     const next = new Survival();
@@ -234,6 +279,9 @@ export function SurvivalStage({ renderer, sound, campaign, muted, onMute, onExit
           <div className="street-stick" ref={stick} hidden><span/></div>
         </div>
         <StreetHud game={game} onPause={() => { game.pause(); refresh(); }}/>
+        {phase === 'upgrade' && <section ref={ticket} className="street-evolve" aria-label="Escolher evolução">
+          <PowerChoices game={game} choose={id => { game.choose(id); refresh(); }}/>
+        </section>}
         {game.hero.immune > 0.66 && <div className="street-hit" />}
       </>}
       {!playing && <section ref={ticket} className="street-ticket" role="dialog" aria-modal="true" aria-labelledby="street-title">
@@ -243,21 +291,8 @@ export function SurvivalStage({ renderer, sound, campaign, muted, onMute, onExit
             <h1 id="street-title">O último ônibus</h1>
             <p className="street-message">“O Kadett tá pronto, chefe! Corre que eu já tô baixando a porta.” <b>— Mecânico</b></p>
             <p>Vá até o ponto com o Caramelo. Quebre os caixotes e segure a área por <strong>{STREET.wait} segundos</strong>.</p>
-            <p>Use <strong>WASD</strong>, as <strong>setas</strong> ou <strong>arraste</strong> pela tela. Os golpes são automáticos. Pegue moedas para combinar poderes.</p>
+            <p>Use <strong>WASD</strong>, as <strong>setas</strong> ou <strong>arraste</strong> pela tela. Ataque automático. Caminhe sobre os itens. Ao evoluir, a rua fica em câmera lenta.</p>
             <button className="street-go" onClick={() => { game.start(); refresh(); }}>Sair do boteco ↑</button>
-          </>}
-          {phase === 'upgrade' && <>
-            <h2 id="street-title">Nível {game.level} · Escolha um poder</h2>
-            <div className="street-choices">{game.choices.map((id, i) => {
-              const power = POWERS[id];
-              const rank = game.powers[id];
-              return <button key={id} onClick={() => { game.choose(id); refresh(); }}>
-                <Stamp id={id}/>
-                <span><strong>{power.name} {rank ? 'II' : ''}</strong>
-                  {power.effects[rank]}<small>{power.combo}</small></span>
-                <kbd>{i + 1}</kbd>
-              </button>;
-            })}</div>
           </>}
           {phase === 'deploy' && <>
             <h2 id="street-title">Quem segura o ponto?</h2>
@@ -277,20 +312,28 @@ export function SurvivalStage({ renderer, sound, campaign, muted, onMute, onExit
           </>}
           {phase === 'paused' && <>
             <h2 id="street-title">Travessia pausada</h2>
-            <p>Use WASD, setas ou arraste para andar. Aproxime-se para atacar e recolher moedas.</p>
+            <p>Use WASD, setas ou arraste. Empurre a turma e recolha itens. As teclas 1, 2 e 3 escolhem um poder.</p>
             <button className="street-go" onClick={() => { game.start(); refresh(); }}>Continuar</button>
             <button className="street-link" onClick={onMute}>{muted ? 'Ativar som' : 'Silenciar'}</button>
             <button className="street-link" onClick={retry}>Reiniciar fase</button>
+            <details className="street-guide">
+              <summary>Combinações e itens da rua</summary>
+              <p>Some quatro níveis entre os dois poderes para ativar o combo. Vale II + II ou III + I.</p>
+              {COMBO_IDS.map(id => <p key={id}><strong>{game.combos.includes(id) && '✓ '}{COMBOS[id].name}</strong>
+                <br/>{COMBOS[id].pair.map(p => POWERS[p].name).join(' + ')}<br/>{COMBOS[id].effect}</p>)}
+              {Object.values(ITEMS).map(i => <p key={i.name}><strong>{i.name}</strong> · {i.effect}{i.seconds ? ' por ' + i.seconds + ' s' : ''}</p>)}
+            </details>
           </>}
           {(phase === 'won' || phase === 'lost') && <>
             <h2 id="street-title">{phase === 'won' ? 'O ônibus chegou!' : 'Perdeu o ônibus!'}</h2>
             <p>{phase === 'won' ? 'Você e o Caramelo garantiram a carona. Próxima parada, a feira!' :
               'Tente abrir caminho pelos caixotes mais baixos. Recolha moedas antes de encarar o cerco.'}</p>
-            <p><strong>{game.defeated}</strong> derrubados · <strong>{game.collected}</strong> moedas · <strong>{game.broken}</strong> caixotes</p>
+            <p><strong>{game.defeated}</strong> derrubados · <strong>{game.collected}</strong> moedas · <strong>{game.broken}</strong> caixotes · <strong>{game.picked}</strong> {game.picked === 1 ? 'item' : 'itens'}</p>
             <button className="street-go" onClick={retry}>{phase === 'won' ? 'Jogar de novo' : 'Tentar outra vez'}</button>
           </>}
           {['paused', 'won', 'lost'].includes(phase) && <div className="street-recap">
-            {POWER_IDS.filter(id => game.powers[id]).map(id => <span key={id}>{POWERS[id].name} {game.powers[id]}</span>)}
+            {POWER_IDS.filter(id => game.powers[id]).map(id => <span key={id}>{POWERS[id].name} {RANKS[game.powers[id] - 1]}</span>)}
+            {game.combos.map(c => <strong key={c}>✓ {COMBOS[c].name}</strong>)}
           </div>}
           <button className="street-link" onClick={onExit}>{phase === 'intro' && campaign ? 'Seguir para a onda 8' : exitLabel}</button>
         </div>
