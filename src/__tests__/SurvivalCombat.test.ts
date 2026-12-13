@@ -74,6 +74,25 @@ describe('Cerco', () => {
 });
 
 describe('Escolha em câmera lenta', () => {
+  it.each([30, 60, 120])('move os perseguidores em cada quadro da escolha a %i Hz', fps => {
+    const game = start();
+    game.xp = game.required;
+    game.update(frame, still);
+    const enemy = game.enemies[0];
+    const initial = game.elapsed;
+    const steps = [];
+    for (let i = 0; i < fps; i++) {
+      const previous = { ...enemy };
+      game.update(1 / fps, up);
+      steps.push(Math.hypot(enemy.x - previous.x, enemy.y - previous.y));
+    }
+    expect(game.phase).toBe('upgrade');
+    expect(Math.min(...steps)).toBeGreaterThan(0);
+    expect(Math.max(...steps)).toBeCloseTo(Math.min(...steps), 6);
+    expect(game.elapsed - initial).toBeCloseTo(STREET.choiceSpeed);
+    expect(game.hero.y).toBeCloseTo(STREET.speed * STREET.choiceSpeed);
+  });
+
   it('mantém movimento, combate e temporizadores em 16%, exceto na pausa explícita', () => {
     const game = start();
     game.buffs.espuma = 5;

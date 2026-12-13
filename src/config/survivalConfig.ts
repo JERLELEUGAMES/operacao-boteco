@@ -2,7 +2,7 @@ export const STREET = {
   halfWidth: 6, start: -3, end: 69,
   stop: { x: 1.5, y: 64 }, stopRadius: 3.35, wait: 25, rushAfter: 14,
   speed: 3.7, reach: 1.85, punchInterval: 0.69, hp: 100,
-  choiceSpeed: 0.16, maxEnemies: 28,
+  choiceSpeed: 0.16, maxEnemies: 28, reinforcementsPerBlock: 8,
 } as const;
 
 // Each character is a two-metre section, from the left sidewalk to the right.

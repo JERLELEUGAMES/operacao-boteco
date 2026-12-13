@@ -25,6 +25,7 @@ export type StreetSound = 'punch' | 'coin' | 'upgrade' | 'hit' | 'break' | 'won'
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n));
 const STEP = 1 / 60;
+const CHOICE_STEP = STREET.choiceSpeed / 120;
 const LAYOUT = ['tia', 'cunhado', 'tia', 'filho', 'cunhado', 'sogra', 'filho'] as const;
 
 function makeBarriers() {
@@ -71,6 +72,8 @@ export class Survival {
   private remainder = 0;
   private spawnIn = 1.6;
   private spawned = 0;
+  private blocksPassed = 0;
+  private reinforcements: number = STREET.reinforcementsPerBlock;
   private punchIn = 0;
   private biteIn = 0;
   private helperIn = 0;
@@ -93,6 +96,9 @@ export class Survival {
   get reach() { return STREET.reach + this.powers.roda * 0.4; }
   get atStop() { return distance(this.hero, STREET.stop) <= STREET.stopRadius; }
   get meters() { return Math.ceil(Math.max(0, distance(this.hero, STREET.stop) - STREET.stopRadius)); }
+  get blockClear() {
+    return !this.decided && !this.enemies.length && !this.extraCrowd && !this.reinforcements;
+  }
   get nearbyItem() {
     let nearest;
     let best = 4.1;
@@ -140,31 +146,34 @@ export class Survival {
   update(dt: number, move: Point) {
     if (!this.active) return;
     const phase = this.phase;
+    // Keep the accumulator in game seconds, including when the player chooses
+    // between two frames. Shorter steps keep slow motion smooth up to 120 Hz.
+    const step = phase === 'upgrade' ? CHOICE_STEP : STEP;
     this.remainder += dt * this.timeScale;
-    while (this.remainder + 1e-10 >= STEP && this.phase === phase) {
-      this.remainder -= STEP;
-      this.step(move);
+    while (this.remainder + 1e-10 >= step && this.phase === phase) {
+      this.remainder -= step;
+      this.step(move, step);
     }
     if (this.phase !== phase) this.remainder = 0;
   }
 
-  private step(move: Point) {
+  private step(move: Point, dt: number) {
     const h = this.hero;
-    this.elapsed += STEP;
-    if (this.notice && (this.notice.left -= STEP) <= 0) this.notice = null;
+    this.elapsed += dt;
+    if (this.notice && (this.notice.left -= dt) <= 0) this.notice = null;
     for (const key of ['cafe', 'espuma', 'pimenta'] as const) {
-      this.buffs[key] = Math.max(0, this.buffs[key] - STEP);
+      this.buffs[key] = Math.max(0, this.buffs[key] - dt);
     }
-    this.haste = Math.max(0, this.haste - STEP);
-    this.swing = Math.max(0, this.swing - STEP);
-    h.immune = Math.max(0, h.immune - STEP);
-    for (const wave of this.waves) wave.age += STEP;
+    this.haste = Math.max(0, this.haste - dt);
+    this.swing = Math.max(0, this.swing - dt);
+    h.immune = Math.max(0, h.immune - dt);
+    for (const wave of this.waves) wave.age += dt;
     this.waves = this.waves.filter(w => w.age < 0.31);
-    for (const b of this.boxes) b.flash = Math.max(0, b.flash - STEP);
+    for (const b of this.boxes) b.flash = Math.max(0, b.flash - dt);
 
     const magnitude = Math.hypot(move.x, move.y);
     const pace = (this.buffs.cafe ? 1.35 : 1) * (this.buffs.pimenta ? 0.75 : 1);
-    const speed = STREET.speed * pace * STEP / Math.max(1, magnitude);
+    const speed = STREET.speed * pace * dt / Math.max(1, magnitude);
     h.moving = magnitude > 0.01;
     if (h.moving) h.facing = Math.atan2(move.x, move.y);
     const shove = this.buffs.cafe || this.powers.roda === 4 ? 0.94 : 0.47;
@@ -176,13 +185,13 @@ export class Survival {
       this.sounds.add('deploy');
       return;
     }
-    this.spawnWave();
-    this.advanceEnemies();
-    this.spray();
-    this.attack();
-    this.follow();
-    this.assist();
-    this.collect();
+    this.spawnWave(dt);
+    this.advanceEnemies(dt);
+    this.spray(dt);
+    this.attack(dt);
+    this.follow(dt);
+    this.assist(dt);
+    this.collect(dt);
     for (const e of this.enemies) {
       if (e.hp <= 0) {
         this.coins.push({ x: e.x, y: e.y });
@@ -195,7 +204,7 @@ export class Survival {
       }
     }
     this.enemies = this.enemies.filter(e => e.hp > 0);
-    if (this.decided && this.atStop) this.held += STEP;
+    if (this.decided && this.atStop) this.held += dt;
     if (!h.hp || this.held >= STREET.wait - 1e-8) {
       this.phase = h.hp ? 'won' : 'lost';
       this.sounds.add(this.phase);
@@ -221,9 +230,9 @@ export class Survival {
     this.sounds.add('item');
   }
 
-  private spray() {
-    this.foamIn -= STEP;
-    if (this.foam && (this.foam.left -= STEP) <= 0) {
+  private spray(dt: number) {
+    this.foamIn -= dt;
+    if (this.foam && (this.foam.left -= dt) <= 0) {
       const point = this.foam;
       this.burst(point, 'foam', 2.3, 38, 1.8);
       this.foam = null;
@@ -237,17 +246,31 @@ export class Survival {
   }
 
   private spawn(kind: Pursuer, x: number, y: number) {
-    if (!canSpawn(this, x, y)) return;
+    if (!canSpawn(this, x, y)) return false;
     const hp = Math.round(PURSUERS[kind].hp * (this.held > STREET.rushAfter ? 1.25 : 1));
     this.enemies.push({ kind, x, y, hp, maxHp: hp, slow: 0, frozen: 0, canHit: 0, flash: 0, facing: Math.PI });
+    return true;
   }
 
-  private spawnWave() {
-    this.spawnIn -= STEP;
-    if (this.spawnIn > 0 && !this.extraCrowd) return;
+  private spawnWave(dt: number) {
     const h = this.hero;
-    const count = this.extraCrowd || (this.decided ? (this.held > STREET.rushAfter ? 7 : 4) : h.y > 22 ? 2 : 1);
-    if (!this.extraCrowd) this.spawnIn = this.decided ? 1.35 : 1.08;
+    // Only the first crossing of each barricade adds reinforcements.
+    while (this.blocksPassed < BARRIERS.length && h.y > BARRIERS[this.blocksPassed].y) {
+      this.blocksPassed++;
+      this.reinforcements += STREET.reinforcementsPerBlock;
+    }
+    // Fiado always brings its own collectors. At the stop, only time defended
+    // advances the wave clock. Existing pursuers follow the player outside.
+    const fiado = this.extraCrowd > 0;
+    let count = this.extraCrowd;
+    if (!fiado) {
+      if (this.decided ? !this.atStop : !this.reinforcements) return;
+      this.spawnIn -= dt;
+      if (this.spawnIn > 0) return;
+      count = this.decided ? (this.held > STREET.rushAfter ? 7 : 4)
+        : Math.min(this.reinforcements, h.y > 22 ? 2 : 1);
+      this.spawnIn = this.decided ? 1.35 : 1.08;
+    }
     for (let i = 0; i < count && this.enemies.length < STREET.maxEnemies; i++) {
       const n = this.spawned++;
       const angle = n * 2.4;
@@ -256,19 +279,19 @@ export class Survival {
       if (Math.hypot(x - h.x, y - h.y) < 4) y = h.y > 6 ? h.y - 6 : h.y + 6;
       const box = this.boxes.find(b => Math.abs(b.y - y) < 1 && Math.abs(b.x - x) < 1.41);
       if (box) y = box.y + (box.y >= h.y ? 1 : -1);
-      const before = this.enemies.length;
-      this.spawn(LAYOUT[n % LAYOUT.length], x, y);
-      if (this.extraCrowd && this.enemies.length > before) this.extraCrowd--;
+      if (!this.spawn(LAYOUT[n % LAYOUT.length], x, y)) continue;
+      if (fiado) this.extraCrowd--;
+      else if (!this.decided) this.reinforcements--;
     }
   }
 
-  private advanceEnemies() {
+  private advanceEnemies(dt: number) {
     const h = this.hero;
     for (const e of this.enemies) {
-      e.flash = Math.max(0, e.flash - STEP);
-      e.slow = Math.max(0, e.slow - STEP);
-      e.canHit = Math.max(0, e.canHit - STEP);
-      e.frozen = Math.max(0, e.frozen - STEP);
+      e.flash = Math.max(0, e.flash - dt);
+      e.slow = Math.max(0, e.slow - dt);
+      e.canHit = Math.max(0, e.canHit - dt);
+      e.frozen = Math.max(0, e.frozen - dt);
       if (e.frozen > 0) continue;
       let dx = h.x - e.x, dy = h.y - e.y;
       // Seek an opening instead of piling up behind the broken barricade.
@@ -279,7 +302,7 @@ export class Survival {
         if (gaps.length) dx = (gaps.sort((a, b) => Math.abs(a - e.x) - Math.abs(b - e.x))[0] - e.x) * 6;
       }
       e.facing = Math.atan2(dx, dy);
-      const speed = PURSUERS[e.kind].speed * STEP * (e.slow > 0 ? [0.6, 0.6, 0.45, 0.35, 0.35][this.powers.gelo] : 1);
+      const speed = PURSUERS[e.kind].speed * dt * (e.slow > 0 ? [0.6, 0.6, 0.45, 0.35, 0.35][this.powers.gelo] : 1);
       const scale = speed / Math.max(0.1, Math.hypot(dx, dy));
       moveBody(this, e, dx * scale, dy * scale);
     }
@@ -304,11 +327,11 @@ export class Survival {
     }
   }
 
-  private attack() {
+  private attack(dt: number) {
     const h = this.hero;
     const rate = this.haste > 0 ? [1, 1.3, 1.45, 1.6, 1.8][this.powers.troco] : 1;
     const cans = Math.min(3, this.powers.lata);
-    this.angle += STEP * 3.7 * rate * (this.powers.lata === 4 ? 1.3 : 1);
+    this.angle += dt * 3.7 * rate * (this.powers.lata === 4 ? 1.3 : 1);
     this.cans = [];
     for (let i = 0; i < cans; i++) {
       const a = this.angle + 2 * Math.PI * i / cans;
@@ -325,7 +348,7 @@ export class Survival {
         }
       }
     }
-    this.punchIn -= STEP * rate;
+    this.punchIn -= dt * rate;
     if (this.punchIn > 0) return;
     const foes = this.enemies.filter(e => e.hp > 0 && distance(h, e) < this.reach);
     const crates = this.boxes.filter(b =>
@@ -356,11 +379,11 @@ export class Survival {
     if (crates.length) this.boxes = this.boxes.filter(b => b.hp > 0);
   }
 
-  private follow() {
+  private follow(dt: number) {
     const d = this.dog;
     const h = this.hero;
-    d.attack = Math.max(0, d.attack - STEP);
-    this.biteIn -= STEP;
+    d.attack = Math.max(0, d.attack - dt);
+    this.biteIn -= dt;
     const nearby = this.enemies.filter(e => e.hp > 0 && distance(e, h) < 3)
       .sort((a, b) => distance(a, h) - distance(b, h));
     const aim = nearby[0] ?? { x: h.x > -4.4 ? h.x - 0.9 : h.x + 0.9, y: h.y - 0.65 };
@@ -368,7 +391,7 @@ export class Survival {
     d.moving = dist > (nearby.length ? 0.68 : 0.06);
     if (d.moving) {
       d.facing = Math.atan2(aim.x - d.x, aim.y - d.y);
-      const speed = Math.min(dist, 6.7 * STEP);
+      const speed = Math.min(dist, 6.7 * dt);
       d.x += Math.sin(d.facing) * speed;
       d.y += Math.cos(d.facing) * speed;
     }
@@ -387,9 +410,9 @@ export class Survival {
     if (chilled && this.combos.includes('granizo')) this.burst(chilled, 'ice', 2.2, 20, 2);
   }
 
-  private assist() {
+  private assist(dt: number) {
     const a = this.ally;
-    this.helperIn -= STEP;
+    this.helperIn -= dt;
     if (!a || this.helperIn > 0) return;
     const target = this.enemies.filter(e => e.hp > 0 && distance(a, e) <= 5.5)
       .sort((p, q) => distance(a, p) - distance(a, q))[0];
@@ -407,7 +430,7 @@ export class Survival {
 
   private heal(n: number) { this.hero.hp = Math.min(STREET.hp, this.hero.hp + n); }
 
-  private collect() {
+  private collect(dt: number) {
     const dogRange = [0, 3, 4.5, 6, 7][this.powers.faro];
     this.coins = this.coins.filter(c => {
       const collector = distance(c, this.hero) <= (this.powers.faro === 4 ? 4 : 1.49) ? this.hero :
@@ -415,8 +438,8 @@ export class Survival {
       if (!collector) return true;
       const d = distance(c, collector);
       if (d > 0.72) {
-        c.x += (collector.x - c.x) * 13 * STEP / d;
-        c.y += (collector.y - c.y) * 13 * STEP / d;
+        c.x += (collector.x - c.x) * 13 * dt / d;
+        c.y += (collector.y - c.y) * 13 * dt / d;
         return true;
       }
       this.collected++;

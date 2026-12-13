@@ -161,6 +161,58 @@ describe('O último ônibus', () => {
     expect(game.held).toBeCloseTo(0.7);
   });
 
+  it('esperar ou cruzar a mesma barreira de novo não renova os perseguidores', () => {
+    const game = start();
+    game.boxes = []; // Isolate the wave counts from pathfinding behind unopened crates.
+    const wait = () => {
+      for (let i = 0; i < 30; i++) {
+        if (game.phase === 'upgrade') game.choose(game.choices[0]);
+        game.update(1, still);
+      }
+      expect(game.active).toBe(true);
+      expect(game.blockClear).toBe(true);
+    };
+    wait();
+    const first = game.defeated;
+    expect(first).toBe(3 + STREET.reinforcementsPerBlock);
+    game.hero.y = 11;
+    game.update(frame, still);
+    expect(game.blockClear).toBe(false);
+    wait();
+    expect(game.defeated).toBe(first + STREET.reinforcementsPerBlock);
+    game.hero.y = 5;
+    game.update(1, still);
+    game.hero.y = 11;
+    wait();
+    expect(game.defeated).toBe(first + STREET.reinforcementsPerBlock);
+    // The debt collectors are tied to Fiado, even on a cleared street.
+    game.items = [{ x: 0, y: 11, kind: 'fiado' }];
+    game.update(frame, still);
+    expect(game.enemies).toHaveLength(4);
+    expect(game.blockClear).toBe(false);
+  });
+
+  it('o cerco para de receber reforços fora do ponto, mas os perseguidores continuam andando', () => {
+    const game = start();
+    Object.assign(game.hero, STREET.stop);
+    game.update(frame, still);
+    game.deploy(null, 0);
+    game.hero.x = -3;
+    const e = game.enemies[0];
+    Object.assign(e, { x: 2, y: 64 });
+    game.enemies = [e];
+    game.update(0.5, still);
+    expect(e.x).toBeLessThan(2);
+    game.enemies = [];
+    game.update(90, still);
+    expect(game.held).toBe(0);
+    expect(game.enemies).toHaveLength(0);
+    expect(game.defeated).toBe(0);
+    game.hero.x = STREET.stop.x;
+    game.update(1.7, still);
+    expect(game.enemies.length).toBeGreaterThan(0);
+  });
+
   it('a derrota encerra a partida mesmo se houver uma evolução disponível', () => {
     const game = start();
     game.hero.hp = 1;
